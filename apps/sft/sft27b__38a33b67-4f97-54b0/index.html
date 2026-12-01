@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0f1a" />
+    <title>BOOTH 07 — Sound Sculpting Lab</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff5c7a'/%3E%3Cpath d='M8 20V12M13 22V10M18 18V14M23 21V11' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-C3XiIS3H.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CQ7xwYLL.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Interactive 3D theater control booth"></canvas>
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div>
+            <h1>BOOTH <span>07</span></h1>
+            <p>Sound Sculpting Lab</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <div class="live-pill"><span class="live-dot"></span> LIVE ROOM</div>
+          <button id="audio-toggle" class="audio-btn" type="button" aria-pressed="false">
+            <span class="audio-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span id="audio-label">ENABLE SOUND</span>
+          </button>
+        </div>
+      </header>
+
+      <aside class="mood-panel" aria-live="polite">
+        <p class="eyebrow">ROOM MOOD</p>
+        <p id="mood-line" class="mood-line">Cathedral bloom · Balanced depth · Easy sway</p>
+        <div class="mood-bars" aria-hidden="true">
+          <span id="bar-reverb"></span><span id="bar-filter"></span><span id="bar-pulse"></span>
+        </div>
+      </aside>
+
+      <div id="knob-tip" class="knob-tip" hidden>
+        <span id="tip-name">REVERB</span>
+        <strong id="tip-value">62%</strong>
+        <span id="tip-desc">Cathedral bloom</span>
+      </div>
+
+      <footer class="bottombar">
+        <div class="hint" id="hint">
+          <span class="hint-icon" aria-hidden="true">↕</span>
+          DRAG THE KNOBS · TAP TO NUDGE
+        </div>
+        <div class="presets" role="group" aria-label="Sound presets">
+          <button type="button" data-preset="intimate">INTIMATE</button>
+          <button type="button" data-preset="cinema">CINEMA</button>
+          <button type="button" data-preset="cathedral">CATHEDRAL</button>
+          <button type="button" data-preset="random" class="random">RANDOM</button>
+        </div>
+      </footer>
+
+      <div id="audio-prompt" class="audio-prompt" hidden>
+        <span>🔊</span> Sound is on — tweak away!
+      </div>
+    </div>
+  </body>
+</html>

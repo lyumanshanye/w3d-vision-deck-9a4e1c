@@ -1,0 +1,2094 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Heart: conduction &amp; hemodynamics lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+<style>
+:root{--bg:#070a11;--panel:#0f1624;--panel2:#131c2e;--line:#243049;--txt:#dfe7f5;--dim:#8d9bb5;--gold:#ffd25a;--red:#ff5648;--blue:#5b86ff;--green:#4dffa6;--warn:#ff3b3b;font-size:13px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(1200px 800px at 50% 40%,#16203a 0%,#0a0e18 55%,#05070c 100%);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+#app{display:grid;height:100vh;width:100vw;grid-template-columns:minmax(200px,16.5vw) 1fr minmax(240px,20vw);grid-template-rows:42px 1fr minmax(150px,29vh);grid-template-areas:"top top top" "left stage right" "left strips strips";gap:0}
+#top{grid-area:top;display:flex;align-items:center;gap:14px;padding:0 12px;background:linear-gradient(#0f1626,#0b111d);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.brand{font-weight:700;letter-spacing:.3px;font-size:14px}.brand span{color:var(--red)}
+.badge{padding:3px 10px;border-radius:999px;border:1px solid #2c3b5c;background:#101a2d;font-weight:700;font-size:12px;letter-spacing:.5px}
+.badge.vf{background:#4a0d12;border-color:var(--warn);color:#ffb3b3;animation:blink .7s infinite alternate}
+.badge.af{border-color:#c88a2b;color:#ffd48a}.badge.chb{border-color:#9b6bff;color:#d2bcff}.badge.ok{border-color:#2f7d5a;color:#9af0c6}
+@keyframes blink{from{opacity:1}to{opacity:.55}}
+.kpis{display:flex;gap:14px;margin-left:6px;color:var(--dim)}.kpis b{color:var(--txt);font-variant-numeric:tabular-nums;font-size:14px}
+.topbtns{margin-left:auto;display:flex;gap:8px}
+button{font:inherit;color:var(--txt);background:#16213a;border:1px solid #2a3a5e;border-radius:6px;padding:4px 8px;cursor:pointer}
+button:hover{background:#1d2c4d}button:active{transform:translateY(1px)}button[aria-pressed="true"],button.on{background:#244a8a;border-color:#4a7de0}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.danger{background:#4a1519;border-color:#a8353a}button.danger:hover{background:#611c21}
+button.go{background:#1d5a45;border-color:#2fae82}button.go:hover{background:#25735a}
+#left{grid-area:left;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:6px 10px}
+#left h4{margin:6px 0 3px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);font-weight:700}
+#left h4:first-child{margin-top:2px}
+.row{display:flex;flex-wrap:wrap;gap:4px}.row button{flex:1 1 auto}
+.stack{display:flex;flex-direction:column;gap:3px}.stack button{text-align:left}
+input[type=range]{width:100%;accent-color:#5b86ff}
+.rate{display:flex;align-items:baseline;justify-content:space-between}.rate b{font-size:20px;font-variant-numeric:tabular-nums}
+.small{font-size:11px;color:var(--dim);line-height:1.35}
+label.chk{display:flex;align-items:center;gap:5px;padding:1px 0;cursor:pointer;font-size:12px}.chks{display:grid;grid-template-columns:1fr 1fr;gap:0 6px;margin-top:4px}
+#charge{height:6px;background:#1a2640;border-radius:3px;overflow:hidden;margin-top:4px}#charge i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb020,#fff07a)}
+#stage{grid-area:stage;position:relative;min-width:0;min-height:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;transform:translate(-50%,-100%);padding:1px 6px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap;background:rgba(10,15,28,.72);border:1px solid #33456b;color:#dfe9ff;pointer-events:auto;cursor:pointer}
+.lbl.chamber{border-color:#4a6fd0}.lbl.vessel{border-color:#68749a;color:#c9d3ee}.lbl.valve{border-color:#d9c27a;color:#ffe9a6}.lbl.node{border-color:#c79a2a;color:var(--gold)}
+.lbl.sel{background:#244a8a;border-color:#8fb1ff}
+#banner{position:absolute;left:50%;top:8px;transform:translateX(-50%);padding:4px 14px;border-radius:8px;font-weight:800;letter-spacing:.5px;font-size:13.5px;text-align:center;background:rgba(10,15,28,.8);border:1px solid #2a3a5e;max-width:92%;pointer-events:none}
+#banner small{display:block;font-weight:500;letter-spacing:0;font-size:11px;color:#aebbd6;margin-top:1px}
+#banner.vf{background:rgba(90,10,16,.88);border-color:var(--warn);color:#ffd0d0}
+#banner.cpr{background:rgba(70,45,5,.9);border-color:#ffb020;color:#ffe3a3}
+#banner.ok{border-color:#2f7d5a}
+#caption{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:min(700px,92%);padding:6px 12px;border-radius:10px;background:rgba(8,12,22,.88);border:1px solid #3a5a9a;font-size:12px;line-height:1.35;pointer-events:none;display:none}
+#caption b{color:var(--gold)}
+#caption .steps{display:flex;gap:6px;margin-top:5px;font-size:10.5px;color:var(--dim)}#caption .steps span{padding:1px 7px;border-radius:9px;border:1px solid #2c3b5c}#caption .steps span.on{color:#10131c;background:var(--gold);border-color:var(--gold);font-weight:700}
+#legend{position:absolute;left:8px;top:8px;font-size:11px;line-height:1.5;background:rgba(8,12,22,.7);border:1px solid var(--line);border-radius:8px;padding:5px 8px;pointer-events:none}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#hint{position:absolute;right:8px;bottom:8px;font-size:11px;color:var(--dim);background:rgba(8,12,22,.6);border-radius:6px;padding:3px 7px;pointer-events:none}
+#speedbar{position:absolute;left:8px;top:112px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}#speedbar button{padding:3px 7px;font-size:11.5px;background:rgba(15,22,38,.85)}#speedbar button[aria-pressed=true],#speedbar button.on{background:#244a8a}#info{position:absolute;right:8px;top:8px;width:230px;font-size:11.5px;line-height:1.4;background:rgba(10,16,30,.9);border:1px solid #3a5a9a;border-radius:10px;padding:8px 10px;display:none}
+#info h5{margin:0 0 3px;font-size:13px;color:#fff}#info .v{color:var(--gold);font-variant-numeric:tabular-nums}
+#info .x{position:absolute;right:6px;top:4px;cursor:pointer;color:var(--dim)}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--dim);background:rgba(5,8,14,.85);z-index:5}
+#right{grid-area:right;background:var(--panel);border-left:1px solid var(--line);padding:8px 10px;overflow-y:auto}
+#right h4{margin:8px 0 4px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}#right h4:first-child{margin-top:0}
+#pv{width:100%;aspect-ratio:1.55;background:#0a1020;border:1px solid var(--line);border-radius:6px;display:block}
+#circwrap{position:absolute;left:8px;bottom:104px;width:min(210px,28%);background:rgba(8,12,22,.8);border:1px solid var(--line);border-radius:8px;padding:4px;pointer-events:none}#circwrap .ct{font-size:9.5px;color:var(--dim);margin:0 2px 3px;line-height:1.2}#circ{width:100%;aspect-ratio:1.5;display:block}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.m{background:#0a1020;border:1px solid var(--line);border-radius:6px;padding:3px 6px}.m span{display:block;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}.m b{font-size:16px;font-variant-numeric:tabular-nums}.m u{text-decoration:none;font-size:10px;color:var(--dim);margin-left:2px}
+.m.hot b{color:var(--gold)}
+#eq{margin-top:5px;padding:5px 7px;background:#0a1020;border:1px solid var(--line);border-radius:6px;font-size:11.5px;line-height:1.45}
+#eq .big{color:var(--gold);font-weight:700}
+#valves{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:2px}.vv{border-radius:6px;padding:3px 4px;text-align:center;font-size:10.5px;background:#0a1020;border:1px solid var(--line)}
+.vv b{display:block;font-size:11.5px}.vv.open{border-color:#2fae82;color:#9af0c6;background:#0d2a22}.vv.closed{color:#c7a6a6}
+#strips{grid-area:strips;background:#070b13;border-top:1px solid var(--line);position:relative;min-height:0}
+#wig{position:absolute;inset:0;width:100%;height:100%;display:block}
+#modal{position:fixed;inset:0;background:rgba(2,4,8,.8);display:none;align-items:center;justify-content:center;z-index:20}
+#modal .card{width:min(780px,92vw);max-height:86vh;overflow:auto;background:#0f1626;border:1px solid #3a5a9a;border-radius:12px;padding:16px 20px;line-height:1.5}
+#modal h3{margin:0 0 6px}#modal ul{margin:6px 0 10px 18px;padding:0}#modal li{margin:3px 0}
+@media (max-width:1000px){#app{grid-template-columns:200px 1fr 232px;font-size:12px}.kpis{gap:8px}.brand{font-size:12.5px}}
+@media (max-height:600px){#circwrap{display:none}#caption .steps{display:none}#caption{font-size:11px;padding:4px 10px}#banner small{display:none}#legend{display:none}#top{height:36px}#app{grid-template-rows:36px 1fr minmax(138px,30vh)}.m b{font-size:14px}}
+</style>
+</head><body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span>&#10084;</span> Heart &mdash; conduction &amp; hemodynamics lab</div>
+    <div class="badge ok" id="rhythmBadge">NORMAL SINUS RHYTHM</div>
+    <div class="kpis"><span>HR <b id="kHR">--</b></span><span>SV <b id="kSV">--</b><small> mL</small></span><span>CO <b id="kCO">--</b><small> L/min</small></span><span>BP <b id="kBP">--</b></span></div>
+    <div class="topbtns"><button id="btnDemo" class="go">&#9654; Guided demo</button><button id="btnReset">Reset to normal rhythm</button><button id="btnAbout">Model notes</button></div>
+  </header>
+  <aside id="left">
+    <h4>Heart rate</h4>
+    <div class="rate"><span class="small" id="rateLbl">Sinus rate</span><span><b id="rateVal">70</b> <span class="small">bpm</span></span></div>
+    <input type="range" id="rate" min="40" max="180" step="1" value="50" aria-label="Heart rate in beats per minute">
+    <div class="small" id="rateNote" style="min-height:2.7em">Drag to change the pacing rate (40&ndash;180 bpm).</div>
+    <h4>Rhythm</h4>
+    <div class="stack" id="rhythms">
+      <button data-rhythm="normal_sinus" aria-pressed="true">Normal sinus rhythm</button>
+      <button data-rhythm="atrial_fibrillation" aria-pressed="false">Atrial fibrillation</button>
+      <button data-rhythm="complete_heart_block" aria-pressed="false">Complete heart block</button>
+      <button data-rhythm="ventricular_fibrillation" aria-pressed="false" class="danger">Ventricular fibrillation</button>
+    </div>
+    <h4>VF intervention (illustrative)</h4>
+    <div class="row"><button id="btnCPR">Start CPR</button><button id="btnCharge">Charge 200 J</button></div>
+    <div id="charge"><i></i></div>
+    <div class="row" style="margin-top:5px"><button id="btnShock" class="danger" disabled>&#9889; Deliver shock</button></div>
+    <div class="small" id="intNote">Induce VF, then start compressions, charge and shock.</div>
+        <h4>View</h4>
+    <div class="row" id="modes"><button data-mode="exterior">Exterior</button><button data-mode="cut" aria-pressed="true">Cutaway</button><button data-mode="xray">X-ray</button></div>
+    <div class="row" id="presets" style="margin-top:5px"><button data-preset="frontal" aria-pressed="true">Frontal</button><button data-preset="left">Left heart</button><button data-preset="valves">Valves</button><button data-preset="sagittal">Side</button></div>
+    <div class="small" style="margin-top:5px">Section depth</div>
+    <input type="range" id="depth" min="0" max="1" step="0.01" value="0.52" aria-label="Section depth">
+    <div class="chks">
+      <label class="chk"><input type="checkbox" id="lyBlood" checked> Blood &amp; flow</label>
+      <label class="chk"><input type="checkbox" id="lyValves" checked> Valves</label>
+      <label class="chk"><input type="checkbox" id="lyCond" checked> Conduction system</label>
+      <label class="chk"><input type="checkbox" id="lyCor" checked> Coronary arteries</label>
+      <label class="chk"><input type="checkbox" id="lyLabels" checked> Labels</label>
+    </div>
+  </aside>
+  <main id="stage">
+    <canvas id="gl"></canvas>
+    <div id="labels"></div>
+    <div id="speedbar"><div class="row" id="speeds" style="flex-wrap:nowrap;gap:3px"><button data-speed="1" aria-pressed="true" title="Real time">1&times;</button><button data-speed="0.5" title="Half speed">&frac12;&times;</button><button data-speed="0.25" title="Quarter speed (watch the conduction)">&frac14;&times;</button><button id="btnPause">Pause</button></div><button id="btnSound" title="Heart sounds S1/S2 (off by default)">&#128264; Sound</button></div>
+    <div id="banner">NORMAL SINUS RHYTHM<small>SA node &rarr; atria &rarr; AV delay &rarr; ventricles</small></div>
+    <div id="legend"><div><i style="background:#ff3b2f"></i>Oxygenated blood</div><div><i style="background:#3f63ff"></i>Deoxygenated blood</div><div><i style="background:#ffd25a"></i>Electrical activation</div></div>
+    <div id="hint">live model &middot; 1 cm &asymp; 1 unit</div>
+    <div id="info"><span class="x" id="infoX">&#10005;</span><div id="infoBody"></div></div>
+    <div id="circwrap"><div class="ct">Blood-flow path &middot; blue = deoxygenated, red = oxygenated</div><canvas id="circ"></canvas></div>
+    <div id="caption"></div>
+    <div id="flash"></div>
+    <div id="loading">Building the heart&hellip;</div>
+  </main>
+  <aside id="right">
+    <h4>Left-ventricular pressure&ndash;volume loop</h4>
+    <canvas id="pv"></canvas>
+    <h4>Output</h4>
+    <div class="grid">
+      <div class="m"><span>Rate</span><b id="mHR">--</b><u>bpm</u></div>
+      <div class="m hot"><span>Stroke vol.</span><b id="mSV">--</b><u>mL</u></div>
+      <div class="m hot"><span>Card. output</span><b id="mCO">--</b><u>L/min</u></div>
+      <div class="m"><span>EDV</span><b id="mEDV">--</b><u>mL</u></div>
+      <div class="m"><span>ESV</span><b id="mESV">--</b><u>mL</u></div>
+      <div class="m"><span>EF</span><b id="mEF">--</b><u>%</u></div>
+    </div>
+    <div id="eq"></div>
+    <h4>Valves</h4>
+    <div id="valves"><div class="vv" id="vvM"><b>Mitral</b><span>--</span></div><div class="vv" id="vvA"><b>Aortic</b><span>--</span></div><div class="vv" id="vvT"><b>Tricuspid</b><span>--</span></div><div class="vv" id="vvP"><b>Pulmonary</b><span>--</span></div></div>
+    <div class="small" id="phaseTxt" style="margin-top:4px"></div>
+  </aside>
+  <section id="strips"><canvas id="wig"></canvas></section>
+</div>
+<div id="modal"><div class="card" id="modalCard"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+// ===== physiology.js =====
+// physiology.js — electrical + hemodynamic model of the heart (no rendering dependencies).
+// Units: seconds, mL, mmHg, mV.  Educational lumped-parameter model (time-varying elastance, closed loop).
+
+const RHYTHM = {
+  NORMAL: 'normal_sinus',
+  AFIB: 'atrial_fibrillation',
+  CHB: 'complete_heart_block',
+  VFIB: 'ventricular_fibrillation',
+};
+
+const TAU = Math.PI * 2;
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+class RNG {
+  constructor(seed = 1) { this.s = seed >>> 0; }
+  next() {
+    this.s = (this.s + 0x6D2B79F5) >>> 0;
+    let t = this.s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  gauss() {
+    let u = 0;
+    while (u === 0) u = this.next();
+    const v = this.next();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
+  }
+}
+
+// Double-Hill ventricular activation function, normalised to peak 1 (x = t / Tmax).
+const DH = (() => {
+  const N = 800, X = 3.2, tab = new Float32Array(N + 1);
+  let mx = 0;
+  for (let i = 0; i <= N; i++) {
+    const x = (i / N) * X;
+    const a = Math.pow(x / 0.7, 1.9), b = Math.pow(x / 1.17, 21.9);
+    const v = (a / (1 + a)) * (1 / (1 + b));
+    tab[i] = v; if (v > mx) mx = v;
+  }
+  for (let i = 0; i <= N; i++) tab[i] /= mx;
+  return (x) => {
+    if (x <= 0 || x >= X) return 0;
+    const f = (x / X) * N, i = f | 0, w = f - i;
+    return tab[i] * (1 - w) + tab[i + 1] * w;
+  };
+})();
+
+const gauss = (x, mu, sg) => { const z = (x - mu) / sg; return Math.exp(-0.5 * z * z); };
+
+// ---------------------------------------------------------------- parameters
+const PAR = {
+  lv: { Ees: 2.6, V0: 8, A: 0.30, B: 0.028 },
+  rv: { Ees: 0.62, V0: 10, A: 0.20, B: 0.026 },
+  Ri_lv: 0.06, Ri_rv: 0.01,   // internal (force–velocity) resistance of the ventricles, mmHg·s/mL
+  la: { Ees: 0.42, V0: 8, A: 0.50, B: 0.045 },
+  ra: { Ees: 0.26, V0: 8, A: 0.40, B: 0.050 },
+  // CPR: external compression is modelled as a partial, displacement-limited squeeze of the ventricles
+  cprLV: { Ees: 1.8, V0: 76 },
+  cprRV: { Ees: 0.60, V0: 78 },
+  // great vessels (Windkessel) – aorta / systemic veins / pulmonary artery / pulmonary veins
+  Cap: 0.65, Vuap: 100, Cad: 0.85, Vuad: 400, Rsys: 0.98, Ra: 0.03, La: 0.0010, gLeak: 14, gLeakP: 6, tauLeak: 0.010,
+  Cvs: 60, Vuvs: 3000, Rvr: 0.040,
+  Cpa: 4.0, Vupa: 120, Rpul: 0.080, Zpa: 0.012,
+  Cpv: 12, Vupv: 250, Rpvl: 0.018,
+  // valves (resistance + inertance)
+  Rmv: 0.016, Lmv: 0.0004,
+  Rtv: 0.012, Ltv: 0.0003,
+  Rav: 0.012, Lav: 0.0009,
+  Rpvv: 0.008, Lpvv: 0.0003,
+};
+
+const IDX = { Vlv: 0, Vrv: 1, Vla: 2, Vra: 3, Vaop: 4, Vvs: 5, Vpa: 6, Vpv: 7, Qmv: 8, Qav: 9, Qtv: 10, Qpv: 11, Vaod: 12, Qa: 13, Lav: 14, Lpv: 15 };
+const NS = 16;
+
+function chamberP(par, V, e, ec, ecPar) {
+  const ped = par.A * (Math.exp(par.B * Math.max(V, -30)) - 1);
+  const pes = par.Ees * Math.max(V - par.V0, 0);
+  const emax = ec > e ? ec : e;
+  let p = (1 - emax) * ped + e * pes;
+  if (ec > 0 && ecPar) p += ec * ecPar.Ees * Math.max(V - ecPar.V0, 0);
+  return p;
+}
+
+const SAMPLE_HZ = 250;
+const BUF = 4096; // ring buffer length (16 s)
+const CH = { ECG: 0, PAO: 1, PLV: 2, PLA: 3, PRA: 4, PRV: 5, PPA: 6, VLV: 7, VRV: 8, QAO: 9, QMV: 10, BEAT: 11, VALV: 12, PHASE: 13, N: 14 };
+
+class HeartSim {
+  constructor(seed = 7) {
+    this.seed = seed;
+    this.reset({ rate: 70 });
+  }
+
+  // ---------------------------------------------------------------- lifecycle
+  reset(opts = {}) {
+    const rate = opts.rate ?? 70;
+    this.rng = new RNG(this.seed);
+    this.t = 0;
+    this.rhythm = RHYTHM.NORMAL;
+    this.setRateValue = clamp(rate, 40, 180);
+    this.sinusCL = 60 / this.setRateValue;
+    this.tLastSA = -this.sinusCL + 0.2;
+    this.tNextSA = 0.35;
+    this.saEvents = []; this.atrialEvents = []; this.ventEvents = []; this.avEvents = [];
+    this.lastVentT = -1; this.prevRR = this.sinusCL;
+    this.escapeCL = 1.55; this.tNextEscape = 1e9;
+    this.tNextAF = 1e9;
+    this.inotropy = 1;
+    this.cpr = { active: false, t0: 0 };
+    this.defib = { state: 'idle', charge: 0, energy: 200, tShock: -99 };
+    this.vf = { t0: -1, amp: 0, ph: [0, 0, 0, 0], ou: [0, 0, 0, 0], fr: [4.6, 6.1, 7.7, 9.4] };
+    this.af = { ph: [0, 0, 0], ou: [0, 0, 0] };
+    this.noiseSlow = 0;
+    // hemodynamic state
+    const P = PAR;
+    this.s = new Float64Array(NS);
+    const s = this.s;
+    s[IDX.Vlv] = 125; s[IDX.Vrv] = 130; s[IDX.Vla] = 55; s[IDX.Vra] = 50;
+    s[IDX.Vaop] = P.Vuap + 50; s[IDX.Vaod] = P.Vuad + 110; s[IDX.Vvs] = P.Vuvs + 400; s[IDX.Vpa] = P.Vupa + 60; s[IDX.Vpv] = P.Vupv + 100;
+    this.cum = new Float64Array(8); // cumulative flows: vr, tv, pvv, pul, pvl, mv, av, sys
+    this.drv = { eLV: 0, eRV: 0, eLA: 0, eRA: 0, eC: 0 };
+    this.k1 = new Float64Array(NS); this.k2 = new Float64Array(NS); this.k3 = new Float64Array(NS); this.k4 = new Float64Array(NS); this.tmp = new Float64Array(NS);
+    this.out = {}; // last computed pressures/flows
+    // ring buffers
+    this.buf = new Float32Array(BUF * CH.N); this.bufHead = 0; this.bufCount = 0; this.nextSampleT = 0; this.sampleIndex = 0;
+    this.beatIndex = 0;
+    // beat / valve tracking
+    this.mvOpen = false; this.avOpen = false; this.tvOpen = false; this.pvOpen = false;
+    this.inVSys = false; this.sysAccSV = 0; this.beats = []; this.valveEvents = [];
+    this.lastSV = 0; this.lastEDV = 125; this.lastESV = 55; this.tLastAVC = -99; this.lastEjectRate = 70;
+    this.svHist = []; this.rrHist = [];
+    this.pkP = 0;
+    this.ecgNoise = 0;
+    this.phase = 'diastole';
+    this.stats = { sys: 120, dia: 80, map: 93, pcwp: 8 };
+    this.winMax = { pao: 0, plv: 0 }; this.winMin = { pao: 999 }; this.winT = 0;
+    this.pulse = 0;
+    this.sequence = 'idle';
+    this.events = [];       // UI events (shock, onset...)
+    // pre-roll to steady state
+    const pre = opts.preroll ?? 14;
+    this.recording = false;
+    const h = 0.001;
+    while (this.t < pre) this._substep(h);
+    this.recording = true;
+    this.bufHead = 0; this.bufCount = 0; this.nextSampleT = this.t; this.sampleIndex = 0;
+    this.beats.length = 0; this.valveEvents.length = 0; this.events.length = 0;
+    this.tStart = this.t;
+  }
+
+  // ---------------------------------------------------------------- user-level controls
+  setRate(bpm) {
+    bpm = clamp(Math.round(bpm), 40, 180);
+    this.setRateValue = bpm;
+    this.sinusCL = 60 / bpm;
+    if (this.rhythm === RHYTHM.NORMAL || this.rhythm === RHYTHM.CHB || this.rhythm === RHYTHM.VFIB) {
+      const cand = this.tLastSA + this.sinusCL;
+      if (this.tNextSA < 1e8) this.tNextSA = Math.max(cand, this.t + 0.06);
+    }
+  }
+
+  setRhythm(r) {
+    if (r === this.rhythm) return;
+    const prev = this.rhythm;
+    this.rhythm = r;
+    this.events.push({ t: this.t, type: 'rhythm', rhythm: r });
+    if (r === RHYTHM.NORMAL) {
+      this.tNextSA = Math.max(this.tLastSA + this.sinusCL, this.t + 0.15);
+      this.tNextAF = 1e9; this.tNextEscape = 1e9;
+      this.vf.t0 = -1;
+    } else if (r === RHYTHM.AFIB) {
+      this.tNextSA = 1e9;                      // sinus node no longer controls the atria
+      this.tNextAF = Math.max(this.lastVentT + 0.45, this.t + 0.2);
+      this.tNextEscape = 1e9; this.vf.t0 = -1;
+    } else if (r === RHYTHM.CHB) {
+      if (this.tNextSA > 1e8) this.tNextSA = this.t + 0.2;
+      this.tNextSA = Math.max(this.tLastSA + this.sinusCL, this.t + 0.1);
+      this.tNextAF = 1e9;
+      this.tNextEscape = Math.max(this.lastVentT + 1.45, this.t + 1.0);
+      this.vf.t0 = -1;
+    } else if (r === RHYTHM.VFIB) {
+      this.vf.t0 = this.t; this.vf.amp = 0; this.svHist.length = 0; this.rrHist.length = 0;
+      this.tNextAF = 1e9; this.tNextEscape = 1e9;
+      if (this.tNextSA > 1e8) this.tNextSA = this.t + 0.3;
+      // pending (not yet started) ventricular activations are abandoned
+      this.ventEvents = this.ventEvents.filter(e => e.t0 <= this.t);
+    }
+    if (prev === RHYTHM.VFIB && r !== RHYTHM.VFIB) { this.cpr.active = false; }
+  }
+
+  startCPR() { if (!this.cpr.active) { this.cpr.active = true; this.cpr.t0 = this.t; this.svHist.length = 0; this.rrHist.length = 0; this.events.push({ t: this.t, type: 'cpr', on: true }); } }
+  stopCPR() { if (this.cpr.active) { this.cpr.active = false; this.events.push({ t: this.t, type: 'cpr', on: false }); } }
+
+  startCharge() {
+    if (this.defib.state === 'idle' || this.defib.state === 'delivered') { this.defib.state = 'charging'; this.defib.charge = 0; this.defib.tCharge0 = this.t; }
+  }
+  // Illustrative shock: terminates VF, followed by a pause and sinus restoration with stunned myocardium.
+  shock() {
+    const was = this.rhythm;
+    this.defib.state = 'delivered'; this.defib.tShock = this.t; this.defib.charge = 0;
+    const shockable = was === RHYTHM.VFIB;
+    this.events.push({ t: this.t, type: 'shock', shockable });
+    if (!shockable) return false;
+    this.cpr.active = false;
+    this.rhythm = RHYTHM.NORMAL;
+    this.vf.t0 = -1;
+    this.ventEvents = this.ventEvents.filter(e => e.t0 <= this.t);
+    this.atrialEvents = this.atrialEvents.filter(e => e.t0 <= this.t);
+    this.saEvents = this.saEvents.filter(e => e.t0 <= this.t);
+    this.tNextSA = this.t + 1.9;                // post-shock pause (asystole)
+    this.tLastSA = this.t;
+    this.tNextAF = 1e9; this.tNextEscape = 1e9;
+    this.inotropy = 0.5;                       // stunned myocardium, recovers over seconds
+    this.postShockT0 = this.t;
+    this.svHist.length = 0;
+    this.events.push({ t: this.t, type: 'rhythm', rhythm: RHYTHM.NORMAL });
+    return true;
+  }
+
+  // ---------------------------------------------------------------- electrical model
+  prInterval(rate) { return 0.185 - 0.00037 * (rate - 40); }  // 0.185 s @40 → 0.13 s @180
+  qtInterval(rr) { return 0.395 * Math.sqrt(clamp(rr, 0.25, 2.0)); }
+
+  _fireSA(t) {
+    const tP = t + 0.025;
+    this.saEvents.push({ t0: t });
+    const Tc = clamp(0.28 * Math.sqrt(this.sinusCL), 0.14, 0.25);
+    this.atrialEvents.push({ t0: tP, Tc, amp: 1, kind: 'sinus' });
+    this.tLastSA = t;
+    if (this.rhythm === RHYTHM.CHB) this.avEvents.push({ tIn: tP + 0.035, tHis: null, blocked: true });
+    if (this.rhythm === RHYTHM.NORMAL) {
+      const rate = 60 / this.sinusCL;
+      const pr = this.prInterval(rate);
+      const tQ = tP + pr;
+      this._scheduleVent(tQ, 'sinus', tP + 0.032, tQ - 0.02);
+    }
+    this.tNextSA = t + this.sinusCL;
+  }
+
+  _scheduleVent(tQ, kind, tAV, tHis) {
+    const prev = this.ventEvents.length ? this.ventEvents[this.ventEvents.length - 1].t0 : tQ - this.sinusCL;
+    const rr = clamp(tQ - prev, 0.22, 2.2);
+    const wide = kind === 'escape';
+    const Tmax = clamp(0.32 * Math.sqrt(rr), 0.15, 0.38) * (wide ? 1.18 : 1);
+    const QT = this.qtInterval(rr) * (wide ? 1.1 : 1);
+    this.ventEvents.push({
+      t0: tQ, kind, wide, rr, Tmax, QT, qrs: wide ? 0.15 : 0.085, emd: wide ? 0.05 : 0.025,
+      amp: wide ? 0.88 : 1, tAV: tAV ?? tQ - 0.12, tHis: tHis ?? tQ - 0.02, ectopic: wide ? 1 : 0,
+    });
+    if (tAV !== undefined) this.avEvents.push({ tIn: tAV, tHis: tHis, kind });
+    this.lastVentT = tQ;
+    this.rrHist.push(rr); if (this.rrHist.length > 8) this.rrHist.shift();
+    this.prevRR = rr;
+  }
+
+  _processRhythm(t) {
+    if (t >= this.tNextSA && this.tNextSA < 1e8) this._fireSA(this.tNextSA);
+    if (this.rhythm === RHYTHM.AFIB && t >= this.tNextAF) {
+      const mean = 60 / this.setRateValue;
+      const sig = 0.30;
+      let rr = mean * Math.exp(sig * this.rng.gauss() - 0.5 * sig * sig);
+      rr = clamp(rr, 0.26, 2.2);
+      const tQ = Math.max(this.tNextAF, t) + 0.0;
+      // atrial impulse reaches AV node ~ 0.1 s before the conducted ventricular activation
+      this._scheduleVent(tQ + 0.12, 'afib', tQ + 0.02, tQ + 0.10);
+      this.tNextAF = tQ + 0.12 + rr;
+    }
+    if (this.rhythm === RHYTHM.CHB && t >= this.tNextEscape) {
+      const cl = this.escapeCL * (1 + 0.035 * this.rng.gauss());
+      this._scheduleVent(this.tNextEscape + 0.0, 'escape', undefined, undefined);
+      this.tNextEscape += clamp(cl, 1.35, 1.8);
+    }
+    // prune
+    if (this.atrialEvents.length > 12) this.atrialEvents.splice(0, this.atrialEvents.length - 12);
+    if (this.ventEvents.length > 10) this.ventEvents.splice(0, this.ventEvents.length - 10);
+    if (this.saEvents.length > 10) this.saEvents.splice(0, this.saEvents.length - 10);
+    if (this.avEvents.length > 10) this.avEvents.splice(0, this.avEvents.length - 10);
+  }
+
+  // ---------------------------------------------------------------- activation drivers
+  drivers(t, out) {
+    let eA = 0;
+    const aev = this.atrialEvents;
+    if (this.rhythm === RHYTHM.AFIB) {
+      eA = 0.035 + 0.03 * Math.sin(t * 43.1) * Math.sin(t * 27.3 + 1.1);
+    } else {
+      for (let i = aev.length - 1, n = 0; i >= 0 && n < 3; i--, n++) {
+        const ev = aev[i];
+        const tau = t - ev.t0 - 0.02;
+        if (tau > 0 && tau < ev.Tc) { const s = Math.sin(Math.PI * tau / ev.Tc); const v = s * s * ev.amp; if (v > eA) eA = v; }
+      }
+    }
+    let eV = 0;
+    const vev = this.ventEvents;
+    for (let i = vev.length - 1, n = 0; i >= 0 && n < 2; i--, n++) {
+      const ev = vev[i];
+      const tau = t - ev.t0 - ev.emd;
+      if (tau > 0) { const v = DH(tau / ev.Tmax) * ev.amp; if (v > eV) eV = v; }
+    }
+    eV *= this.inotropy;
+    if (this.rhythm === RHYTHM.VFIB) eV = Math.max(eV, 0.005 + 0.004 * Math.sin(t * 61.7) * Math.sin(t * 37.9));
+    let eC = 0;
+    if (this.cpr.active) {
+      const per = 60 / 110, ph = ((t - this.cpr.t0) / per) % 1;
+      eC = ph < 0.5 ? Math.sin(Math.PI * ph / 0.5) : 0;
+      eC = Math.pow(eC, 0.8);
+    }
+    out.eLV = eV; out.eRV = eV; out.eLA = eA; out.eRA = eA; out.eC = eC;
+    return out;
+  }
+
+  // ---------------------------------------------------------------- hemodynamics
+  _deriv(s, t, d) {
+    const P = PAR, I = IDX, drv = this.drivers(t, this.drv);
+    const Plv = chamberP(P.lv, s[I.Vlv], drv.eLV, drv.eC, P.cprLV) - P.Ri_lv * s[I.Qav];
+    const Prv = chamberP(P.rv, s[I.Vrv], drv.eRV, drv.eC, P.cprRV) - P.Ri_rv * s[I.Qpv];
+    const Pla = chamberP(P.la, s[I.Vla], drv.eLA, 0, null);
+    const Pra = chamberP(P.ra, s[I.Vra], drv.eRA, 0, null);
+    const Pao = (s[I.Vaop] - P.Vuap) / P.Cap;           // proximal aorta (what is plotted / what the valve sees)
+    const PaoD = (s[I.Vaod] - P.Vuad) / P.Cad;          // distal arterial compartment
+    const Pvs = (s[I.Vvs] - P.Vuvs) / P.Cvs;
+    const PpaW = (s[I.Vpa] - P.Vupa) / P.Cpa;
+    const Ppv = (s[I.Vpv] - P.Vupv) / P.Cpv;
+    const Qmv = s[I.Qmv], Qav = s[I.Qav], Qtv = s[I.Qtv], Qpv = s[I.Qpv], Qa = s[I.Qa];
+    const Qsys = (PaoD - Pvs) / P.Rsys;
+    const Qvr = Math.max(0, (Pvs - Pra)) / P.Rvr;
+    const Qpul = Math.max(0, (PpaW - Ppv)) / P.Rpul;
+    const Qpvl = Math.max(0, (Ppv - Pla)) / P.Rpvl;
+    // valve inertial flows (ideal diode with inertance; a small closing leak gives the dicrotic notch)
+    const dpm = Pla - Plv, dpa = Plv - Pao, dpt = Pra - Prv, dpp = Prv - PpaW;
+    d[I.Qmv] = (Qmv > 0 || dpm > 0) ? (dpm - P.Rmv * Qmv) / P.Lmv : 0;
+    d[I.Qav] = (Qav > 0 || dpa > 0) ? (dpa - P.Rav * Qav) / P.Lav : 0;
+    d[I.Qtv] = (Qtv > 0 || dpt > 0) ? (dpt - P.Rtv * Qtv) / P.Ltv : 0;
+    d[I.Qpv] = (Qpv > 0 || dpp > 0) ? (dpp - (P.Rpvv + P.Zpa) * Qpv) / P.Lpvv : 0;
+    d[I.Qa] = (dPa => (dPa - P.Ra * Qa) / P.La)(Pao - PaoD);
+    // closing leak: conductance decays after valve closure, flow limited by the actual (reversed) pressure difference
+    const lkA = s[I.Lav] * Math.max(0, Pao - Plv), lkP = s[I.Lpv] * Math.max(0, PpaW - Prv);
+    d[I.Lav] = -s[I.Lav] / P.tauLeak; d[I.Lpv] = -s[I.Lpv] / P.tauLeak;
+    d[I.Vlv] = Qmv - Qav + lkA; d[I.Vrv] = Qtv - Qpv + lkP; d[I.Vla] = Qpvl - Qmv; d[I.Vra] = Qvr - Qtv;
+    d[I.Vaop] = Qav - Qa - lkA; d[I.Vaod] = Qa - Qsys; d[I.Vvs] = Qsys - Qvr;
+    d[I.Vpa] = Qpv - Qpul - lkP; d[I.Vpv] = Qpul - Qpvl;
+    this.out = { Plv, Prv, Pla, Pra, Pao, PaoD, Pvs, PpaW, Ppv, Qsys, Qvr, Qpul, Qpvl, Qmv, Qav, Qtv, Qpv, Qa,
+      Ppa: PpaW + P.Zpa * Qpv };
+  }
+
+  _rk4(h) {
+    const s = this.s, n = NS, k1 = this.k1, k2 = this.k2, k3 = this.k3, k4 = this.k4, tmp = this.tmp, t = this.t;
+    this._deriv(s, t, k1);
+    for (let i = 0; i < n; i++) tmp[i] = s[i] + 0.5 * h * k1[i];
+    this._deriv(tmp, t + 0.5 * h, k2);
+    for (let i = 0; i < n; i++) tmp[i] = s[i] + 0.5 * h * k2[i];
+    this._deriv(tmp, t + 0.5 * h, k3);
+    for (let i = 0; i < n; i++) tmp[i] = s[i] + h * k3[i];
+    this._deriv(tmp, t + h, k4);
+    for (let i = 0; i < n; i++) s[i] += (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    for (let i = 8; i < 12; i++) if (s[i] < 0) s[i] = 0;
+    if (s[IDX.Lav] < 0) s[IDX.Lav] = 0; if (s[IDX.Lpv] < 0) s[IDX.Lpv] = 0;
+    for (let i = 0; i < 4; i++) if (s[i] < 2) s[i] = 2;
+  }
+
+  _substep(h) {
+    this._processRhythm(this.t);
+    this._rk4(h);
+    const o = this.out;
+    // cumulative flows (use end-of-step flows; first-order accumulation is plenty for visualisation)
+    const c = this.cum;
+    c[0] += o.Qvr * h; c[1] += this.s[IDX.Qtv] * h; c[2] += this.s[IDX.Qpv] * h; c[3] += o.Qpul * h;
+    c[4] += o.Qpvl * h; c[5] += this.s[IDX.Qmv] * h; c[6] += this.s[IDX.Qav] * h; c[7] += o.Qsys * h;
+    this.t += h;
+    // recovery of contractility, defibrillator charge
+    if (this.inotropy < 1) this.inotropy = 1 - (1 - this.inotropy) * Math.exp(-h / 9);
+    if (this.defib.state === 'charging') {
+      this.defib.charge = clamp((this.t - this.defib.tCharge0) / 2.4, 0, 1);
+      if (this.defib.charge >= 1) this.defib.state = 'ready';
+    }
+    this._trackValves(h);
+    if (this.recording && this.t >= this.nextSampleT) { this._record(); this.nextSampleT += 1 / SAMPLE_HZ; }
+  }
+
+  _trackValves(h) {
+    const s = this.s, t = this.t;
+    const mvO = s[IDX.Qmv] > 1.0, avO = s[IDX.Qav] > 1.0, tvO = s[IDX.Qtv] > 1.0, pvO = s[IDX.Qpv] > 1.0;
+    const ve = this.valveEvents;
+    if (mvO !== this.mvOpen) {
+      this.mvOpen = mvO; ve.push({ t, type: mvO ? 'MVO' : 'MVC' });
+      if (!mvO) { this.lastEDV = s[IDX.Vlv]; if (this.drv.eLV > 0.0005 || this.cpr.active) this.inVSys = true; }
+    }
+    if (tvO !== this.tvOpen) { this.tvOpen = tvO; ve.push({ t, type: tvO ? 'TVO' : 'TVC' }); }
+    if (pvO !== this.pvOpen) { this.pvOpen = pvO; ve.push({ t, type: pvO ? 'PVO' : 'PVC' }); if (!pvO) s[IDX.Lpv] = PAR.gLeakP; }
+    if (avO !== this.avOpen) {
+      this.avOpen = avO; ve.push({ t, type: avO ? 'AVO' : 'AVC' });
+      if (avO) {
+        if (t - (this.tAVCraw ?? -9) > 0.05) { this.sysAccSV = 0; this.vAVO = s[IDX.Vlv]; this.beatIndex++; }
+        this.inVSys = true;
+      }
+      else {
+        s[IDX.Lav] = PAR.gLeak;
+        // end of ejection → beat record
+        this.tAVCraw = t;
+        this.lastESV = s[IDX.Vlv];
+        const sv = this.sysAccSV;
+        if (sv > 4) {
+          this.lastSV = sv; this.tLastAVC = t;
+          const bt = { t, edv: this.vAVO !== undefined ? Math.max(this.lastEDV, this.vAVO) : this.lastEDV, esv: this.lastESV, sv, rr: this.prevRR, cpr: this.cpr.active, rhythm: this.rhythm };
+          bt.ef = sv / Math.max(bt.edv, 1);
+          this.beats.push(bt); if (this.beats.length > 20) this.beats.shift();
+          this.svHist.push(sv); if (this.svHist.length > 5) this.svHist.shift();
+          this.events.push({ t, type: 'beat', sv });
+        }
+        this.inVSys = false;
+      }
+    }
+    if (this.avOpen) this.sysAccSV += s[IDX.Qav] * h;
+    if (this.inVSys && !this.avOpen && this.drv.eLV < 0.02 && this.drv.eC < 0.02) this.inVSys = false; // failed ejection
+    // phase classification (valve/pressure driven)
+    if (this.inVSys) this.phase = 'ventricular_systole';
+    else if (this.drv.eLA > 0.06 && this.rhythm !== RHYTHM.AFIB) this.phase = 'atrial_systole';
+    else this.phase = 'diastole';
+    if (this.rhythm === RHYTHM.VFIB && !this.cpr.active) this.phase = 'diastole';
+  }
+
+  // ---------------------------------------------------------------- ECG synthesis
+  _ecgSample(t, dt) {
+    let v = 0;
+    const rh = this.rhythm;
+    // atrial activity
+    if (rh === RHYTHM.NORMAL || rh === RHYTHM.CHB) {
+      for (let i = this.atrialEvents.length - 1, n = 0; i >= 0 && n < 4; i--, n++) {
+        const ev = this.atrialEvents[i], tau = t - ev.t0;
+        if (tau > -0.05 && tau < 0.25) v += 0.15 * gauss(tau, 0.048, 0.022) * ev.amp;
+      }
+    } else if (rh === RHYTHM.AFIB) {
+      const a = this.af, fr = [5.4, 7.1, 8.9];
+      let f = 0;
+      for (let k = 0; k < 3; k++) {
+        a.ou[k] += (-a.ou[k] * 1.2 * dt) + 0.9 * Math.sqrt(dt) * this.rng.gauss();
+        a.ph[k] += TAU * fr[k] * (1 + 0.08 * a.ou[k]) * dt;
+        f += (0.032 + 0.012 * a.ou[k]) * Math.sin(a.ph[k]) * (k === 0 ? 1 : 0.7);
+      }
+      v += f;
+    }
+    // ventricular complexes
+    if (rh !== RHYTHM.VFIB) {
+      const vev = this.ventEvents;
+      for (let i = vev.length - 1, n = 0; i >= 0 && n < 3; i--, n++) {
+        const ev = vev[i], tau = t - ev.t0;
+        if (tau < -0.05 || tau > 0.8) continue;
+        if (ev.wide) {
+          v += -0.10 * gauss(tau, 0.018, 0.010);
+          v += 0.95 * gauss(tau, 0.048, 0.022);
+          v += -0.40 * gauss(tau, 0.095, 0.021);
+          v += -0.30 * gauss(tau, 0.60 * ev.QT + 0.05, 0.075);
+        } else {
+          v += -0.12 * gauss(tau, 0.011, 0.0055);
+          v += 1.15 * gauss(tau, 0.030, 0.0085);
+          v += -0.26 * gauss(tau, 0.049, 0.0075);
+          const tT = 0.60 * ev.QT, sg = tau < tT ? 0.17 * ev.QT : 0.125 * ev.QT;
+          v += 0.31 * Math.exp(-0.5 * ((tau - tT) / sg) ** 2);
+          v += 0.02 * gauss(tau, 0.11, 0.04);
+        }
+      }
+    } else {
+      const f = this.vf;
+      f.amp += ((t - f.t0 < 0.5 ? (t - f.t0) / 0.5 : 1) * (0.9 * Math.exp(-(t - f.t0) / 90) + 0.1) - f.amp) * Math.min(1, dt * 20);
+      let x = 0;
+      for (let k = 0; k < 4; k++) {
+        f.ou[k] += (-f.ou[k] * 2.5 * dt) + 1.8 * Math.sqrt(dt) * this.rng.gauss();
+        f.ph[k] += TAU * f.fr[k] * (1 + 0.22 * f.ou[k]) * dt;
+        x += [0.55, 0.40, 0.30, 0.18][k] * Math.sin(f.ph[k]) * (1 + 0.45 * Math.sin(f.ph[(k + 1) % 4] * 0.31 + k));
+      }
+      v += 0.95 * f.amp * x;
+    }
+    // slow baseline wander + tiny noise
+    this.noiseSlow += (-this.noiseSlow * 0.8 * dt) + 0.05 * Math.sqrt(dt) * this.rng.gauss();
+    v += 0.012 * Math.sin(t * 0.9) + this.noiseSlow * 0.2 + 0.004 * this.rng.gauss();
+    return v;
+  }
+
+  _record() {
+    const o = this.out, s = this.s, i = (this.bufHead % BUF) * CH.N, b = this.buf;
+    b[i + CH.ECG] = this._ecgSample(this.t, 1 / SAMPLE_HZ);
+    b[i + CH.PAO] = o.Pao; b[i + CH.PLV] = o.Plv; b[i + CH.PLA] = o.Pla; b[i + CH.PRA] = o.Pra;
+    b[i + CH.PRV] = o.Prv; b[i + CH.PPA] = o.Ppa; b[i + CH.VLV] = s[IDX.Vlv]; b[i + CH.VRV] = s[IDX.Vrv];
+    b[i + CH.QAO] = s[IDX.Qav]; b[i + CH.QMV] = s[IDX.Qmv];
+    b[i + CH.BEAT] = this.beatIndex;
+    b[i + CH.VALV] = (this.mvOpen ? 1 : 0) | (this.avOpen ? 2 : 0) | (this.tvOpen ? 4 : 0) | (this.pvOpen ? 8 : 0);
+    b[i + CH.PHASE] = this.phase === 'atrial_systole' ? 1 : this.phase === 'ventricular_systole' ? 2 : 0;
+    this.bufHead++; this.bufCount = Math.min(this.bufCount + 1, BUF);
+    // running pressure stats (2 s windows)
+    this.winMax.pao = Math.max(this.winMax.pao, o.Pao); this.winMin.pao = Math.min(this.winMin.pao, o.Pao);
+    this.winMax.plv = Math.max(this.winMax.plv, o.Plv);
+    if (this.t - this.winT > 2.0) {
+      this.stats.sys = this.winMax.pao; this.stats.dia = this.winMin.pao;
+      this.stats.map = this.stats.dia + (this.stats.sys - this.stats.dia) / 3;
+      this.stats.lvpk = this.winMax.plv;
+      this.winMax.pao = 0; this.winMin.pao = 999; this.winMax.plv = 0; this.winT = this.t;
+    }
+  }
+
+  // read sample k (0 = oldest retained) / absolute index helper
+  sampleAt(abs, ch) { return this.buf[(abs % BUF) * CH.N + ch]; }
+  get firstAbs() { return this.bufHead - this.bufCount; }
+
+  // ---------------------------------------------------------------- advance
+  step(dt) {
+    const h = 0.0005;
+    let rem = Math.min(dt, 0.25);
+    const n = Math.max(1, Math.round(rem / h));
+    const hh = rem / n;
+    // keep sample accuracy: use hh ≤ 1 ms
+    for (let i = 0; i < n; i++) this._substep(hh);
+  }
+
+  // ---------------------------------------------------------------- derived read-outs
+  get ventricularRate() {
+    if (this.rhythm === RHYTHM.VFIB) return this.cpr.active ? 110 : 0;
+    if (this.rhythm === RHYTHM.CHB) return Math.round(60 / this.escapeCL);
+    return this.setRateValue;
+  }
+  get effective() {
+    // is the ventricle currently delivering recent beats?
+    if (this.rhythm === RHYTHM.VFIB && !this.cpr.active) return false;
+    const rr = this.rrHist.length ? this.rrHist.reduce((a, b) => a + b, 0) / this.rrHist.length : 1;
+    const to = Math.max(1.9, 1.7 * rr);
+    return (this.t - this.tLastAVC) < to && this.svHist.length > 0;
+  }
+  get strokeVolume() { return this.effective ? this.lastSV : 0; }
+  get cardiacOutput() {
+    if (!this.effective) return 0;
+    const m = this.svHist.reduce((a, b) => a + b, 0) / Math.max(1, this.svHist.length);
+    return m * this.ventricularRate / 1000;
+  }
+  get ejectionFraction() { const b = this.beats[this.beats.length - 1]; return this.effective && b ? b.ef : 0; }
+
+  snapshot() {
+    const o = this.out, s = this.s;
+    return {
+      rhythm: this.rhythm, phase: this.phase, bpm: this.effective || this.rhythm !== RHYTHM.VFIB ? this.ventricularRate : 0,
+      sv: this.strokeVolume, co: this.cardiacOutput,
+    };
+  }
+}
+
+// ===== scene_a.js =====
+// ---------------------------------------------------------------- data loading & shared shader code
+async function loadHeartData(base) {
+  const meta = await (await fetch(base + 'heart.json')).json();
+  const bin = await (await fetch(base + 'heart.bin')).arrayBuffer();
+  const TYPES = { Float32Array, Uint32Array, Uint8Array, Uint16Array, Int8Array };
+  const get = (n) => { const e = meta.index[n]; return new TYPES[e.type](bin, e.offset, e.length); };
+  return { meta: meta.meta, get, has: (n) => !!meta.index[n] };
+}
+
+const GLSL_DEFORM_PARS = /* glsl */`
+uniform vec3 uC[4]; uniform mat3 uM[4];
+uniform float uKappa; uniform vec2 uPulse; uniform vec4 uQuiv; uniform float uSqz;
+attribute vec4 aW0; attribute vec3 aW1; attribute float aDepth; attribute float aAnch; attribute float aFat; attribute float aAO;
+varying vec3 vObjP; varying vec4 vW0; varying vec3 vW1; varying float vDepth; varying float vFat; varying float vAO;
+vec3 deformPos(vec3 p, vec3 n) {
+  float m = mix(1.0, uKappa, aDepth) * (1.0 - aAnch);
+  vec3 r0 = p - uC[0], r1 = p - uC[1], r2 = p - uC[2], r3 = p - uC[3];
+  vec3 d = aW0.x * (uM[0] * r0 - r0) + aW0.y * (uM[1] * r1 - r1) + aW0.z * (uM[2] * r2 - r2) + aW0.w * (uM[3] * r3 - r3);
+  vec3 q = p + d * m;
+  float pul = aW1.x * uPulse.x + aW1.y * uPulse.y;
+  q += n * (pul * (aDepth * 2.0 - 1.0));
+  float wv = aW0.x + aW0.y, wa = aW0.z + aW0.w;
+  float qa = uQuiv.x * wa + uQuiv.y * wv;
+  if (qa > 0.0001) {
+    float t = uQuiv.z;
+    vec3 s = p * 1.35;
+    float nz = sin(s.x * 3.1 + t * 37.0) * sin(s.y * 2.7 - t * 29.0) * sin(s.z * 3.3 + t * 23.0) + 0.45 * sin(dot(p, vec3(4.1, 3.3, 4.7)) + t * 61.0);
+    q += n * (qa * nz * (1.0 - aAnch));
+  }
+  q.z = mix(q.z, uC[0].z + (q.z - uC[0].z) * 0.84, uSqz * wv);
+  return q;
+}
+`;
+const GLSL_DEFORM_MAIN = /* glsl */`
+vec3 transformed = deformPos(position, normal);
+vObjP = position; vW0 = aW0; vW1 = aW1; vDepth = aDepth; vFat = aFat; vAO = aAO;
+`;
+
+const GLSL_ACT = /* glsl */`
+uniform sampler3D uAct; uniform sampler3D uNoise;
+uniform vec3 uActMin; uniform vec3 uActInv;
+uniform vec2 uTA; uniform vec4 uTV; uniform float uNow; uniform float uAPDa; uniform float uAPDv;
+uniform float uAFm; uniform float uVFm; uniform float uGlow; uniform float uFlash; uniform vec4 uSel; uniform float uWallAlpha; uniform float uActive;
+uniform vec3 uGold; uniform vec4 uClipV; uniform mat4 uViewInv; uniform mat4 uProj; uniform float uCapOn;
+uniform vec3 uColV; uniform vec3 uColA; uniform vec3 uColEndo; uniform vec3 uColAo; uniform vec3 uColPA; uniform vec3 uColVen; uniform vec3 uColFat;
+float pulseAct(float tau, float apd) {
+  float front = exp(-(tau * tau) / (0.0125 * 0.0125)) * step(-0.05, tau);
+  float plateau = smoothstep(-0.004, 0.014, tau) * (1.0 - smoothstep(apd - 0.035, apd + 0.035, tau)) * 0.075;
+  return front + plateau;
+}
+float chaosAct(vec3 p, float t) {
+  float a = sin(dot(p, vec3(1.3, 1.7, 1.1)) * 1.9 + t * 13.0) + sin(dot(p, vec3(-1.5, 1.1, 1.9)) * 2.3 - t * 17.0) + sin(dot(p, vec3(1.9, -1.3, 1.5)) * 1.7 + t * 11.0);
+  return smoothstep(1.55, 2.5, a);
+}
+vec3 bumpPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection) {
+  vec3 vSigmaX = normalize(dFdx(surf_pos.xyz)); vec3 vSigmaY = normalize(dFdy(surf_pos.xyz)); vec3 vN = surf_norm;
+  vec3 R1 = cross(vSigmaY, vN); vec3 R2 = cross(vN, vSigmaX);
+  float fDet = dot(vSigmaX, R1) * faceDirection;
+  vec3 vGrad = sign(fDet) * (dHdxy.x * R1 + dHdxy.y * R2);
+  return normalize(abs(fDet) * surf_norm - vGrad);
+}
+// returns glow amount for position p with region weights (wA, wV) and depth
+float activationGlow(vec3 p, float wA, float wV, float depth) {
+  vec3 uvw = (p - uActMin) * uActInv;
+  vec4 T = texture(uAct, uvw);
+  float dA = T.r * 0.2, dV = T.g * 0.2, dE = T.b * 0.2;
+  float g = 0.0;
+  float apdV = uAPDv * (1.06 - 0.14 * depth);
+  float a0 = pulseAct(uNow - uTA.x - dA, uAPDa), a1 = pulseAct(uNow - uTA.y - dA, uAPDa);
+  g += wA * max(a0, a1);
+  float d0 = mix(dV, dE, uTV.y), d1 = mix(dV, dE, uTV.w);
+  float v0 = pulseAct(uNow - uTV.x - d0, apdV), v1 = pulseAct(uNow - uTV.z - d1, apdV);
+  g += wV * max(v0, v1);
+  g += wA * uAFm * chaosAct(p * 0.9, uNow) * 0.8;
+  g += wV * uVFm * chaosAct(p * 1.1 + vec3(3.7, 1.1, 2.3), uNow) * 0.95;
+  return g;
+}
+`;
+
+// ---------------------------------------------------------------- materials
+function makeDeformPatch(U, extra = {}) {
+  return (shader) => {
+    for (const k of Object.keys(U)) shader.uniforms[k] = U[k];
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_DEFORM_PARS)
+      .replace('#include <begin_vertex>', GLSL_DEFORM_MAIN);
+  };
+}
+
+function makeWallMaterial(U, noiseTex) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.0, side: THREE.FrontSide });
+  mat.onBeforeCompile = (shader) => {
+    for (const k of Object.keys(U)) shader.uniforms[k] = U[k];
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_DEFORM_PARS)
+      .replace('#include <begin_vertex>', GLSL_DEFORM_MAIN);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + GLSL_ACT + '\nvarying vec3 vObjP; varying vec4 vW0; varying vec3 vW1; varying float vDepth; varying float vFat; varying float vAO;\nfloat gGlow; float gNz; float gWallFat; bool gCapped;')
+      .replace('void main() {', 'void main() {\n  gCapped = false;')
+      .replace('#include <color_fragment>', /* glsl */`
+        float wV = vW0.x + vW0.y, wA = vW0.z + vW0.w;
+        gNz = texture(uNoise, vObjP * 0.55).r;
+        vec3 epi = uColV * wV + uColA * wA + uColAo * vW1.x + uColPA * vW1.y + uColVen * vW1.z;
+        vec3 endo = uColEndo * mix(vec3(1.0), epi / max(max(epi.r, epi.g), max(epi.b, 0.001)), 0.18);
+        vec3 base = mix(endo, epi, smoothstep(0.30, 0.72, vDepth));
+        gWallFat = vFat * smoothstep(0.4, 0.7, vDepth);
+        base = mix(base, uColFat * (0.9 + 0.2 * gNz), gWallFat);
+        base *= 0.82 + 0.36 * gNz;
+        base *= mix(0.42, 1.0, vAO);
+        vec3 gp = vObjP;
+        if (uCapOn > 0.5 && !gl_FrontFacing) {
+          // looking into the solid wall through the cut: paint the section plane (exact ray/plane intersection, correct depth)
+          vec3 dir = normalize(-vViewPosition);
+          float den = dot(uClipV.xyz, dir);
+          float tt = -uClipV.w / max(den, 1e-4);
+          vec3 Pv = dir * tt;
+          gp = (uViewInv * vec4(Pv, 1.0)).xyz;
+          gCapped = true;
+          vec4 Tc = texture(uAct, (gp - uActMin) * uActInv);
+          wA = step(0.2, Tc.a) * (1.0 - step(0.7, Tc.a)); wV = step(0.7, Tc.a);
+          float nzc = texture(uNoise, gp * 0.9).r;
+          vec3 capCol = mix(vec3(0.33, 0.045, 0.04), vec3(0.42, 0.10, 0.09), wA);
+          capCol = mix(uColAo * 0.55, capCol, step(0.05, Tc.a));
+          base = capCol * (0.82 + 0.3 * nzc);
+          gWallFat = 0.0;
+        }
+        diffuseColor.rgb = base;
+        gGlow = (uActive > 0.5) ? activationGlow(gp, wA, wV, gCapped ? 0.5 : vDepth) * uGlow : 0.0;
+        diffuseColor.a = clamp(uWallAlpha + gGlow * 0.55, 0.0, 1.0);
+      `)
+      .replace('#include <roughnessmap_fragment>', /* glsl */`
+        float roughnessFactor = mix(0.28, 0.44, smoothstep(0.3, 0.7, vDepth));
+        roughnessFactor = mix(roughnessFactor, 0.62, gWallFat) * (0.88 + 0.24 * gNz);
+      `)
+      .replace('#include <emissivemap_fragment>', /* glsl */`
+        totalEmissiveRadiance += uGold * gGlow * 1.1;
+        totalEmissiveRadiance += vec3(1.0, 0.93, 0.78) * uFlash * 0.7;
+        {
+          float sw = (uSel.x < 0.5) ? vW0.x : (uSel.x < 1.5) ? vW0.y : (uSel.x < 2.5) ? vW0.z : (uSel.x < 3.5) ? vW0.w : (uSel.x < 4.5) ? vW1.x : (uSel.x < 5.5) ? vW1.y : vW1.z;
+          sw = (uSel.x < -0.5) ? 0.0 : smoothstep(0.35, 0.8, sw);
+          totalEmissiveRadiance += vec3(0.12, 0.30, 0.55) * sw * uSel.y;
+        }
+      `);
+  };
+  return mat;
+}
+
+function makeCapMaterial(U, noiseTex) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0, side: THREE.FrontSide });
+  mat.onBeforeCompile = (shader) => {
+    for (const k of Object.keys(U)) shader.uniforms[k] = U[k];
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = (modelMatrix * vec4(position, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + GLSL_ACT + '\nvarying vec3 vObjP;\nfloat gGlow;')
+      .replace('#include <color_fragment>', /* glsl */`
+        vec3 uvwc = (vObjP - uActMin) * uActInv; vec4 Tc = texture(uAct, uvwc);
+        float wAc = step(0.2, Tc.a) * (1.0 - step(0.7, Tc.a)), wVc = step(0.7, Tc.a);
+        float nzc = texture(uNoise, vObjP * 0.9).r; float nzs = 0.5;
+        vec3 capCol = mix(vec3(0.33, 0.045, 0.04), vec3(0.42, 0.10, 0.09), wAc);
+        capCol = mix(uColAo * 0.55, capCol, step(0.05, Tc.a));
+        diffuseColor.rgb = capCol * (0.82 + 0.3 * nzc) * (0.9 + 0.2 * nzs);
+        gGlow = (uActive > 0.5) ? activationGlow(vObjP, wAc, wVc, 0.5) * uGlow : 0.0;
+      `)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += uGold * gGlow * 1.2 + vec3(1.0, 0.93, 0.78) * uFlash * 0.7;');
+  };
+  return mat;
+}
+
+function makeNoise3D(N = 32) {
+  const data = new Uint8Array(N * N * N);
+  // smooth periodic-ish value noise: sum of few random sinusoids
+  const rnd = (() => { let s = 1234567; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; })();
+  const waves = []; for (let i = 0; i < 14; i++) waves.push({ k: [Math.round((rnd() - 0.5) * 8), Math.round((rnd() - 0.5) * 8), Math.round((rnd() - 0.5) * 8)], ph: rnd() * 6.28, a: 0.5 + rnd() });
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let v = 0, sa = 0;
+    for (const w of waves) { v += w.a * Math.sin(2 * Math.PI * (w.k[0] * x + w.k[1] * y + w.k[2] * z) / N + w.ph); sa += w.a; }
+    data[x + N * (y + N * z)] = Math.max(0, Math.min(255, Math.round(128 + 120 * v / sa * 1.6)));
+  }
+  const tex = new THREE.Data3DTexture(data, N, N, N);
+  tex.format = THREE.RedFormat; tex.type = THREE.UnsignedByteType; tex.minFilter = tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  return tex;
+}
+
+function geomFrom(data, prefix, attrs = {}) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(data.get(prefix + '.pos'), 3));
+  if (data.has(prefix + '.nor')) g.setAttribute('normal', new THREE.BufferAttribute(data.get(prefix + '.nor'), 3));
+  if (data.has(prefix + '.idx')) g.setIndex(new THREE.BufferAttribute(data.get(prefix + '.idx'), 1));
+  return g;
+}
+
+// ===== scene_b.js =====
+// ---------------------------------------------------------------- valves (procedural leaflets, driven by the haemodynamic state)
+const TWO_PI = Math.PI * 2;
+function lerpV(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+class ValveBase {
+  constructor(frame, refDir, mats) {
+    this.c = new THREE.Vector3(...frame.c); this.n = new THREE.Vector3(...frame.n).normalize(); this.R = frame.r * 0.95;
+    // local frame: z = n, x = refDir projected onto the annulus plane, y = n × x
+    const r = new THREE.Vector3(...refDir); r.addScaledVector(this.n, -r.dot(this.n)); if (r.lengthSq() < 1e-6) r.set(1, 0, 0);
+    this.x = r.normalize(); this.y = new THREE.Vector3().crossVectors(this.n, this.x).normalize();
+    this.group = new THREE.Group();
+    this.mats = mats; this.theta = 0; this.leaflets = [];
+    // annulus ring
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(this.R * 1.02, this.R * 0.075, 8, 40), mats.ring);
+    const m = new THREE.Matrix4().makeBasis(this.x, this.y, this.n).setPosition(this.c);
+    ring.applyMatrix4(m); ring.matrixAutoUpdate = true; this.group.add(ring); this.ring = ring;
+    this.basis = m;
+  }
+  toWorld(p, out) { out.copy(this.c).addScaledVector(this.x, p[0]).addScaledVector(this.y, p[1]).addScaledVector(this.n, p[2]); return out; }
+  buildLeaflet(nU, nV) {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array((nU + 1) * (nV + 1) * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length), 3));
+    const idx = [];
+    for (let j = 0; j < nV; j++) for (let i = 0; i < nU; i++) { const a = j * (nU + 1) + i, b = a + 1, c = a + nU + 1, d = c + 1; idx.push(a, b, d, a, d, c); }
+    g.setIndex(idx);
+    const mesh = new THREE.Mesh(g, this.mats.leaf); mesh.frustumCulled = false;
+    this.group.add(mesh); return { mesh, nU, nV, g };
+  }
+}
+
+class SemilunarValve extends ValveBase {
+  constructor(frame, refDir, mats) {
+    super(frame, refDir, mats);
+    for (let i = 0; i < 3; i++) this.leaflets.push(this.buildLeaflet(9, 12));
+    this.update(0, 1);
+  }
+  point(i, uu, vv, th) {
+    const R = this.R, th0 = i * TWO_PI / 3 - Math.PI / 3, th1 = th0 + TWO_PI / 3, ang = th0 + (th1 - th0) * vv;
+    const hc = 0.58 * R, sc = 1 - Math.abs(2 * vv - 1);
+    const za = hc * Math.pow(1 - sc, 1.5);
+    const A = [R * Math.cos(ang), R * Math.sin(ang), za];
+    const Ca = [R * Math.cos(th0), R * Math.sin(th0), hc], Cb = [R * Math.cos(th1), R * Math.sin(th1), hc], O = [0, 0, 0.30 * R];
+    const Fc = vv < 0.5 ? lerpV(Ca, O, 2 * vv) : lerpV(O, Cb, 2 * vv - 1);
+    const Ro = 0.9 * R, Fo = [Ro * Math.cos(ang), Ro * Math.sin(ang), hc + 0.5 * R];
+    const F = lerpV(Fc, Fo, th);
+    const P = lerpV(A, F, uu);
+    const sv = Math.pow(Math.sin(Math.PI * vv), 0.8) * Math.sin(Math.PI * uu);
+    P[2] += sv * (-0.34 * R * (1 - th) + 0.05 * R * th);
+    return P;
+  }
+  update(theta, dirSign) {
+    this.theta = theta; const tmp = new THREE.Vector3();
+    this.leaflets.forEach((L, i) => {
+      const pa = L.g.attributes.position.array;
+      for (let j = 0; j <= L.nV; j++) for (let k = 0; k <= L.nU; k++) {
+        const P = this.point(i, k / L.nU, j / L.nV, theta); this.toWorld(P, tmp);
+        const o = (j * (L.nU + 1) + k) * 3; pa[o] = tmp.x; pa[o + 1] = tmp.y; pa[o + 2] = tmp.z;
+      }
+      L.g.attributes.position.needsUpdate = true; L.g.computeVertexNormals();
+    });
+  }
+  freeEdgePoint(i, vv, out) { return this.toWorld(this.point(i, 1, vv, this.theta), out); }
+}
+
+class AVValve extends ValveBase {
+  // leaflet angular ranges (radians) in the local frame
+  constructor(frame, refDir, mats, ranges) {
+    super(frame, refDir, mats);
+    this.ranges = ranges; this.N = ranges.length;
+    for (let i = 0; i < this.N; i++) this.leaflets.push(this.buildLeaflet(9, 12));
+    this.update(0, 1);
+  }
+  point(i, uu, vv, th) {
+    const R = this.R, [a0, a1] = this.ranges[i], ang = a0 + (a1 - a0) * vv;
+    const A = [R * Math.cos(ang), R * Math.sin(ang), 0];
+    let Fc;
+    const zc = 0.22 * R;
+    if (this.N === 2) Fc = [R * 0.93 * Math.cos(ang), 0.0, zc + 0.05 * R * Math.sin(Math.PI * vv)];
+    else { const Ca = [R * Math.cos(a0), R * Math.sin(a0), 0.04 * R], Cb = [R * Math.cos(a1), R * Math.sin(a1), 0.04 * R], O = [0, 0, zc]; Fc = vv < 0.5 ? lerpV(Ca, O, 2 * vv) : lerpV(O, Cb, 2 * vv - 1); }
+    const Fo = [0.60 * R * Math.cos(ang), 0.60 * R * Math.sin(ang), 1.05 * R];
+    const F = lerpV(Fc, Fo, th);
+    const P = lerpV(A, F, uu);
+    const sv = Math.pow(Math.sin(Math.PI * vv), 0.6) * Math.sin(Math.PI * uu);
+    P[2] += -0.20 * R * (1 - th) * sv;                  // billow toward the atrium when closed
+    const rad = 0.07 * R * th * sv; P[0] += rad * Math.cos(ang); P[1] += rad * Math.sin(ang);
+    return P;
+  }
+  update(theta) {
+    this.theta = theta; const tmp = new THREE.Vector3();
+    this.leaflets.forEach((L, i) => {
+      const pa = L.g.attributes.position.array;
+      for (let j = 0; j <= L.nV; j++) for (let k = 0; k <= L.nU; k++) {
+        const P = this.point(i, k / L.nU, j / L.nV, theta); this.toWorld(P, tmp);
+        const o = (j * (L.nU + 1) + k) * 3; pa[o] = tmp.x; pa[o + 1] = tmp.y; pa[o + 2] = tmp.z;
+      }
+      L.g.attributes.position.needsUpdate = true; L.g.computeVertexNormals();
+    });
+  }
+  freeEdgePoint(i, vv, out) { return this.toWorld(this.point(i, 1, vv, this.theta), out); }
+}
+
+// chordae tendineae between papillary tips and leaflet free edges
+class Chordae {
+  constructor(valve, tips, plan, mat) {
+    // plan: list of {leaflet, vv, tip}
+    this.valve = valve; this.tips = tips.map((t) => new THREE.Vector3(...t)); this.plan = plan;
+    const per = 5; this.per = per;
+    this.geo = new THREE.BufferGeometry();
+    this.geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(plan.length * per * 2 * 3), 3));
+    this.line = new THREE.LineSegments(this.geo, mat); this.line.frustumCulled = false;
+    this.rest = plan.map(() => 0);
+    this.update(0);
+  }
+  update(theta) {
+    const pa = this.geo.attributes.position.array; const f = new THREE.Vector3(), mid = new THREE.Vector3(), q0 = new THREE.Vector3(), q1 = new THREE.Vector3();
+    let o = 0;
+    this.plan.forEach((c, ci) => {
+      this.valve.freeEdgePoint(c.leaflet, c.vv, f);
+      const tip = this.tips[c.tip];
+      const len = f.distanceTo(tip);
+      if (!this.rest[ci]) this.rest[ci] = len * 1.0;
+      const slack = Math.max(0, this.rest[ci] - len) / Math.max(this.rest[ci], 0.1) + 0.04;
+      const side = new THREE.Vector3().subVectors(tip, f).cross(this.valve.n).normalize().multiplyScalar(slack * len * 0.9 * (ci % 2 ? 1 : -1));
+      let prev = tip.clone();
+      for (let s = 1; s <= this.per; s++) {
+        const t = s / this.per; const p = new THREE.Vector3().lerpVectors(tip, f, t);
+        p.addScaledVector(side, Math.sin(Math.PI * t));
+        pa[o++] = prev.x; pa[o++] = prev.y; pa[o++] = prev.z; pa[o++] = p.x; pa[o++] = p.y; pa[o++] = p.z; prev = p;
+      }
+    });
+    this.geo.attributes.position.needsUpdate = true;
+  }
+}
+
+// ===== scene_c.js =====
+// ---------------------------------------------------------------- conduction-system visuals, coronary arteries, blood particles
+function makeCondMaterial(U, overlay) {
+  return new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U, { uOpacity: { value: overlay ? 0.28 : 1.0 } }),
+    vertexShader: GLSL_DEFORM_PARS + /* glsl */`
+      #include <clipping_planes_pars_vertex>
+      attribute float aT; attribute float aRoot; varying float vT; varying float vRoot;
+      void main() {
+        vec3 p = deformPos(position, normal);
+        vT = aT; vRoot = aRoot;
+        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      #include <clipping_planes_pars_fragment>
+      uniform float uNow; uniform vec2 uSA; uniform vec2 uHis; uniform vec3 uGold; uniform float uOpacity; uniform float uFlash; uniform float uCondVis;
+      varying float vT; varying float vRoot;
+      float gp(float tau, float w) { return exp(-(tau * tau) / (w * w)) * step(-3.0 * w, tau); }
+      float tr(float tau) { return tau > 0.0 ? exp(-tau / 0.16) * 0.5 : 0.0; }
+      void main() {
+        #include <clipping_planes_fragment>
+        float g;
+        if (vRoot < 0.5) { float t0 = uNow - uSA.x - vT, t1 = uNow - uSA.y - vT; g = max(gp(t0, 0.014) + tr(t0), gp(t1, 0.014) + tr(t1)); }
+        else { float t0 = uNow - uHis.x - vT, t1 = uNow - uHis.y - vT; g = max(gp(t0, 0.011) + tr(t0), gp(t1, 0.011) + tr(t1)); }
+        g = clamp(g, 0.0, 1.5) + uFlash * 0.8;
+        vec3 base = vec3(0.70, 0.62, 0.34) * 0.55;
+        vec3 col = mix(base, uGold * 1.5, clamp(g, 0.0, 1.0)) + vec3(0.7, 0.6, 0.3) * max(g - 1.0, 0.0);
+        float a = uOpacity * (0.45 + 0.55 * clamp(g, 0.0, 1.0));
+        gl_FragColor = vec4(col, a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, depthTest: !overlay, clipping: true,
+  });
+}
+
+function makeNodeMaterial(U, key) {
+  return new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U, { uGlowNode: { value: 0 }, uBlock: { value: 0 } }),
+    vertexShader: GLSL_DEFORM_PARS + /* glsl */`
+      #include <clipping_planes_pars_vertex>
+      varying vec3 vN2; varying vec3 vV;
+      void main() { vec3 p = deformPos(position, normal); vN2 = normalize(normalMatrix * normal); vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); vV = -mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
+        #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      #include <clipping_planes_pars_fragment>
+      uniform float uGlowNode; uniform float uBlock; uniform vec3 uGold; uniform float uFlash;
+      varying vec3 vN2; varying vec3 vV;
+      void main() {
+        #include <clipping_planes_fragment>
+        float fr = pow(1.0 - abs(dot(normalize(vN2), normalize(vV))), 2.0);
+        vec3 idle = vec3(0.55, 0.42, 0.18);
+        vec3 hot = mix(uGold * 1.6, vec3(1.0, 0.25, 0.12), uBlock);
+        vec3 col = mix(idle, hot, clamp(uGlowNode, 0.0, 1.0)) * (0.7 + 0.5 * fr) + hot * fr * uGlowNode * 0.5;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    clipping: true,
+  });
+}
+
+// ---------------------------------------------------------------- particles
+const PCOMP = [
+  { id: 'SYSVEN', inC: 7, outC: 0, vis: 'out', V0: 260, Vvis: 34, routes: ['svc', 'ivc'], ox: false },
+  { id: 'RA', inC: 0, outC: 1, vis: 'all', routes: ['ra_svc', 'ra_ivc'], ox: false, chamber: 3 },
+  { id: 'RV', inC: 1, outC: 2, vis: 'all', routes: ['rv'], ox: false, chamber: 1 },
+  { id: 'PA', inC: 2, outC: 3, vis: 'in', V0: 130, Vvis: 38, routes: ['pa_r', 'pa_l'], ox: false },
+  { id: 'LUNG', inC: 3, outC: 3, vis: 'none', V0: 90, ox: false },
+  { id: 'PV', inC: 3, outC: 4, vis: 'out', V0: 120, Vvis: 28, routes: ['pv_rs', 'pv_ri', 'pv_ls', 'pv_li'], ox: true },
+  { id: 'LA', inC: 4, outC: 5, vis: 'all', routes: ['la_rs', 'la_ri', 'la_ls', 'la_li'], ox: true, chamber: 2 },
+  { id: 'LV', inC: 5, outC: 6, vis: 'all', routes: ['lv'], ox: true, chamber: 0 },
+  { id: 'AO', inC: 6, outC: 7, vis: 'in', V0: 260, Vvis: 62, routes: ['ao_desc', 'ao_br', 'ao_lc', 'ao_ls'], ox: true },
+  { id: 'BODY', inC: 7, outC: 7, vis: 'none', V0: 90, ox: true },
+];
+
+class FlowParticles {
+  constructor(paths, rho = 1.7) {
+    this.rho = rho;
+    // route lookup with parallel-transport frames
+    this.routes = {};
+    for (const p of paths) {
+      const n = p.pts.length / 3; const T = new Float32Array(n * 3), N = new Float32Array(n * 3), B = new Float32Array(n * 3);
+      let nPrev = null;
+      for (let i = 0; i < n; i++) {
+        const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+        const t = new THREE.Vector3(p.pts[b * 3] - p.pts[a * 3], p.pts[b * 3 + 1] - p.pts[a * 3 + 1], p.pts[b * 3 + 2] - p.pts[a * 3 + 2]).normalize();
+        let nn;
+        if (!nPrev) { nn = Math.abs(t.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0); nn.addScaledVector(t, -nn.dot(t)).normalize(); }
+        else { nn = nPrev.clone().addScaledVector(t, -nPrev.dot(t)).normalize(); }
+        nPrev = nn; const bb = new THREE.Vector3().crossVectors(t, nn);
+        T.set([t.x, t.y, t.z], i * 3); N.set([nn.x, nn.y, nn.z], i * 3); B.set([bb.x, bb.y, bb.z], i * 3);
+      }
+      this.routes[p.name] = { pts: p.pts, rad: p.rad, n, T, N, B };
+    }
+    this.comps = PCOMP.map((c) => Object.assign({ routeIdx: (c.routes || []).map((r) => this.routes[r]) }, c));
+    // allocate particles
+    this.cap = 0; const counts = [];
+    for (const c of this.comps) { const V0 = c.V0 || (c.id === 'RA' ? 55 : c.id === 'RV' ? 130 : c.id === 'LA' ? 58 : 130); c.Vinit = V0; const n = Math.round(this.rho * V0 * (c.vis === 'all' ? 1.15 : 1)); counts.push(n); this.cap += n; }
+    this.cap = Math.ceil(this.cap * 1.35);
+    const N = this.cap;
+    this.k = new Int8Array(N).fill(-1); this.a = new Float32Array(N); this.route = new Int8Array(N); this.rr = new Float32Array(N); this.th = new Float32Array(N); this.om = new Float32Array(N); this.sz = new Float32Array(N); this.ph = new Float32Array(N);
+    let id = 0;
+    this.comps.forEach((c, ci) => { for (let q = 0; q < counts[ci]; q++, id++) { this.k[id] = ci; this.a[id] = Math.random() * c.Vinit; this.route[id] = this._pickRoute(ci); this._rand(id); } });
+    this.n = id;
+    this.geo = new THREE.BufferGeometry();
+    this.posA = new Float32Array(N * 3); this.colA = new Float32Array(N * 3); this.visA = new Float32Array(N); this.sizeA = new Float32Array(N);
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.posA, 3)); this.geo.setAttribute('aColor', new THREE.BufferAttribute(this.colA, 3));
+    this.geo.setAttribute('aVis', new THREE.BufferAttribute(this.visA, 1)); this.geo.setAttribute('aSize', new THREE.BufferAttribute(this.sizeA, 1));
+    this.geo.setDrawRange(0, this.n);
+    this.uniforms = { uScale: { value: 600 }, uClip: { value: new THREE.Vector4(0, 0, -1, 100) } };
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: /* glsl */`
+        attribute float aSize; attribute vec3 aColor; attribute float aVis; uniform float uScale; uniform vec4 uClip; varying vec3 vCol; varying float vVis;
+        void main() {
+          vCol = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float cd = dot(uClip.xyz, position) + uClip.w; float vis = aVis * step(0.0, cd);
+          gl_PointSize = vis * aSize * uScale / max(-mv.z, 0.1); vVis = vis; gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: /* glsl */`
+        varying vec3 vCol; varying float vVis;
+        void main() {
+          if (vVis < 0.5) discard;
+          vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c); if (r2 > 1.0) discard;
+          vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2)); vec3 L = normalize(vec3(0.35, 0.55, 0.75));
+          float diff = 0.40 + 0.75 * max(dot(n, L), 0.0); float spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 18.0);
+          vec3 col = vCol * diff + vec3(1.0) * spec * 0.55 + vCol * 0.25;
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      transparent: false, depthWrite: true,
+    });
+    this.points = new THREE.Points(this.geo, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 5;
+    this.prevCum = null; this.refVol = null;
+    this.deox = new THREE.Color().setRGB(0.20, 0.34, 1.0, THREE.SRGBColorSpace); this.oxy = new THREE.Color().setRGB(1.0, 0.16, 0.12, THREE.SRGBColorSpace);
+    this.tmpV = new THREE.Vector3();
+  }
+  _pickRoute(ci) {
+    const c = this.comps[ci]; if (!c.routes) return 0; const n = c.routes.length; if (n === 1) return 0;
+    if (c.id === 'AO') { const r = Math.random(); return r < 0.62 ? 0 : r < 0.74 ? 1 : r < 0.84 ? 2 : 3; }
+    if (c.id === 'SYSVEN') return Math.random() < 0.38 ? 0 : 1;
+    return Math.floor(Math.random() * n);
+  }
+  _rand(i) { this.rr[i] = Math.sqrt(Math.random()) * 0.82; this.th[i] = Math.random() * 6.2832; this.om[i] = (Math.random() - 0.5) * 3.0; this.sz[i] = 0.7 + Math.random() * 0.6; this.ph[i] = Math.random() * 6.28; }
+  compVolume(ci, s) {
+    const c = this.comps[ci];
+    switch (c.id) {
+      case 'RA': return s[3]; case 'RV': return s[1]; case 'LA': return s[2]; case 'LV': return s[0];
+      case 'SYSVEN': return Math.max(40, c.V0 + (s[5] - this.refVol.vs));
+      case 'PA': return Math.max(40, c.V0 + (s[6] - this.refVol.pa));
+      case 'PV': return Math.max(40, c.V0 + (s[7] - this.refVol.pv));
+      case 'AO': return Math.max(60, c.V0 + (s[4] + s[12] - this.refVol.ao));
+      default: return c.V0;
+    }
+  }
+  resync(sim) { this.prevCum = Float64Array.from(sim.cum); this.refVol = { vs: sim.s[5], pa: sim.s[6], pv: sim.s[7], ao: sim.s[4] + sim.s[12] }; }
+  update(dt, sim, chamberMats, clock) {
+    const s = sim.s, cum = sim.cum;
+    if (!this.prevCum) { this.prevCum = Float64Array.from(cum); this.refVol = { vs: s[5], pa: s[6], pv: s[7], ao: s[4] + s[12] }; }
+    const dC = new Float64Array(8); for (let i = 0; i < 8; i++) dC[i] = cum[i] - this.prevCum[i]; this.prevCum.set(cum);
+    const Vc = this.comps.map((c, ci) => this.compVolume(ci, s));
+    const p = this.tmpV; const posA = this.posA, colA = this.colA, visA = this.visA, sizeA = this.sizeA;
+    const vfJit = (sim.rhythm === 'ventricular_fibrillation') ? 1 : 0;
+    for (let i = 0; i < this.n; i++) {
+      let ci = this.k[i]; let c = this.comps[ci];
+      this.a[i] += dC[c.inC];
+      let guard = 0;
+      while (this.a[i] >= Vc[ci] && guard++ < 6) {
+        const over = this.a[i] - Vc[ci];
+        ci = (ci + 1) % this.comps.length; c = this.comps[ci];
+        this.k[i] = ci; this.a[i] = over;
+        // route continuity
+        const prevC = this.comps[(ci + this.comps.length - 1) % this.comps.length];
+        if ((prevC.id === 'SYSVEN' && c.id === 'RA') || (prevC.id === 'PV' && c.id === 'LA')) { /* keep route index */ }
+        else this.route[i] = this._pickRoute(ci);
+        if (prevC.id === 'LUNG' || prevC.id === 'BODY') this._rand(i);
+      }
+      c = this.comps[ci];
+      const V = Vc[ci], a = this.a[i];
+      let vis = 0, sPath = 0;
+      if (c.vis === 'all') { vis = 1; sPath = Math.min(1, Math.max(0, a / V)); }
+      else if (c.vis === 'in') { if (a < c.Vvis) { vis = 1; sPath = a / c.Vvis; } }
+      else if (c.vis === 'out') { const b = V - a; if (b < c.Vvis) { vis = 1; sPath = 1 - Math.max(0, b) / c.Vvis; } }
+      colA[i * 3] = (c.ox ? this.oxy : this.deox).r; colA[i * 3 + 1] = (c.ox ? this.oxy : this.deox).g; colA[i * 3 + 2] = (c.ox ? this.oxy : this.deox).b;
+      if (!vis) { visA[i] = 0; continue; }
+      const R = c.routeIdx[Math.min(this.route[i], c.routeIdx.length - 1)];
+      const fi = sPath * (R.n - 1), i0 = Math.min(R.n - 2, Math.floor(fi)), u = fi - i0;
+      const o0 = i0 * 3, o1 = o0 + 3;
+      const px = R.pts[o0] + (R.pts[o1] - R.pts[o0]) * u, py = R.pts[o0 + 1] + (R.pts[o1 + 1] - R.pts[o0 + 1]) * u, pz = R.pts[o0 + 2] + (R.pts[o1 + 2] - R.pts[o0 + 2]) * u;
+      const rad = (R.rad[i0] + (R.rad[i0 + 1] - R.rad[i0]) * u);
+      // swirl
+      this.th[i] += this.om[i] * dt * (c.vis === 'all' ? 1.2 : 0.4);
+      const wob = 1 + 0.08 * Math.sin(clock * 3.1 + this.ph[i]);
+      const off = this.rr[i] * rad * 0.86 * wob;
+      const ct = Math.cos(this.th[i]) * off, st = Math.sin(this.th[i]) * off;
+      let x = px + R.N[o0] * ct + R.B[o0] * st, y = py + R.N[o0 + 1] * ct + R.B[o0 + 1] * st, z = pz + R.N[o0 + 2] * ct + R.B[o0 + 2] * st;
+      if (vfJit && c.chamber !== undefined) { const j = 0.12; x += Math.sin(clock * 17 + this.ph[i] * 3) * j; y += Math.cos(clock * 13 + this.ph[i] * 5) * j; z += Math.sin(clock * 11 + this.ph[i] * 7) * j; }
+      if (c.chamber !== undefined) { const m = chamberMats[c.chamber]; p.set(x, y, z).applyMatrix4(m); x = p.x; y = p.y; z = p.z; }
+      posA[i * 3] = x; posA[i * 3 + 1] = y; posA[i * 3 + 2] = z; visA[i] = 1;
+      sizeA[i] = 0.17 * this.sz[i];
+    }
+    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.aColor.needsUpdate = true; this.geo.attributes.aVis.needsUpdate = true; this.geo.attributes.aSize.needsUpdate = true;
+  }
+}
+
+// ===== scene_d.js =====
+// ---------------------------------------------------------------- the heart scene
+const VREF = { LV: 145, RV: 145, LA: 66, RA: 66 };
+const clampN = (x, a, b) => (x < a ? a : x > b ? b : x);
+const smoothstepN = (a, b, x) => { const t = clampN((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+const CUT_PRESETS = {
+  frontal:  { n: [0, 0, -1], p0: [0, 0, 6.4], L: 10.5, cam: { az: 8, el: 7, dist: 35 }, depth: 0.52 },
+  left:     { n: [0.38, 0.0, -0.925], p0: [-3, 0, 6.5], L: 11.5, cam: { az: -22, el: 8, dist: 34 }, depth: 0.60 },
+  valves:   { n: [0, -1, 0], p0: [0, 10.2, 0], L: 12.0, cam: { az: 6, el: 64, dist: 29 }, depth: 0.73 },
+  sagittal: { n: [-1, 0, 0], p0: [8.8, 0, 0], L: 14.5, cam: { az: 82, el: 6, dist: 35 }, depth: 0.50 },
+};
+
+class HeartScene {
+  constructor(canvas, data) {
+    this.canvas = canvas; this.data = data; const meta = data.meta; this.meta = meta;
+    const qp = new URLSearchParams(location.search);
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: qp.get('aa') === '1', alpha: qp.get('alpha') !== '0', powerPreference: 'high-performance', stencil: qp.get('stencil') !== '0' });
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.22;
+    this.renderer.localClippingEnabled = true;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(30, 1, 1, 400);
+    this.target = new THREE.Vector3(1.0, 1.9, 0.2);
+    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.target.copy(this.target); this.controls.enableDamping = true; this.controls.dampingFactor = 0.08;
+    this.controls.minDistance = 10; this.controls.maxDistance = 90; this.controls.enablePan = true; this.controls.zoomSpeed = 0.8;
+    this.camAnim = null;
+    // lights
+    this.scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x553333, 0.7));
+    const key = new THREE.DirectionalLight(0xfff0e0, 2.4); key.position.set(14, 22, 30); this.scene.add(key);
+    const fill = new THREE.DirectionalLight(0x9fb4ff, 1.1); fill.position.set(-26, 6, 14); this.scene.add(fill);
+    this.camLight = { position: new THREE.Vector3() };
+
+    this.plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1000);
+    this.mode = 'cut'; this.preset = 'frontal'; this.depth = CUT_PRESETS.frontal.depth;
+    this.layers = { blood: true, valves: true, conduction: true, coronary: true, particles: true };
+    this.noiseTex = makeNoise3D(32);
+    const act = meta.act; const actTex = new THREE.Data3DTexture(data.get('act.tex'), act.dims[0], act.dims[1], act.dims[2]);
+    actTex.format = THREE.RGBAFormat; actTex.type = THREE.UnsignedByteType; actTex.minFilter = actTex.magFilter = THREE.LinearFilter; actTex.unpackAlignment = 1; actTex.needsUpdate = true;
+    const col = (r, g, b) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+    // shared uniforms
+    const U = this.U = {
+      uC: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uM: { value: [0, 1, 2, 3].map(() => new THREE.Matrix3()) },
+      uClipV: { value: new THREE.Vector4(0, 0, 1, -100) }, uViewInv: { value: new THREE.Matrix4() }, uProj: { value: new THREE.Matrix4() }, uCapOn: { value: 1 },
+      uSc: { value: [0, 1, 2, 3].map(() => new THREE.Vector2(1, 1)) }, uKappa: { value: 0.32 }, uPulse: { value: new THREE.Vector2() }, uQuiv: { value: new THREE.Vector4() }, uSqz: { value: 0 },
+      uAct: { value: actTex }, uNoise: { value: this.noiseTex },
+      uActMin: { value: new THREE.Vector3(...act.min) }, uActInv: { value: new THREE.Vector3(1 / (act.dims[0] * act.vox), 1 / (act.dims[1] * act.vox), 1 / (act.dims[2] * act.vox)) },
+      uTA: { value: new THREE.Vector2(-1000, -1000) }, uTV: { value: new THREE.Vector4(-1000, 0, -1000, 0) },
+      uNow: { value: 0 }, uAPDa: { value: 0.2 }, uAPDv: { value: 0.3 }, uAFm: { value: 0 }, uVFm: { value: 0 }, uGlow: { value: 1 }, uFlash: { value: 0 },
+      uSel: { value: new THREE.Vector4(-1, 0, 0, 0) }, uWallAlpha: { value: 1 }, uActive: { value: 0 }, uGold: { value: col(255, 214, 90) },
+      uColV: { value: col(150, 42, 40) }, uColA: { value: col(190, 84, 80) }, uColEndo: { value: col(214, 140, 130) },
+      uColAo: { value: col(205, 112, 98) }, uColPA: { value: col(120, 132, 196) }, uColVen: { value: col(104, 116, 190) }, uColFat: { value: col(232, 200, 120) },
+      uSA: { value: new THREE.Vector2(-1000, -1000) }, uHis: { value: new THREE.Vector2(-1000, -1000) },
+    };
+    // chamber centres
+    const cn = meta.cent; ['LV', 'RV', 'LA', 'RA'].forEach((n, i) => U.uC.value[i].set(...cn[n]));
+    this.chamberC = ['LV', 'RV', 'LA', 'RA'].map((n) => new THREE.Vector3(...cn[n]));
+    this.chamberAx = [new THREE.Vector3(...meta.lvAxis), new THREE.Vector3(...meta.rvAxis)];
+
+    // ---- wall
+    const wg = geomFrom(data, 'wall');
+    wg.setAttribute('aW0', new THREE.BufferAttribute(data.get('wall.w0'), 4, true)); wg.setAttribute('aW1', new THREE.BufferAttribute(data.get('wall.w1'), 3, true));
+    wg.setAttribute('aDepth', new THREE.BufferAttribute(data.get('wall.depth'), 1, true)); wg.setAttribute('aFat', new THREE.BufferAttribute(data.get('wall.fat'), 1, true));
+    wg.setAttribute('aAO', new THREE.BufferAttribute(data.get('wall.ao'), 1, true)); wg.setAttribute('aAnch', new THREE.BufferAttribute(data.get('wall.anch'), 1, true));
+    wg.computeBoundingSphere(); wg.boundingSphere.radius = 40;
+    this.wallMat = makeWallMaterial(U, this.noiseTex); this.wallMat.clippingPlanes = [this.plane];
+    this.wall = new THREE.Mesh(wg, this.wallMat); this.wall.frustumCulled = false; this.wall.renderOrder = 3; this.scene.add(this.wall);
+    this.stencil = { visible: false }; this.cap = { visible: false };
+
+    // ---- blood
+    this.blood = {}; this.bloodGroup = new THREE.Group(); this.scene.add(this.bloodGroup);
+    const OX = { LV: true, LA: true, AO: true, PV: true, RV: false, RA: false, PA: false, SVC: false, IVC: false };
+    this.bloodMats = {};
+    for (const n of meta.names) {
+      const g = geomFrom(data, 'blood.' + n);
+      const c = OX[n] ? col(255, 40, 34) : col(46, 76, 255);
+      const m = new THREE.ShaderMaterial({
+        uniforms: { uCol: { value: c.clone() }, uHi: { value: 0 } },
+        vertexShader: `#include <clipping_planes_pars_vertex>\nvarying vec3 vN; varying vec3 vV;\nvoid main(){ vN = normalize(normalMatrix * normal); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vV = -mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}`,
+        fragmentShader: `#include <clipping_planes_pars_fragment>\nuniform vec3 uCol; uniform float uHi; varying vec3 vN; varying vec3 vV;\nvoid main(){\n#include <clipping_planes_fragment>\nvec3 n = normalize(vN); vec3 v = normalize(vV); float ndv = abs(dot(n, v)); float fr = pow(1.0 - ndv, 1.7);\nfloat lam = 0.5 + 0.5 * dot(n * (gl_FrontFacing ? 1.0 : -1.0), normalize(vec3(0.35, 0.6, 0.7)));\nvec3 col = uCol * (0.45 + 0.75 * lam) + vec3(0.18) * fr + vec3(0.12, 0.2, 0.35) * uHi;\nfloat a = clamp(0.30 + 0.55 * fr + 0.12 * uHi, 0.0, 0.88);\ngl_FragColor = vec4(col, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, clippingPlanes: [this.plane],
+      });
+      this.bloodMats[n] = m;
+      const mesh = new THREE.Mesh(g, m); mesh.matrixAutoUpdate = false; mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.userData.chamber = n;
+      this.blood[n] = mesh; this.bloodGroup.add(mesh);
+    }
+    this.chamberOf = { LV: 0, RV: 1, LA: 2, RA: 3 };
+    this.shrinkM = {};
+    for (const n of meta.names) { const c = meta.cent[n], k = 0.982; const M = new THREE.Matrix4().set(k, 0, 0, c[0] * (1 - k), 0, k, 0, c[1] * (1 - k), 0, 0, k, c[2] * (1 - k), 0, 0, 0, 1); this.shrinkM[n] = M; if (!(n in this.chamberOf)) { this.blood[n].matrix.copy(M); this.blood[n].matrixWorldNeedsUpdate = true; } }
+
+    // ---- valves
+    this.valveMats = {
+      leaf: new THREE.MeshLambertMaterial({ color: col(244, 226, 196), emissive: col(90, 70, 40), emissiveIntensity: 0.3, side: THREE.DoubleSide, transparent: true, opacity: 0.94, clippingPlanes: [this.plane] }),
+      ring: new THREE.MeshLambertMaterial({ color: col(226, 208, 170), clippingPlanes: [this.plane] }),
+      chord: new THREE.LineBasicMaterial({ color: col(245, 240, 225), transparent: true, opacity: 0.85, clippingPlanes: [this.plane] }),
+    };
+    const V = meta.valves; const P = (k) => new THREE.Vector3(...V[k].c);
+    this.valves = {
+      aortic: new SemilunarValve(V.aortic, P('pulmonary').sub(P('aortic')).toArray(), this.valveMats),
+      pulmonary: new SemilunarValve(V.pulmonary, P('aortic').sub(P('pulmonary')).toArray(), this.valveMats),
+      mitral: new AVValve(V.mitral, P('aortic').sub(P('mitral')).toArray(), this.valveMats, [[0.35, 2.79], [2.79, 6.63]]),
+      tricuspid: new AVValve(V.tricuspid, new THREE.Vector3(...meta.nodes.hisRV).sub(P('tricuspid')).toArray(), this.valveMats, [[-1.05, 1.05], [1.05, 3.14], [3.14, 5.23]]),
+    };
+    this.valveGroup = new THREE.Group(); this.scene.add(this.valveGroup);
+    for (const k of Object.keys(this.valves)) this.valveGroup.add(this.valves[k].group);
+    const pm = meta.pm;
+    const planM = [], planT = [];
+    for (const vv of [0.12, 0.3, 0.5, 0.7, 0.88]) { planM.push({ leaflet: 0, vv, tip: vv < 0.5 ? 0 : 1 }); planM.push({ leaflet: 1, vv, tip: vv < 0.5 ? 1 : 0 }); }
+    for (const vv of [0.15, 0.4, 0.65, 0.85]) { planT.push({ leaflet: 0, vv, tip: vv < 0.5 ? 1 : 0 }); planT.push({ leaflet: 1, vv, tip: 0 }); planT.push({ leaflet: 2, vv, tip: 1 }); }
+    this.chordae = [new Chordae(this.valves.mitral, [pm[0].b, pm[1].b], planM, this.valveMats.chord), new Chordae(this.valves.tricuspid, [pm[2].b, pm[3].b], planT, this.valveMats.chord)];
+    for (const c of this.chordae) this.valveGroup.add(c.line);
+    this.theta = { mitral: 0, aortic: 0, tricuspid: 0, pulmonary: 0 };
+
+    // ---- conduction system
+    this.condGroup = new THREE.Group(); this.scene.add(this.condGroup);
+    const mkCondGeo = (prefix, hasIdx, hasNor) => {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(data.get(prefix + '.pos'), 3));
+      if (hasNor) g.setAttribute('normal', new THREE.BufferAttribute(data.get(prefix + '.nor'), 3));
+      if (hasIdx) g.setIndex(new THREE.BufferAttribute(data.get(prefix + '.idx'), 1));
+      g.setAttribute('aT', new THREE.BufferAttribute(data.get(prefix + '.t'), 1)); g.setAttribute('aRoot', new THREE.BufferAttribute(data.get(prefix + '.root'), 1));
+      g.setAttribute('aW0', new THREE.BufferAttribute(data.get(prefix + '.w0'), 4, true)); g.setAttribute('aW1', new THREE.BufferAttribute(data.get(prefix + '.w1'), 3, true));
+      g.setAttribute('aDepth', new THREE.BufferAttribute(data.get(prefix + '.depth'), 1, true));
+      return g;
+    };
+    const lineG = mkCondGeo('cond.lines', false, false), tubeG = mkCondGeo('cond.tubes', true, true);
+    this.condMats = [makeCondMaterial(U, false), makeCondMaterial(U, true)]; for (const m of this.condMats) m.clippingPlanes = [this.plane];
+    this.condMeshes = [];
+    for (const [i, mat] of this.condMats.entries()) {
+      const ls = new THREE.LineSegments(lineG, mat); ls.frustumCulled = false; ls.renderOrder = i ? 21 : 20;
+      const tm = new THREE.Mesh(tubeG, mat); tm.frustumCulled = false; tm.renderOrder = i ? 21 : 20;
+      this.condGroup.add(ls, tm); this.condMeshes.push(ls, tm);
+    }
+    this.nodeMats = {};
+    this.nodes = {};
+    for (const k of ['sa', 'av']) {
+      const sg = new THREE.SphereGeometry(1, 14, 10); const nw = meta.nodeW[k];
+      const sc = k === 'sa' ? [0.62, 0.22, 0.30] : [0.42, 0.26, 0.30];
+      const pos = sg.attributes.position; const base = meta.nodes[k]; const n = pos.count;
+      for (let i = 0; i < n; i++) pos.setXYZ(i, base[0] + pos.getX(i) * sc[0], base[1] + pos.getY(i) * sc[1], base[2] + pos.getZ(i) * sc[2]);
+      const nrm = sg.attributes.normal;
+      sg.setAttribute('aW0', new THREE.BufferAttribute(new Uint8Array(Array.from({ length: n }, () => nw.w0).flat()), 4, true));
+      sg.setAttribute('aW1', new THREE.BufferAttribute(new Uint8Array(Array.from({ length: n }, () => nw.w1).flat()), 3, true));
+      sg.setAttribute('aDepth', new THREE.BufferAttribute(new Uint8Array(n).fill(nw.depth), 1, true));
+      const m = makeNodeMaterial(U, k); m.clippingPlanes = [this.plane]; this.nodeMats[k] = m;
+      const mesh = new THREE.Mesh(sg, m); mesh.frustumCulled = false; mesh.renderOrder = 22; this.condGroup.add(mesh); this.nodes[k] = mesh;
+    }
+
+    // ---- coronary arteries
+    if (data.has('cor.pos')) {
+      const cg = geomFrom(data, 'cor');
+      cg.setAttribute('aW0', new THREE.BufferAttribute(data.get('cor.w0'), 4, true)); cg.setAttribute('aW1', new THREE.BufferAttribute(data.get('cor.w1'), 3, true));
+      const nc = cg.attributes.position.count;
+      cg.setAttribute('aDepth', new THREE.BufferAttribute(new Uint8Array(nc).fill(255), 1, true)); cg.setAttribute('aAO', new THREE.BufferAttribute(new Uint8Array(nc).fill(255), 1, true));
+      const cm = new THREE.MeshLambertMaterial({ color: col(190, 30, 38), clippingPlanes: [this.plane] });
+      cm.onBeforeCompile = makeDeformPatch(U);
+      this.coronary = new THREE.Mesh(cg, cm); this.coronary.frustumCulled = false; this.coronary.renderOrder = 3; this.scene.add(this.coronary);
+    }
+    // ---- particles
+    this.particles = new FlowParticles(meta.paths, 1.7);
+    this.scene.add(this.particles.points);
+    this.particles.uniforms.uClip.value.set(0, 0, -1, 1000);
+    this.chamberMats = [0, 1, 2, 3].map(() => new THREE.Matrix4());
+    // ---- CPR pad
+    this.cprPad = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.7, 24), new THREE.MeshLambertMaterial({ color: 0x9aa4b4, transparent: true, opacity: 0.55 }));
+    this.cprPad.rotation.x = Math.PI / 2; this.cprPad.visible = false; this.scene.add(this.cprPad);
+
+    this.selected = null; this.flash = 0; this.shockT = -9;
+    this.setMode('cut'); this.applyPreset('frontal', false);
+    this.resize(canvas.clientWidth || 800, canvas.clientHeight || 600);
+    // anchors for labels (world space)
+    const c = meta.cent, v = meta.valves, nd = meta.nodes;
+    this.anchors = {
+      LV: { p: [c.LV[0] + 0.8, c.LV[1] - 0.8, c.LV[2] + 1.0], name: 'Left ventricle', kind: 'chamber', grp: 0 },
+      RV: { p: [c.RV[0] - 0.2, c.RV[1] - 0.6, c.RV[2] + 1.2], name: 'Right ventricle', kind: 'chamber', grp: 1 },
+      LA: { p: [c.LA[0] + 0.5, c.LA[1] + 0.2, c.LA[2]], name: 'Left atrium', kind: 'chamber', grp: 2 },
+      RA: { p: [c.RA[0] - 0.8, c.RA[1] + 0.3, c.RA[2] + 1.0], name: 'Right atrium', kind: 'chamber', grp: 3 },
+      AO: { p: [0.5, 5.6, 0.2], name: 'Aorta', kind: 'vessel', grp: 4 },
+      PA: { p: [2.0, 4.0, 1.6], name: 'Pulmonary artery', kind: 'vessel', grp: 5 },
+      SVC: { p: [-3.2, 6.2, 0.3], name: 'Superior vena cava', kind: 'vessel', grp: 6 },
+      IVC: { p: [-2.9, -2.6, -0.2], name: 'Inferior vena cava', kind: 'vessel', grp: 6 },
+      PV: { p: [6.2, 3.3, -3.0], name: 'Pulmonary veins', kind: 'vessel', grp: 6 },
+      mitral: { p: v.mitral.c, name: 'Mitral valve', kind: 'valve' }, aortic: { p: v.aortic.c, name: 'Aortic valve', kind: 'valve' },
+      tricuspid: { p: v.tricuspid.c, name: 'Tricuspid valve', kind: 'valve' }, pulmonary: { p: v.pulmonary.c, name: 'Pulmonary valve', kind: 'valve' },
+      sa: { p: nd.sa, name: 'SA node', kind: 'node' }, av: { p: nd.av, name: 'AV node', kind: 'node' },
+      his: { p: nd.hisRV, name: 'His bundle / bundle branches', kind: 'node' },
+    };
+    this.raycaster = new THREE.Raycaster();
+  }
+
+  // ------------------------------------------------------------ view control
+  resize(w, h, pr) {
+    if (!pr && w === this.w && h === this.h) return;
+    if (pr && pr === this.pr && w === this.w && h === this.h) return;
+    this.w = w; this.h = h;
+    if (pr) this.pr = pr;
+    this.renderer.setPixelRatio(this.pr || 1); this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / Math.max(1, h); this.camera.updateProjectionMatrix();
+    this.particles.uniforms.uScale.value = (h * (this.pr || 1)) * 0.5 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) * 0.5);
+  }
+  setMode(mode) {
+    this.mode = mode;
+    const ex = mode === 'exterior', cut = mode === 'cut', xr = mode === 'xray';
+    this.wallMat.transparent = xr; this.wallMat.depthWrite = !xr; this.wallMat.side = cut ? THREE.DoubleSide : THREE.FrontSide; this.U.uCapOn.value = cut ? 1 : 0;
+    this.U.uWallAlpha.value = xr ? 0.17 : 1;
+    this.wall.renderOrder = xr ? 30 : 3;
+    this.wallMat.needsUpdate = true;
+    this.updatePlane();
+    this.refreshLayers();
+  }
+  setLayer(name, on) { this.layers[name] = on; this.refreshLayers(); }
+  refreshLayers() {
+    const ex = this.mode === 'exterior';
+    this.bloodGroup.visible = this.layers.blood && !ex;
+    this.valveGroup.visible = this.layers.valves && !ex;
+    this.particles.points.visible = this.layers.particles && !ex && this.layers.blood;
+    this.condGroup.visible = this.layers.conduction;
+    if (this.coronary) this.coronary.visible = this.layers.coronary && (this.mode !== 'cut' || this.depth < 0.12 || true);
+  }
+  applyPreset(name, animate = true) {
+    this.preset = name; const P = CUT_PRESETS[name]; this.depth = P.depth;
+    this.updatePlane();
+    if (animate) this.flyTo(P.cam.az, P.cam.el, P.cam.dist); else this.setCamera(P.cam.az, P.cam.el, P.cam.dist);
+  }
+  setDepth(t) { this.depth = t; this.updatePlane(); }
+  updatePlane() {
+    const P = CUT_PRESETS[this.preset];
+    const n = new THREE.Vector3(...P.n).normalize();
+    if (this.mode !== 'cut') { this.plane.normal.copy(n); this.plane.constant = 1000; this.particles.uniforms.uClip.value.set(n.x, n.y, n.z, 1000); return; }
+    const p = new THREE.Vector3(...P.p0).addScaledVector(n, this.depth * P.L);
+    this.plane.normal.copy(n); this.plane.constant = -n.dot(p);
+    this.particles.uniforms.uClip.value.set(n.x, n.y, n.z, this.plane.constant);
+  }
+  setCamera(az, el, dist) {
+    const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+    this.camera.position.set(this.target.x + dist * Math.sin(a) * Math.cos(e), this.target.y + dist * Math.sin(e), this.target.z + dist * Math.cos(a) * Math.cos(e));
+    this.controls.target.copy(this.target); this.camera.lookAt(this.target); this.controls.update();
+  }
+  flyTo(az, el, dist) {
+    const sph = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(this.controls.target));
+    const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+    const goal = { theta: a, phi: Math.PI / 2 - e, r: dist };
+    let dTh = goal.theta - sph.theta; while (dTh > Math.PI) dTh -= 2 * Math.PI; while (dTh < -Math.PI) dTh += 2 * Math.PI;
+    this.camAnim = { t: 0, from: { th: sph.theta, ph: sph.phi, r: sph.radius }, dTh, goal, tgt0: this.controls.target.clone() };
+  }
+  triggerFlash() { this.flash = 1; }
+  select(id) { this.selected = id; for (const [n, m] of Object.entries(this.bloodMats)) m.uniforms.uHi.value = (n === id) ? 1 : 0; const a = id && this.anchors[id]; this.U.uSel.value.x = a && a.grp !== undefined ? a.grp : -1; }
+
+  // ------------------------------------------------------------ per-frame sync with the simulation
+  update(sim, dt, tReal, realDt) {
+    const rdt = realDt === undefined ? dt : realDt;
+    const U = this.U, s = sim.s, now = sim.t;
+    // camera animation
+    if (this.camAnim) {
+      const A = this.camAnim; A.t = Math.min(1, A.t + rdt / 0.9); const k = A.t * A.t * (3 - 2 * A.t);
+      const th = A.from.th + A.dTh * k, ph = A.from.ph + (A.goal.phi - A.from.ph) * k, r = A.from.r + (A.goal.r - A.from.r) * k;
+      const tg = this.controls.target.clone().lerp(this.target, 0.08);
+      this.controls.target.copy(tg);
+      this.camera.position.setFromSpherical(new THREE.Spherical(r, ph, th)).add(this.controls.target);
+      if (A.t >= 1) this.camAnim = null;
+    }
+    this.controls.update();
+    this.camera.updateMatrixWorld();
+    U.uViewInv.value.copy(this.camera.matrixWorld); U.uProj.value.copy(this.camera.projectionMatrix);
+    { const pl = this.plane.clone().applyMatrix4(this.camera.matrixWorldInverse); U.uClipV.value.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant); }
+    // chamber scales
+    const sc = { LV: Math.cbrt(s[0] / VREF.LV), RV: Math.cbrt(s[1] / VREF.RV), LA: Math.cbrt(s[2] / VREF.LA), RA: Math.cbrt(s[3] / VREF.RA) };
+    for (const k of Object.keys(sc)) sc[k] = clampN(sc[k], 0.5, 1.1);
+    U.uSc.value[0].set(sc.LV, 1 - 0.38 * (1 - sc.LV)); U.uSc.value[1].set(sc.RV, 1 - 0.30 * (1 - sc.RV));
+    U.uSc.value[2].set(sc.LA, sc.LA); U.uSc.value[3].set(sc.RA, sc.RA);
+    const mats = this.chamberMats;
+    for (let i = 0; i < 4; i++) {
+      { const sr0 = U.uSc.value[i].x, sa0 = U.uSc.value[i].y, ax0 = i < 2 ? this.chamberAx[i] : null; const d0 = sa0 - sr0; if (ax0) U.uM.value[i].set(sr0 + d0 * ax0.x * ax0.x, d0 * ax0.x * ax0.y, d0 * ax0.x * ax0.z, d0 * ax0.x * ax0.y, sr0 + d0 * ax0.y * ax0.y, d0 * ax0.y * ax0.z, d0 * ax0.x * ax0.z, d0 * ax0.y * ax0.z, sr0 + d0 * ax0.z * ax0.z); else U.uM.value[i].set(sr0, 0, 0, 0, sr0, 0, 0, 0, sr0); }
+      const sr = U.uSc.value[i].x, sa = U.uSc.value[i].y, c = this.chamberC[i];
+      const ax = i < 2 ? this.chamberAx[i] : null;
+      const M = mats[i];
+      if (ax) {
+        const d = sa - sr; const e = M.elements;
+        const m00 = sr + d * ax.x * ax.x, m01 = d * ax.x * ax.y, m02 = d * ax.x * ax.z, m11 = sr + d * ax.y * ax.y, m12 = d * ax.y * ax.z, m22 = sr + d * ax.z * ax.z;
+        const tx = c.x - (m00 * c.x + m01 * c.y + m02 * c.z), ty = c.y - (m01 * c.x + m11 * c.y + m12 * c.z), tz = c.z - (m02 * c.x + m12 * c.y + m22 * c.z);
+        M.set(m00, m01, m02, tx, m01, m11, m12, ty, m02, m12, m22, tz, 0, 0, 0, 1);
+      } else {
+        M.set(sr, 0, 0, c.x * (1 - sr), 0, sr, 0, c.y * (1 - sr), 0, 0, sr, c.z * (1 - sr), 0, 0, 0, 1);
+      }
+    }
+    const sqz = sim.cpr.active ? (sim.drv.eC || 0) : 0; U.uSqz.value = sqz;
+    for (const n of ['LV', 'RV', 'LA', 'RA']) { this.blood[n].matrix.copy(mats[this.chamberOf[n]]); this.blood[n].matrix.premultiply(this.shrinkM[n]); this.blood[n].matrixWorldNeedsUpdate = true; }
+    // squeeze (CPR) applied to ventricular blood meshes in z about the LV centre
+    if (sqz > 0.001) for (const n of ['LV', 'RV']) { const m = new THREE.Matrix4().makeTranslation(0, 0, this.chamberC[0].z * (1 - (1 - 0.16 * sqz))).multiply(new THREE.Matrix4().makeScale(1, 1, 1 - 0.16 * sqz)); this.blood[n].matrix.premultiply(m); }
+    // vessel pulsation (aorta / pulmonary artery wall)
+    U.uPulse.value.set(clampN((sim.out.Pao - 85) * 0.0042, -0.22, 0.3), clampN((sim.out.Ppa - 16) * 0.004, -0.1, 0.14));
+    // fibrillatory quiver
+    const af = sim.rhythm === 'atrial_fibrillation', vf = sim.rhythm === 'ventricular_fibrillation';
+    U.uQuiv.value.set(af ? 0.07 : 0, vf ? 0.2 : 0, tReal, 0);
+    U.uNow.value = now; U.uAFm.value = af ? 1 : 0; U.uVFm.value = vf ? 1 : 0;
+    // activation event times
+    let a0 = -1000, a1 = -1000;
+    if (!af) { const aev = sim.atrialEvents; for (let i = aev.length - 1; i >= 0; i--) { if (aev[i].t0 <= now + 0.001) { if (a0 < -500) a0 = aev[i].t0; else { a1 = aev[i].t0; break; } } } }
+    U.uTA.value.set(a0, a1);
+    let v0 = -1000, k0 = 0, v1 = -1000, k1 = 0, last = null;
+    if (!vf) { const vev = sim.ventEvents; for (let i = vev.length - 1; i >= 0; i--) { const e = vev[i]; const root = e.ectopic ? e.t0 : e.tHis; if (root <= now + 0.001) { if (!last) last = e; if (v0 < -500) { v0 = root; k0 = e.ectopic ? 1 : 0; } else { v1 = root; k1 = e.ectopic ? 1 : 0; break; } } } }
+    U.uTV.value.set(v0, k0, v1, k1);
+    U.uActive.value = (af || vf || this.flash > 0 || (now - Math.max(a0, v0) < 0.8)) ? 1 : 0;
+    U.uAPDv.value = last ? Math.max(0.16, last.QT - 0.06) : 0.3; U.uAPDa.value = 0.16;
+    // conduction root times
+    const sa = sim.saEvents; let s0 = -1000, s1 = -1000; if (!af) for (let i = sa.length - 1; i >= 0; i--) { if (sa[i].t0 <= now + 0.001) { if (s0 < -500) s0 = sa[i].t0; else { s1 = sa[i].t0; break; } } }
+    U.uSA.value.set(s0, s1);
+    let h0 = -1000, h1 = -1000; { const av = sim.avEvents; for (let i = av.length - 1; i >= 0; i--) { const e = av[i]; if (e.tHis !== null && e.tHis !== undefined && e.tHis <= now + 0.001 && !vf) { if (h0 < -500) h0 = e.tHis; else { h1 = e.tHis; break; } } } }
+    U.uHis.value.set(h0, h1);
+    // node glow
+    { let g = 0; if (af) g = 0.05; else { const ph = clampN((now - sim.tLastSA) / Math.max(0.2, (Math.min(sim.tNextSA, sim.tLastSA + 3)) - sim.tLastSA), 0, 1); g = 0.30 * smoothstepN(0.45, 1.0, ph) + Math.exp(-(((now - sim.tLastSA) / 0.06) ** 2)) * 1.0; } this.nodeMats.sa.uniforms.uGlowNode.value = g; }
+    { let g = 0, blk = 0; const av = sim.avEvents;
+      if (af) g = 0.25 + 0.25 * Math.sin(now * 53) * Math.sin(now * 37);
+      else for (let i = av.length - 1; i >= Math.max(0, av.length - 3); i--) { const e = av[i]; if (e.blocked) { const x = now - e.tIn; if (x > 0) { g = Math.max(g, 0.7 * Math.exp(-x / 0.12) * smoothstepN(0, 0.03, x)); blk = 1; } } else if (e.tHis != null) { const ramp = smoothstepN(e.tIn, e.tHis, now) * (now < e.tHis ? 0.75 : 0); const after = now >= e.tHis ? Math.exp(-(now - e.tHis) / 0.12) : 0; g = Math.max(g, ramp, after); } }
+      this.nodeMats.av.uniforms.uGlowNode.value = g; this.nodeMats.av.uniforms.uBlock.value = blk; }
+    // flash
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - rdt / 0.6);
+    U.uFlash.value = this.flash;
+    // valves
+    const Q = { mitral: s[8], aortic: s[9], tricuspid: s[10], pulmonary: s[11] };
+    for (const k of Object.keys(Q)) {
+      const tgt = Q[k] > 2.0 ? Math.min(1, 0.4 + Q[k] / 140) : 0;
+      const tau = tgt > this.theta[k] ? 0.022 : 0.032;
+      this.theta[k] += (tgt - this.theta[k]) * (1 - Math.exp(-dt / tau));
+    }
+    if (this.valveGroup.visible) {
+      this.valves.aortic.update(this.theta.aortic); this.valves.pulmonary.update(this.theta.pulmonary);
+      this.valves.mitral.update(this.theta.mitral); this.valves.tricuspid.update(this.theta.tricuspid);
+      this.chordae[0].update(); this.chordae[1].update();
+    }
+    // particles
+    if (this.particles.points.visible || true) this.particles.update(dt, sim, mats, tReal);
+    // CPR pad
+    this.cprPad.visible = !!sim.cpr.active && this.mode !== 'exterior';
+    if (this.cprPad.visible) { const c = sim.drv.eC || 0; this.cprPad.position.set(1.0, 0.5, 10.5 - 2.6 * c); }
+  }
+  render() { this.renderer.render(this.scene, this.camera); }
+
+  project(p, out) { out.set(p[0], p[1], p[2]).project(this.camera); return out; }
+  isClipped(p) { return this.mode === 'cut' && (this.plane.normal.x * p[0] + this.plane.normal.y * p[1] + this.plane.normal.z * p[2] + this.plane.constant) < 0; }
+
+  pick(ndcX, ndcY) {
+    this.raycaster.setFromCamera({ x: ndcX, y: ndcY }, this.camera);
+    const objs = []; if (this.valveGroup.visible) for (const k of Object.keys(this.valves)) this.valves[k].leaflets.forEach((L) => { L.mesh.userData.valve = k; objs.push(L.mesh); });
+    let hits = this.raycaster.intersectObjects(objs, false).filter((h) => !this.isClipped(h.point.toArray()));
+    if (hits.length) return hits[0].object.userData.valve;
+    if (this.bloodGroup.visible) {
+      const bl = Object.values(this.blood);
+      hits = this.raycaster.intersectObjects(bl, false).filter((h) => !this.isClipped(h.point.toArray()));
+      if (hits.length) return hits[0].object.userData.chamber;
+    }
+    hits = this.raycaster.intersectObject(this.wall, false).filter((h) => !this.isClipped(h.point.toArray()));
+    if (hits.length) {
+      const f = hits[0].face, g = this.wall.geometry; const w0 = g.attributes.aW0, w1 = g.attributes.aW1;
+      const acc = [0, 0, 0, 0, 0, 0, 0];
+      for (const vi of [f.a, f.b, f.c]) { acc[0] += w0.getX(vi); acc[1] += w0.getY(vi); acc[2] += w0.getZ(vi); acc[3] += w0.getW(vi); acc[4] += w1.getX(vi); acc[5] += w1.getY(vi); acc[6] += w1.getZ(vi); }
+      let bi = 0; for (let i = 1; i < 7; i++) if (acc[i] > acc[bi]) bi = i;
+      if (bi < 4) return ['LV', 'RV', 'LA', 'RA'][bi];
+      if (bi === 4) return 'AO'; if (bi === 5) return 'PA';
+      const p = hits[0].point; // venous: pick nearest of SVC / IVC / PV by position
+      if (p.y > 4.5 && p.x < -1.5) return 'SVC'; if (p.y < -0.5) return 'IVC'; return 'PV';
+    }
+    return null;
+  }
+}
+
+// ===== charts.js =====
+// ---------------------------------------------------------------- 2-D charts: Wiggers strips, PV loop, circulation schematic
+function fitCanvas(c) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), r = c.getBoundingClientRect();
+  const w = Math.max(10, Math.round(r.width * dpr)), h = Math.max(10, Math.round(r.height * dpr));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  return { w, h, dpr };
+}
+const COL = { ecg: '#4dffa6', ao: '#ff6a5a', lv: '#ffb347', la: '#ff7ad9', ra: '#7fb4ff', rv: '#35d0ff', pa: '#5b86ff', vol: '#b48cff', grid: '#17233a', grid2: '#1f2e4d', txt: '#8d9bb5', gold: '#ffd25a' };
+
+class Wiggers {
+  constructor(canvas) { this.c = canvas; this.ctx = canvas.getContext('2d', { willReadFrequently: true }); this.win = 6; this.right = false; }
+  sampleTime(sim, a) { return sim.tStart + a / SAMPLE_HZ; }
+  draw(sim) {
+    const { w, h, dpr } = fitCanvas(this.c), g = this.ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    const S = dpr, L = 30 * S, R = 10 * S, T = 4 * S, B = 4 * S, gap = 4 * S;
+    const small = h / dpr < 175;
+    const lanes = small ? [['ecg', 0.36], ['p', 0.40], ['a', 0.24]] : [['ecg', 0.27], ['p', 0.30], ['a', 0.17], ['v', 0.17], ['valve', 0.09]];
+    const tot = lanes.reduce((a, b) => a + b[1], 0), avail = h - T - B - gap * (lanes.length - 1);
+    let y = T; const rects = {};
+    for (const [k, f] of lanes) { const hh = avail * f / tot; rects[k] = { y0: y, y1: y + hh, h: hh }; y += hh + gap; }
+    const x0 = L, x1 = w - R, now = sim.t, tL = now - this.win;
+    const X = (t) => x0 + (t - tL) / this.win * (x1 - x0);
+    const first = sim.firstAbs, last = sim.bufHead - 1; if (last < 2) return;
+    const aOf = (t) => Math.floor((t - sim.tStart) * SAMPLE_HZ);
+    const aStart = Math.max(first, aOf(tL)), step = Math.max(1, Math.floor((last - aStart) / ((x1 - x0) / (1.2 * S))));
+    // backgrounds + grid
+    g.font = `${10.5 * S}px system-ui,sans-serif`; g.textBaseline = 'middle';
+    for (const k of Object.keys(rects)) { const r = rects[k]; g.fillStyle = '#0a1120'; g.fillRect(x0, r.y0, x1 - x0, r.h); }
+    // phase shading
+    { let runPh = 0, runStart = aStart;
+      const flush = (aEnd) => { if (runPh) { g.fillStyle = runPh === 1 ? 'rgba(255,205,80,0.10)' : 'rgba(255,80,70,0.10)'; const xa = X(this.sampleTime(sim, runStart)), xb = X(this.sampleTime(sim, aEnd)); for (const k of Object.keys(rects)) g.fillRect(xa, rects[k].y0, xb - xa, rects[k].h); } };
+      for (let a = aStart; a <= last; a += 2) { const ph = sim.sampleAt(a, CH.PHASE); if (ph !== runPh) { flush(a); runPh = ph; runStart = a; } }
+      flush(last); }
+    // vertical time grid (every 0.2 s faint, 1 s stronger)
+    for (let tt = Math.ceil(tL * 5) / 5; tt < now; tt += 0.2) { const xx = X(tt), big = Math.abs(tt - Math.round(tt)) < 1e-6; g.strokeStyle = big ? COL.grid2 : COL.grid; g.lineWidth = S * (big ? 1 : 0.6); g.beginPath(); g.moveTo(xx, T); g.lineTo(xx, h - B); g.stroke(); }
+    const trace = (ch, r, lo, hi, color, lw = 1.6, fill = false) => {
+      g.beginPath(); let started = false;
+      for (let a = aStart; a <= last; a += step) {
+        const v = sim.sampleAt(a, ch), xx = X(this.sampleTime(sim, a)), yy = r.y1 - (v - lo) / (hi - lo) * r.h;
+        if (!started) { g.moveTo(xx, yy); started = true; } else g.lineTo(xx, yy);
+      }
+      g.strokeStyle = color; g.lineWidth = lw * S; g.lineJoin = 'round'; g.stroke();
+      if (fill) { g.lineTo(X(this.sampleTime(sim, last)), r.y1); g.lineTo(X(this.sampleTime(sim, aStart)), r.y1); g.closePath(); g.fillStyle = color + '22'; g.fill(); }
+    };
+    const label = (r, title, sub, color) => { g.fillStyle = color; g.font = `bold ${10.5 * S}px system-ui,sans-serif`; g.textAlign = 'left'; g.fillText(title + '  ' , x0 + 6 * S, r.y0 + 8 * S); const wd = g.measureText(title + '  ').width; g.font = `${9.5 * S}px system-ui,sans-serif`; g.fillStyle = COL.txt; g.fillText(sub, x0 + 6 * S + wd, r.y0 + 8 * S); };
+    const axis = (r, lo, hi, ticks, unit) => { g.font = `${9 * S}px system-ui,sans-serif`; g.textAlign = 'right'; g.fillStyle = COL.txt; g.strokeStyle = COL.grid2; g.lineWidth = 0.6 * S; for (const tv of ticks) { const yy = r.y1 - (tv - lo) / (hi - lo) * r.h; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x1, yy); g.stroke(); g.fillText(String(tv), x0 - 4 * S, yy); } };
+    // ECG
+    { const r = rects.ecg; axis(r, -0.5, 1.6, [0], ''); trace(CH.ECG, r, -0.5, 1.6, COL.ecg, 1.5);
+      label(r, 'ECG', 'lead II', COL.ecg);
+      // P / QRS / T annotation
+      const rh = sim.rhythm; if (rh !== RHYTHM.VFIB) {
+        const vev = sim.ventEvents.filter((e) => e.t0 > tL + 0.1 && e.t0 < now - 0.05);
+        const spacing = vev.length > 1 ? (X(vev[vev.length - 1].t0) - X(vev[0].t0)) / (vev.length - 1) : 999;
+        g.font = `bold ${10 * S}px system-ui,sans-serif`; g.textAlign = 'center';
+        if (spacing > 66 * S) {
+          for (const e of vev) { g.fillStyle = '#ffffffcc'; g.fillText(e.wide ? 'wide QRS' : 'QRS', X(e.t0 + 0.035), r.y0 + 8 * S); g.fillStyle = '#8fe9c0'; g.fillText('T', X(e.t0 + 0.6 * e.QT), r.y0 + 8 * S + 10 * S); }
+          if (rh === RHYTHM.NORMAL || rh === RHYTHM.CHB) for (const e of sim.atrialEvents) if (e.t0 > tL + 0.05 && e.t0 < now - 0.04) { g.fillStyle = '#ffd25a'; g.fillText('P', X(e.t0 + 0.05), r.y0 + 8 * S + 12 * S); }
+        }
+        if (rh === RHYTHM.AFIB) { g.fillStyle = '#ffd48a'; g.textAlign = 'right'; g.fillText('no P waves · irregularly irregular R–R', x1 - 6 * S, r.y1 - 8 * S); }
+        if (rh === RHYTHM.CHB) { g.fillStyle = '#d2bcff'; g.textAlign = 'right'; g.fillText('P waves and QRS complexes are unrelated (AV dissociation)', x1 - 6 * S, r.y1 - 8 * S); }
+      } else { g.fillStyle = '#ff9a9a'; g.textAlign = 'right'; g.font = `bold ${10 * S}px system-ui,sans-serif`; g.fillText('chaotic electrical activity — no P, QRS or T', x1 - 6 * S, r.y1 - 8 * S); }
+    }
+    // pressures
+    { const r = rects.p; const right = this.right; const hi = right ? 50 : 140;
+      axis(r, 0, hi, right ? [0, 25, 50] : [0, 60, 120], '');
+      if (right) { trace(CH.PPA, r, 0, hi, COL.pa, 1.6); trace(CH.PRV, r, 0, hi, COL.rv, 1.6); label(r, 'Pressures (mmHg)', 'PA · RV', COL.rv); }
+      else { trace(CH.PLV, r, 0, hi, COL.lv, 1.6, true); trace(CH.PAO, r, 0, hi, COL.ao, 1.8); label(r, 'Pressures (mmHg)', 'aortic · LV', COL.ao); }
+      // valve events
+      const ve = sim.valveEvents; const names = right ? ['TVO', 'TVC', 'PVO', 'PVC'] : ['MVO', 'MVC', 'AVO', 'AVC'];
+      g.textAlign = 'center'; g.font = `bold ${8.5 * S}px system-ui,sans-serif`;
+      let lastLabelX = -1e9;
+      for (let i = Math.max(0, ve.length - 60); i < ve.length; i++) {
+        const e = ve[i]; if (e.t < tL || !names.includes(e.type)) continue; const xx = X(e.t);
+        g.strokeStyle = e.type.endsWith('O') ? '#4dffa6aa' : '#ff8a8aaa'; g.lineWidth = 0.9 * S; g.setLineDash([3 * S, 3 * S]); g.beginPath(); g.moveTo(xx, r.y0); g.lineTo(xx, r.y1); g.stroke(); g.setLineDash([]);
+        if (xx - lastLabelX > 24 * S && e.t > now - 3.2) { g.fillStyle = e.type.endsWith('O') ? '#6dffbb' : '#ff9a9a'; g.fillText(e.type, xx, r.y0 + 6 * S + ((i % 2) ? 9 * S : 0)); lastLabelX = xx; }
+      }
+    }
+    // atrial pressure
+    { const r = rects.a; axis(r, 0, 25, [0, 10, 20], ''); trace(CH.PLA, r, 0, 25, COL.la, 1.5); trace(CH.PRA, r, 0, 25, COL.ra, 1.4); label(r, 'Atrial (mmHg)', 'LA · RA', COL.la); }
+    if (rects.v) { const r = rects.v; axis(r, 30, 160, [50, 100, 150], ''); trace(CH.VLV, r, 30, 160, COL.vol, 1.6, true); label(r, 'LV volume (mL)', 'EDV ↑ · ESV ↓', COL.vol); }
+    if (rects.valve) {
+      const r = rects.valve; const lanes2 = [['M', 1, '#6dffbb'], ['A', 2, '#6dffbb'], ['T', 4, '#7ad6ff'], ['P', 8, '#7ad6ff']]; const lh = r.h / 4;
+      g.textAlign = 'right'; g.font = `${8 * S}px system-ui,sans-serif`;
+      lanes2.forEach(([nm, bit, col], i) => {
+        const yy = r.y0 + i * lh; g.fillStyle = COL.txt; g.fillText(nm, x0 - 4 * S, yy + lh / 2);
+        let on = false, xs = 0; g.fillStyle = col;
+        for (let a = aStart; a <= last; a += 2) { const o = (sim.sampleAt(a, CH.VALV) & bit) !== 0; const xx = X(this.sampleTime(sim, a)); if (o && !on) { on = true; xs = xx; } else if (!o && on) { on = false; g.fillRect(xs, yy + 1, xx - xs, lh - 2); } }
+        if (on) g.fillRect(xs, yy + 1, X(now) - xs, lh - 2);
+      });
+    }
+    // 'now' cursor + borders
+    g.strokeStyle = '#ffffff55'; g.lineWidth = S; g.beginPath(); g.moveTo(x1, T); g.lineTo(x1, h - B); g.stroke();
+    g.fillStyle = '#ffffffaa'; g.font = `${9 * S}px system-ui,sans-serif`; g.textAlign = 'right'; g.fillText('now', x1 - 3 * S, h - 9 * S);
+    g.textAlign = 'left'; g.fillStyle = '#ffffff66'; g.fillText(`−${this.win} s`, x0 + 4 * S, h - 9 * S);
+    // legend of phase shading
+    g.fillStyle = 'rgba(255,205,80,0.5)'; g.fillRect(x0 + 52 * S, h - 14 * S, 9 * S, 7 * S); g.fillStyle = COL.txt; g.textAlign = 'left'; g.fillText('atrial systole', x0 + 64 * S, h - 10 * S);
+    g.fillStyle = 'rgba(255,80,70,0.5)'; g.fillRect(x0 + 130 * S, h - 14 * S, 9 * S, 7 * S); g.fillStyle = COL.txt; g.fillText('ventricular systole', x0 + 142 * S, h - 10 * S);
+  }
+}
+
+class PVLoopChart {
+  constructor(canvas) { this.c = canvas; this.ctx = canvas.getContext('2d', { willReadFrequently: true }); }
+  draw(sim) {
+    const { w, h, dpr } = fitCanvas(this.c), g = this.ctx, S = dpr; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    const L = 34 * S, R = 8 * S, T = 8 * S, B = 22 * S, vLo = 20, vHi = 170, pLo = 0, pHi = 150;
+    const X = (v) => L + (v - vLo) / (vHi - vLo) * (w - L - R), Y = (p) => h - B - (p - pLo) / (pHi - pLo) * (h - T - B);
+    g.font = `${9 * S}px system-ui,sans-serif`; g.textBaseline = 'middle'; g.fillStyle = COL.txt; g.strokeStyle = COL.grid2; g.lineWidth = 0.7 * S;
+    g.textAlign = 'right'; for (let p = 0; p <= 150; p += 50) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(w - R, Y(p)); g.stroke(); g.fillText(p, L - 4 * S, Y(p)); }
+    g.textAlign = 'center'; for (let v = 25; v <= 175; v += 50) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), h - B); g.stroke(); g.fillText(v, X(v), h - B + 9 * S); }
+    g.fillText('LV volume (mL)', (L + w - R) / 2, h - 5 * S); g.save(); g.translate(8 * S, (T + h - B) / 2); g.rotate(-Math.PI / 2); g.fillText('LV pressure (mmHg)', 0, 0); g.restore();
+    const last = sim.bufHead - 1; if (last < 10) return;
+    const cyc = sim.ventricularRate > 0 ? 60 / sim.ventricularRate : 1.4, winS = Math.min(1.9, Math.max(1.0, cyc * 1.02)), n = Math.floor(winS * SAMPLE_HZ);
+    const a0 = Math.max(sim.firstAbs, last - n);
+    // filled loop
+    g.beginPath(); for (let a = a0; a <= last; a++) { const v = sim.sampleAt(a, CH.VLV), p = sim.sampleAt(a, CH.PLV); if (a === a0) g.moveTo(X(v), Y(p)); else g.lineTo(X(v), Y(p)); } g.closePath(); g.fillStyle = 'rgba(91,134,255,0.13)'; g.fill();
+    // fading trail
+    const seg = 6;
+    for (let a = a0 + 1; a <= last; a += 1) {
+      const al = 0.25 + 0.75 * (a - a0) / (last - a0 + 1);
+      const v0 = sim.sampleAt(a - 1, CH.VLV), p0 = sim.sampleAt(a - 1, CH.PLV), v1 = sim.sampleAt(a, CH.VLV), p1 = sim.sampleAt(a, CH.PLV);
+      const ph = sim.sampleAt(a, CH.PHASE);
+      g.strokeStyle = `rgba(${ph === 2 ? '255,120,100' : '120,170,255'},${al})`; g.lineWidth = 1.8 * S; g.beginPath(); g.moveTo(X(v0), Y(p0)); g.lineTo(X(v1), Y(p1)); g.stroke();
+    }
+    // valve events on the loop
+    const ve = sim.valveEvents, t1 = sim.t, t0 = t1 - winS;
+    g.font = `bold ${8.5 * S}px system-ui,sans-serif`; g.textAlign = 'left';
+    for (let i = Math.max(0, ve.length - 40); i < ve.length; i++) {
+      const e = ve[i]; if (e.t < t0 || !['MVC', 'AVO', 'AVC', 'MVO'].includes(e.type)) continue;
+      const a = Math.round((e.t - sim.tStart) * SAMPLE_HZ); if (a < sim.firstAbs || a > last) continue;
+      const v = sim.sampleAt(a, CH.VLV), p = sim.sampleAt(a, CH.PLV); const op = e.type.endsWith('O');
+      g.fillStyle = op ? '#4dffa6' : '#ff8a8a'; g.beginPath(); g.arc(X(v), Y(p), 3 * S, 0, 6.2832); g.fill();
+      g.fillStyle = '#e8eefc'; g.fillText(e.type, X(v) + 5 * S, Y(p) + (e.type === 'MVC' || e.type === 'AVC' ? -5 * S : 6 * S));
+    }
+    // head
+    const vh = sim.sampleAt(last, CH.VLV), ph = sim.sampleAt(last, CH.PLV);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(X(vh), Y(ph), 3.6 * S, 0, 6.2832); g.fill(); g.strokeStyle = '#fff6'; g.lineWidth = S; g.beginPath(); g.arc(X(vh), Y(ph), 7 * S, 0, 6.2832); g.stroke();
+    // SV bracket
+    const b = sim.beats[sim.beats.length - 1];
+    if (b && sim.effective) {
+      g.setLineDash([3 * S, 3 * S]); g.strokeStyle = '#ffd25a99'; g.lineWidth = S;
+      for (const v of [b.esv, b.edv]) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), h - B); g.stroke(); }
+      g.setLineDash([]); g.strokeStyle = COL.gold; g.fillStyle = COL.gold; g.lineWidth = 1.4 * S; const yb = Y(138);
+      g.beginPath(); g.moveTo(X(b.esv), yb); g.lineTo(X(b.edv), yb); g.stroke();
+      g.textAlign = 'center'; g.font = `bold ${9.5 * S}px system-ui,sans-serif`; g.fillText(`SV = EDV − ESV = ${b.edv.toFixed(0)} − ${b.esv.toFixed(0)} = ${b.sv.toFixed(0)} mL`, (X(b.esv) + X(b.edv)) / 2, yb - 7 * S);
+    } else { g.fillStyle = '#ff9a9a'; g.textAlign = 'center'; g.font = `bold ${10 * S}px system-ui,sans-serif`; g.fillText(sim.rhythm === RHYTHM.VFIB ? 'no ejection → no loop' : 'waiting for a beat…', (L + w - R) / 2, Y(120)); }
+    g.fillStyle = '#9fb0d0'; g.font = `${8.5 * S}px system-ui,sans-serif`; g.textAlign = 'left';
+    g.fillText('filling', X(95), Y(14)); g.fillText('ejection', X(60), Y(132)); g.save(); g.translate(X(vHi) - 3 * S, Y(65)); g.rotate(-Math.PI / 2); g.fillText('isovolumic contraction', -50 * S, 0); g.restore();
+  }
+}
+
+class CircChart {
+  constructor(canvas) { this.c = canvas; this.ctx = canvas.getContext('2d', { willReadFrequently: true }); }
+  draw(sim, theta) {
+    const { w, h, dpr } = fitCanvas(this.c), g = this.ctx, S = dpr; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    const bw = w * 0.2, bh = h * 0.2;
+    const box = (cx, cy, bw2, bh2) => ({ x: cx - bw2 / 2, y: cy - bh2 / 2, w: bw2, h: bh2, cx, cy });
+    const lungs = box(w * 0.5, h * 0.12, w * 0.3, bh * 0.8), body = box(w * 0.5, h * 0.88, w * 0.3, bh * 0.8);
+    const RA = box(w * 0.26, h * 0.34, bw, bh), RV = box(w * 0.26, h * 0.66, bw, bh), LA = box(w * 0.74, h * 0.34, bw, bh), LV = box(w * 0.74, h * 0.66, bw, bh);
+    const s = sim.s;
+    const pts = {
+      body_ra: [[body.x, body.cy], [w * 0.05, body.cy], [w * 0.05, RA.cy], [RA.x, RA.cy]],
+      ra_rv: [[RA.cx, RA.y + RA.h], [RV.cx, RV.y]],
+      rv_lung: [[RV.x, RV.cy], [w * 0.11, RV.cy], [w * 0.11, lungs.cy], [lungs.x, lungs.cy]],
+      lung_la: [[lungs.x + lungs.w, lungs.cy], [w * 0.89, lungs.cy], [w * 0.89, LA.cy], [LA.x + LA.w, LA.cy]],
+      la_lv: [[LA.cx, LA.y + LA.h], [LV.cx, LV.y]],
+      lv_body: [[LV.x + LV.w, LV.cy], [w * 0.95, LV.cy], [w * 0.95, body.cy], [body.x + body.w, body.cy]],
+    };
+    const conn = { body_ra: 0, ra_rv: 1, rv_lung: 2, lung_la: 4, la_lv: 5, lv_body: 6 };
+    const oxy = { body_ra: false, ra_rv: false, rv_lung: false, lung_la: true, la_lv: true, lv_body: true };
+    const along = (poly, u) => { let tot = 0; const L2 = []; for (let i = 1; i < poly.length; i++) { const d = Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]); L2.push(d); tot += d; } let t = u * tot; for (let i = 0; i < L2.length; i++) { if (t <= L2[i]) { const f = t / L2[i]; return [poly[i][0] + (poly[i + 1][0] - poly[i][0]) * f, poly[i][1] + (poly[i + 1][1] - poly[i][1]) * f]; } t -= L2[i]; } return poly[poly.length - 1]; };
+    // pipes
+    g.lineWidth = 5 * S; g.lineCap = 'round';
+    for (const k of Object.keys(pts)) { g.strokeStyle = oxy[k] ? '#40131a' : '#131b44'; g.beginPath(); pts[k].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }
+    // organs
+    const rr = (b, fill, stroke, txt, fillFrac) => { g.fillStyle = '#0c1226'; g.strokeStyle = stroke; g.lineWidth = 1.6 * S; g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 6 * S); g.fill(); g.save(); g.clip(); g.fillStyle = fill; g.globalAlpha = 0.85; const hh = b.h * Math.min(1, Math.max(0.1, fillFrac)); g.fillRect(b.x, b.y + b.h - hh, b.w, hh); g.restore(); g.beginPath(); g.roundRect(b.x, b.y, b.w, b.h, 6 * S); g.stroke(); g.fillStyle = '#fff'; g.font = `bold ${10.5 * S}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, b.cx, b.cy); };
+    rr(RA, '#3552d8', '#5b86ff', 'RA', s[3] / 70); rr(RV, '#3552d8', '#5b86ff', 'RV', s[1] / 145); rr(LA, '#d83a30', '#ff6a5a', 'LA', s[2] / 70); rr(LV, '#d83a30', '#ff6a5a', 'LV', s[0] / 145);
+    const grd = g.createLinearGradient(lungs.x, 0, lungs.x + lungs.w, 0); grd.addColorStop(0, '#3552d8'); grd.addColorStop(1, '#d83a30');
+    g.fillStyle = grd; g.globalAlpha = 0.55; g.beginPath(); g.roundRect(lungs.x, lungs.y, lungs.w, lungs.h, 8 * S); g.fill(); g.globalAlpha = 1; g.strokeStyle = '#9fb0d0'; g.lineWidth = S; g.stroke();
+    g.fillStyle = '#fff'; g.font = `bold ${9.5 * S}px system-ui,sans-serif`; g.textAlign = 'center'; g.fillText('Lungs: O\u2082 in, CO\u2082 out', lungs.cx, lungs.cy);
+    g.fillStyle = '#2a1d35'; g.beginPath(); g.roundRect(body.x, body.y, body.w, body.h, 8 * S); g.fill(); g.strokeStyle = '#9fb0d0'; g.stroke(); g.fillStyle = '#fff'; g.fillText('Body: O\u2082 used', body.cx, body.cy);
+    // moving dots (position follows the cumulative volume that passed through each connection)
+    for (const k of Object.keys(pts)) {
+      const c = sim.cum[conn[k]]; const spacing = 22; const nDots = 5; g.fillStyle = oxy[k] ? '#ff5547' : '#5a7dff';
+      for (let i = 0; i < nDots; i++) { const u = (((c / (spacing * nDots)) + i / nDots) % 1 + 1) % 1; const p = along(pts[k], u); g.beginPath(); g.arc(p[0], p[1], 2.8 * S, 0, 6.2832); g.fill(); }
+    }
+    // valve glyphs
+    const vg = (x, y, open, name) => { g.fillStyle = open ? '#4dffa6' : '#ff6666'; g.beginPath(); g.moveTo(x - 5 * S, y - 4 * S); g.lineTo(x + 5 * S, y - 4 * S); g.lineTo(x, open ? y + 6 * S : y + 1 * S); g.closePath(); g.fill(); g.fillStyle = '#c9d3ee'; g.font = `${8 * S}px system-ui,sans-serif`; g.textAlign = 'left'; g.fillText(name, x + 8 * S, y + 1 * S); };
+    vg(RA.cx, (RA.y + RA.h + RV.y) / 2, sim.tvOpen, 'tricuspid'); vg(LA.cx, (LA.y + LA.h + LV.y) / 2, sim.mvOpen, 'mitral');
+    vg(w * 0.11, (RV.cy + lungs.cy) / 2, sim.pvOpen, 'pulm.'); vg(w * 0.95 - 20 * S, (LV.cy + body.cy) / 2, sim.avOpen, 'aortic');
+  }
+}
+
+// ===== ui.js =====
+// ---------------------------------------------------------------- DOM / UI glue
+const INFO = {
+  LV: ['Left ventricle', 'Thick-walled main pump. Receives oxygen-rich blood from the left atrium through the mitral valve and ejects it through the aortic valve into the systemic circulation.', 'ox'],
+  RV: ['Right ventricle', 'Crescent-shaped pump wrapped around the septum. Receives deoxygenated blood through the tricuspid valve and ejects it through the pulmonary valve to the lungs (low pressure).', 'deox'],
+  LA: ['Left atrium', 'Receives oxygenated blood from the pulmonary veins and pushes the last part of ventricular filling (the "atrial kick") through the mitral valve.', 'ox'],
+  RA: ['Right atrium', 'Receives deoxygenated blood from the vena cavae. Contains the SA node (pacemaker) and sends blood through the tricuspid valve.', 'deox'],
+  AO: ['Aorta', 'Largest artery. Elastic walls store part of each stroke volume and recoil in diastole, keeping blood flowing and giving the aortic pressure curve its shape.', 'ox'],
+  PA: ['Pulmonary artery', 'Carries deoxygenated blood from the right ventricle to the lungs.', 'deox'],
+  SVC: ['Superior vena cava', 'Returns deoxygenated blood from the head and arms to the right atrium.', 'deox'],
+  IVC: ['Inferior vena cava', 'Returns deoxygenated blood from the lower body to the right atrium.', 'deox'],
+  PV: ['Pulmonary veins', 'Four veins carrying oxygenated blood from the lungs to the left atrium.', 'ox'],
+  mitral: ['Mitral valve', 'Two-leaflet valve between left atrium and left ventricle. Opens when LA pressure exceeds LV pressure; closes at the start of systole (S1). Chordae tendineae keep it from prolapsing.'],
+  aortic: ['Aortic valve', 'Three-cusp valve between LV and aorta. Opens when LV pressure exceeds aortic pressure; closes when the LV relaxes (S2, dicrotic notch).'],
+  tricuspid: ['Tricuspid valve', 'Three-leaflet valve between right atrium and right ventricle, supported by chordae and papillary muscles.'],
+  pulmonary: ['Pulmonary valve', 'Three-cusp valve between right ventricle and pulmonary artery.'],
+  sa: ['Sinoatrial (SA) node', 'The natural pacemaker, at the top of the right atrium. Its slow diastolic depolarisation (see the glow build up) sets the sinus rate. In atrial fibrillation it no longer controls the atria.'],
+  av: ['Atrioventricular (AV) node', 'The only normal electrical bridge between atria and ventricles. It delays conduction (~0.1 s) so the ventricles fill before they contract. Blocked in complete heart block.'],
+  his: ['His bundle & bundle branches', 'Fast conduction pathway running down the septum, splitting into right and left bundle branches and the Purkinje network, which activates both ventricles almost simultaneously (narrow QRS).'],
+};
+const RHYTHM_TEXT = {
+  normal_sinus: ['NORMAL SINUS RHYTHM', 'SA node → atria (P) → AV delay (PR) → ventricles (QRS) → repolarisation (T)', 'ok'],
+  atrial_fibrillation: ['ATRIAL FIBRILLATION', 'Atria quiver (no P waves, no atrial kick); the AV node passes impulses irregularly → irregular ventricular rate', 'af'],
+  complete_heart_block: ['COMPLETE HEART BLOCK', 'No impulse crosses the AV node: atria follow the SA node, ventricles beat slowly from an escape focus (wide QRS)', 'chb'],
+  ventricular_fibrillation: ['VENTRICULAR FIBRILLATION — NO EFFECTIVE OUTPUT', 'Chaotic activation: ventricles quiver, stroke volume ≈ 0, pressures collapse', 'vf'],
+};
+
+class UI {
+  constructor(app) {
+    this.app = app; const $ = (id) => document.getElementById(id); this.$ = $;
+    this.labels = {}; this.selected = null; this.labelsOn = true; this.frameN = 0;
+    const lc = $('labels');
+    for (const [id, a] of Object.entries(app.scene.anchors)) {
+      const d = document.createElement('div'); d.className = 'lbl ' + a.kind; d.textContent = a.name.replace(' / bundle branches', ''); d.dataset.id = id; lc.appendChild(d);
+      d.addEventListener('click', (e) => { e.stopPropagation(); this.select(id); }); this.labels[id] = d;
+    }
+    $('infoX').onclick = () => this.select(null);
+    // controls
+    const sim = app.sim, interrupt = () => app.director.interrupt();
+    $('rate').addEventListener('input', (e) => { interrupt(); sim.setRate(+e.target.value); this.syncRateText(); });
+    $('rhythms').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { interrupt(); sim.setRhythm(b.dataset.rhythm); app.syncControls(); }));
+    $('btnReset').onclick = () => app.resetAll();
+    $('btnDemo').onclick = () => { app.director.start(); };
+    $('btnCPR').onclick = () => { interrupt(); if (sim.cpr.active) sim.stopCPR(); else sim.startCPR(); app.syncControls(); };
+    $('btnCharge').onclick = () => { interrupt(); sim.startCharge(); app.syncControls(); };
+    $('btnShock').onclick = () => { interrupt(); app.doShock(); app.syncControls(); };
+    $('modes').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { app.scene.setMode(b.dataset.mode); $('modes').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+    $('presets').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { app.scene.applyPreset(b.dataset.preset); $('depth').value = app.scene.depth; $('presets').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); if (app.scene.mode === 'exterior') { app.scene.setMode('cut'); $('modes').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.mode === 'cut')); } }));
+    $('depth').addEventListener('input', (e) => { app.scene.setDepth(+e.target.value); if (app.scene.mode === 'exterior') { app.scene.setMode('cut'); $('modes').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.mode === 'cut')); } });
+    $('lyBlood').onchange = (e) => app.scene.setLayer('blood', e.target.checked); $('lyValves').onchange = (e) => app.scene.setLayer('valves', e.target.checked);
+    $('lyCond').onchange = (e) => app.scene.setLayer('conduction', e.target.checked); $('lyCor').onchange = (e) => app.scene.setLayer('coronary', e.target.checked);
+    $('lyLabels').onchange = (e) => { this.labelsOn = e.target.checked; $('labels').style.display = e.target.checked ? '' : 'none'; };
+    $('speeds').querySelectorAll('button[data-speed]').forEach((b) => b.addEventListener('click', () => { app.speed = +b.dataset.speed; $('speeds').querySelectorAll('button[data-speed]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+    $('btnPause').onclick = (e) => { app.paused = !app.paused; e.target.classList.toggle('on', app.paused); e.target.textContent = app.paused ? 'Resume' : 'Pause'; };
+    $('btnSound').onclick = (e) => { const on = app.sound.toggle(); e.currentTarget.classList.toggle('on', on); e.currentTarget.innerHTML = on ? '&#128266; Sound on' : '&#128264; Sound'; };
+    $('btnAbout').onclick = () => this.showAbout(true); $('modal').onclick = (e) => { if (e.target.id === 'modal') this.showAbout(false); };
+    // click on the 3D canvas = inspect
+    const cv = $('gl'); let down = null;
+    cv.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    cv.addEventListener('pointerup', (e) => {
+      if (!down) return; const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null; if (moved > 5) return;
+      const r = cv.getBoundingClientRect(); const id = app.scene.pick(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1)); this.select(id);
+    });
+    $('hint').textContent = 'schematic model (see Model notes) · drag to orbit · wheel to zoom · click structures';
+  }
+  setCaption(html, stage) {
+    const c = this.$('caption'); const names = ['Normal beats', 'VF', 'CPR', 'Defibrillation', 'Recovery'];
+    c.innerHTML = html + '<div class="steps">' + names.map((n, i) => `<span class="${i === stage ? 'on' : ''}">${i + 1}. ${n}</span>`).join('') + '</div>';
+  }
+  setCaptionVisible(v) { this.$('caption').style.display = v ? 'block' : 'none'; }
+  select(id) { this.selected = id; this.app.scene.select(id); this.$('info').style.display = id ? 'block' : 'none'; for (const [k, d] of Object.entries(this.labels)) d.classList.toggle('sel', k === id); }
+  syncRateText() {
+    const sim = this.app.sim, v = sim.setRateValue; this.$('rateVal').textContent = v;
+    const lbl = { normal_sinus: 'Sinus rate', atrial_fibrillation: 'Mean ventricular rate', complete_heart_block: 'Atrial (sinus) rate', ventricular_fibrillation: 'Rate when rhythm returns' }[sim.rhythm];
+    this.$('rateLbl').textContent = lbl;
+    this.$('rateNote').textContent = sim.rhythm === RHYTHM.CHB ? 'Atria follow this rate; ventricles escape at ~' + Math.round(60 / sim.escapeCL) + ' bpm.' : sim.rhythm === RHYTHM.AFIB ? 'Average of the irregular R–R intervals.' : sim.rhythm === RHYTHM.VFIB ? 'No pulse in VF — the rate applies once sinus rhythm returns.' : 'Pacing-like rate change (contractility and venous return held constant).';
+  }
+  showAbout(v) {
+    const m = this.$('modal'); m.style.display = v ? 'flex' : 'none';
+    if (v) this.$('modalCard').innerHTML = `<h3>Model notes &amp; educational simplifications</h3>
+      <ul>
+      <li><b>Anatomy</b> is schematic (smoothed shapes, exaggerated wall and valve thickness, valves simplified to idealised leaflets). 1 model unit &asymp; 1 cm; chamber volumes are scaled so that the drawn cavity follows the simulated volume.</li>
+      <li><b>Hemodynamics</b> use a closed-loop lumped-parameter model: time-varying elastance chambers (LV, RV, LA, RA), inertial one-way valves, aortic compliance/resistance and pulmonary/systemic reservoirs. Values are textbook-like (120/80 mmHg, EF &asymp; 60 %), not patient-specific. Valve states follow the simulated pressure differences.</li>
+      <li><b>Electrical activation</b>: events (SA firing, atrial activation, AV delay, His&ndash;Purkinje, ventricular activation) drive the mechanics. The wave over the myocardium comes from a conduction-time map through the wall; times are proportional to real intervals (PR &asymp; 130&ndash;185 ms, QRS &asymp; 90 ms). The ECG is a synthesised single lead, not computed from 3-D dipoles.</li>
+      <li><b>Stroke volume</b> = EDV &minus; ESV. <b>Cardiac output</b> = heart rate &times; stroke volume. Faster rates shorten filling time, so SV falls; rate-only changes ignore the extra contractility and venous return of real exercise.</li>
+      <li><b>Atrial fibrillation</b>: no organised atrial contraction (no &ldquo;atrial kick&rdquo;), irregular conducted beats. <b>Complete heart block</b>: atria and ventricles beat independently; the ventricular escape rhythm is slow with a wide QRS. <b>Ventricular fibrillation</b>: no coordinated ventricular contraction &rarr; no effective output.</li>
+      <li><b>CPR / defibrillation</b> sequence is illustrative (compressions give partial output; the shock always terminates VF here; recovery is a fixed stunned-myocardium time course) &mdash; <i>not</i> a clinical protocol.</li>
+      <li><b>Blood cells</b> are volume-conserving tracer particles (plug-flow bookkeeping), not a fluid-dynamics simulation. Lungs and tissues are shown schematically.</li>
+      </ul><div style="text-align:right"><button onclick="document.getElementById('modal').style.display='none'">Close</button></div>`;
+  }
+  updateLabels() {
+    const sc = this.app.scene, cv = this.$('gl'), w = cv.clientWidth, h = cv.clientHeight; const v = new THREE.Vector3();
+    const ex = sc.mode === 'exterior'; const items = [];
+    const prio = { chamber: 0, valve: 1, node: 2, vessel: 3 };
+    for (const [id, a] of Object.entries(sc.anchors)) {
+      const d = this.labels[id]; let show = this.labelsOn;
+      if (a.kind === 'valve' && (ex || !sc.layers.valves)) show = false;
+      if (a.kind === 'node' && (!sc.layers.conduction || ex)) show = false;
+      if (show && sc.isClipped(a.p)) show = false;
+      if (!show) { d.style.display = 'none'; continue; }
+      sc.project(a.p, v); if (v.z > 1 || Math.abs(v.x) > 1.0 || Math.abs(v.y) > 1.0) { d.style.display = 'none'; continue; }
+      items.push({ id, d, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h - 4, pr: id === this.selected ? -1 : prio[a.kind], wd: a.name.length * 6.2 + 14 });
+    }
+    items.sort((a, b) => a.pr - b.pr); const kept = [];
+    for (const it of items) {
+      const r = { x0: it.x - it.wd / 2, x1: it.x + it.wd / 2, y0: it.y - 18, y1: it.y };
+      if (kept.some((k) => r.x0 < k.x1 && r.x1 > k.x0 && r.y0 < k.y1 && r.y1 > k.y0)) { it.d.style.display = 'none'; continue; }
+      kept.push(r); it.d.style.display = ''; it.d.style.left = it.x.toFixed(1) + 'px'; it.d.style.top = it.y.toFixed(1) + 'px';
+    }
+  }
+  updateText(sim, scene) {
+    const $ = this.$, o = sim.out, snap = sim.snapshot(); const rh = sim.rhythm;
+    const eff = sim.effective, b = sim.beats[sim.beats.length - 1];
+    $('kHR').textContent = snap.bpm || '0'; $('kSV').textContent = Math.round(snap.sv); $('kCO').textContent = snap.co.toFixed(1);
+    const st = sim.stats; $('kBP').textContent = rh === RHYTHM.VFIB && !sim.cpr.active ? Math.round(o.Pao) + ' (mean)' : Math.round(st.sys) + '/' + Math.round(st.dia);
+    $('mHR').textContent = snap.bpm || '0'; $('mSV').textContent = Math.round(snap.sv); $('mCO').textContent = snap.co.toFixed(1);
+    $('mEDV').textContent = eff && b ? Math.round(b.edv) : '--'; $('mESV').textContent = eff && b ? Math.round(b.esv) : '--'; $('mEF').textContent = eff && b ? Math.round(b.ef * 100) : '--';
+    const atr = rh === RHYTHM.CHB ? ` (atria ${sim.setRateValue}/min)` : '';
+    $('eq').innerHTML = eff ? `CO = HR &times; SV<br><span class="big">${snap.bpm} bpm &times; ${Math.round(snap.sv)} mL = ${snap.co.toFixed(1)} L/min</span>${atr}<br><span style="color:#8d9bb5">SV = EDV &minus; ESV${b ? ' = ' + Math.round(b.edv) + ' &minus; ' + Math.round(b.esv) : ''}</span>`
+      : `CO = HR &times; SV<br><span class="big" style="color:#ff8a8a">0 &times; 0 = 0 L/min</span><br><span style="color:#8d9bb5">No coordinated ventricular ejection &rarr; no effective output.</span>`;
+    const rt = RHYTHM_TEXT[rh]; let title = rt[0], sub = rt[1], cls = rt[2];
+    if (rh === RHYTHM.VFIB && sim.cpr.active) { title = 'VF — CPR IN PROGRESS'; sub = 'Compressions give only a fraction of normal output; the rhythm is still VF'; cls = 'cpr'; }
+    else if (rh === RHYTHM.NORMAL && sim.postShockT0 !== undefined && sim.t - sim.postShockT0 < 3.5 && !eff) { title = 'SHOCK DELIVERED — PAUSE'; sub = 'Asystole for a moment, then the SA node takes over'; cls = 'ok'; }
+    else if (rh === RHYTHM.NORMAL && sim.postShockT0 !== undefined && sim.inotropy < 0.93 && sim.t - sim.postShockT0 < 25) { title = 'SINUS RHYTHM RESTORED — RECOVERING'; sub = 'Stroke volume and pressure rebuild as the stunned myocardium recovers'; cls = 'ok'; }
+    if (rh === RHYTHM.CHB) sub = `Atria ${sim.setRateValue}/min · ventricles ~${Math.round(60 / sim.escapeCL)}/min (wide QRS escape)`;
+    const bn = $('banner'); if (bn.dataset.k !== title + sub) { bn.dataset.k = title + sub; bn.innerHTML = title + '<small>' + sub + '</small>'; bn.className = cls === 'vf' ? 'vf' : cls === 'cpr' ? 'cpr' : 'ok'; }
+    const badge = $('rhythmBadge'); badge.textContent = title.split(' — ')[0]; badge.className = 'badge ' + (cls === 'cpr' ? 'vf' : cls);
+    // valves
+    const vs = [['vvM', sim.mvOpen, o.Qmv], ['vvA', sim.avOpen, o.Qav], ['vvT', sim.tvOpen, o.Qtv], ['vvP', sim.pvOpen, o.Qpv]];
+    for (const [id, op, q] of vs) { const e = $(id); e.className = 'vv ' + (op ? 'open' : 'closed'); e.lastElementChild.textContent = op ? 'OPEN ' + Math.round(q) + ' mL/s' : 'closed'; }
+    const ph = { atrial_systole: 'Atrial systole: atria contract and top up ventricular filling (atrial kick).', ventricular_systole: 'Ventricular systole: AV valves shut (S1), pressure rises, semilunar valves open and blood is ejected.', diastole: 'Diastole: ventricles relax and fill passively; atria refill from the veins.' }[sim.phase];
+    $('phaseTxt').innerHTML = `<b style="color:#ffd25a">${sim.phase.replace('_', ' ')}</b> — ${ph}`;
+    // intervention buttons
+    const vf = rh === RHYTHM.VFIB; $('btnCPR').disabled = !vf; $('btnCPR').textContent = sim.cpr.active ? 'Stop CPR' : 'Start CPR'; $('btnCPR').classList.toggle('on', sim.cpr.active);
+    $('btnCharge').disabled = !vf || sim.defib.state === 'charging' || sim.defib.state === 'ready'; $('btnShock').disabled = sim.defib.state !== 'ready';
+    $('charge').firstElementChild.style.width = (sim.defib.state === 'ready' ? 100 : sim.defib.charge * 100) + '%';
+    $('intNote').textContent = !vf ? 'Select “Ventricular fibrillation” to enable CPR and defibrillation.' : sim.defib.state === 'ready' ? 'Charged to 200 J — clear the patient and deliver the shock.' : sim.defib.state === 'charging' ? 'Charging…' : sim.cpr.active ? 'CPR running: partial circulation, rhythm unchanged.' : 'VF: no pulse. Start compressions, charge, then shock.';
+    // info card live values
+    if (this.selected) this.updateInfo(sim);
+  }
+  updateInfo(sim) {
+    const id = this.selected, I = INFO[id]; if (!I) return; const o = sim.out, s = sim.s; let live = '';
+    const f = (x, d = 0) => x.toFixed(d);
+    if (id === 'LV') live = `Volume <span class="v">${f(s[0])} mL</span> · pressure <span class="v">${f(o.Plv)} mmHg</span> · ${sim.avOpen ? 'ejecting' : sim.mvOpen ? 'filling' : 'isovolumic'}`;
+    else if (id === 'RV') live = `Volume <span class="v">${f(s[1])} mL</span> · pressure <span class="v">${f(o.Prv)} mmHg</span> · ${sim.pvOpen ? 'ejecting' : sim.tvOpen ? 'filling' : 'isovolumic'}`;
+    else if (id === 'LA') live = `Volume <span class="v">${f(s[2])} mL</span> · pressure <span class="v">${f(o.Pla)} mmHg</span>`;
+    else if (id === 'RA') live = `Volume <span class="v">${f(s[3])} mL</span> · pressure <span class="v">${f(o.Pra)} mmHg</span>`;
+    else if (id === 'AO') live = `Pressure <span class="v">${f(o.Pao)} mmHg</span> (${f(sim.stats.sys)}/${f(sim.stats.dia)})`;
+    else if (id === 'PA') live = `Pressure <span class="v">${f(o.Ppa)} mmHg</span>`;
+    else if (id === 'mitral') live = `${sim.mvOpen ? 'OPEN' : 'closed'} · flow <span class="v">${f(o.Qmv)} mL/s</span> · LA−LV ${f(o.Pla - o.Plv, 1)} mmHg`;
+    else if (id === 'aortic') live = `${sim.avOpen ? 'OPEN' : 'closed'} · flow <span class="v">${f(o.Qav)} mL/s</span> · LV−Ao ${f(o.Plv - o.Pao, 1)} mmHg`;
+    else if (id === 'tricuspid') live = `${sim.tvOpen ? 'OPEN' : 'closed'} · flow <span class="v">${f(o.Qtv)} mL/s</span>`;
+    else if (id === 'pulmonary') live = `${sim.pvOpen ? 'OPEN' : 'closed'} · flow <span class="v">${f(o.Qpv)} mL/s</span>`;
+    else if (id === 'sa') live = sim.rhythm === RHYTHM.AFIB ? 'No longer controlling the atria' : `Rate <span class="v">${sim.setRateValue} /min</span>`;
+    else if (id === 'av') live = sim.rhythm === RHYTHM.CHB ? 'Impulses blocked' : sim.rhythm === RHYTHM.AFIB ? 'Bombarded irregularly by atrial activity' : `PR interval ≈ <span class="v">${f(sim.prInterval(sim.setRateValue) * 1000)} ms</span>`;
+    const col = I[2] === 'ox' ? '#ff6a5a' : I[2] === 'deox' ? '#7fa0ff' : '#ffd25a';
+    this.$('infoBody').innerHTML = `<h5 style="color:${col}">${I[0]}</h5>${I[1]}${I[2] ? '<br><i style="color:' + col + '">' + (I[2] === 'ox' ? 'oxygen-rich blood' : 'oxygen-poor blood') + '</i>' : ''}<div style="margin-top:4px">${live}</div>`;
+  }
+}
+
+// ===== director.js =====
+// ---------------------------------------------------------------- scripted demonstration: slow normal beats → VF → CPR → shock → recovery
+const DEMO = [
+  { t: 0.0, stage: 0, html: '<b>Normal sinus rhythm (slow, 50 bpm).</b> Watch one beat: the <b>SA node</b> fires, the activation wave crosses both <b>atria</b> (P wave) and the atria contract; the <b>AV node</b> holds the impulse back; then the <b>His&ndash;Purkinje</b> system activates both ventricles (QRS) and they eject blood. Valves open and close with the pressures.' },
+  { t: 7.2, stage: 1, act: 'vf', html: '<b>Ventricular fibrillation!</b> Electrical activity becomes chaotic: the ventricles only quiver. There is no coordinated contraction, so <b>stroke volume &asymp; 0 and cardiac output &asymp; 0</b>; aortic pressure collapses and the LV pressure&ndash;volume loop disappears.' },
+  { t: 14.0, stage: 2, act: 'cpr', html: '<b>Intervention 1 &mdash; CPR.</b> Chest compressions squeeze the heart ~110/min. Valves still work as one-way gates, so a little blood is pushed forward (&asymp; 25&ndash;40 % of normal output) while the rhythm is not yet corrected.' },
+  { t: 19.2, stage: 3, act: 'charge', html: '<b>Intervention 2 &mdash; defibrillator charging (200 J).</b> A shock will depolarise the whole myocardium at once and give the SA node a chance to take over again.' },
+  { t: 22.2, stage: 3, act: 'shock', html: '<b>&ldquo;Clear!&rdquo; &mdash; shock delivered.</b> All cells depolarise together; the fibrillation stops. A short pause (asystole) follows before the sinus node resumes.' },
+  { t: 24.6, stage: 4, html: '<b>Recovery.</b> Sinus rhythm is restored: P&ndash;QRS&ndash;T return, atria contract before ventricles, and stroke volume, aortic pressure and cardiac output climb back over the next beats as the stunned myocardium recovers.' },
+  { t: 37.0, stage: 4, act: 'end', html: '<b>Demo complete.</b> You are in control now: change the heart rate (40&ndash;180 bpm), switch rhythms, inspect valves in the cut-away views, or press <b>Reset to normal rhythm</b>.' },
+];
+class Director {
+  constructor(app) { this.app = app; this.active = false; this.t = 0; this.idx = -1; }
+  start() {
+    const a = this.app; a.sim.reset({ rate: 50 }); a.resync(); a.syncControls();
+    this.active = true; this.t = 0; this.idx = -1; this.done = false; this.step(0);
+    a.ui.setCaptionVisible(true);
+  }
+  interrupt(msg) { if (!this.active) return; this.active = false; this.app.ui.setCaptionVisible(false); }
+  update(dt) {
+    if (!this.active) return;
+    this.t += dt; this.step(0);
+  }
+  step() {
+    const a = this.app;
+    while (this.idx + 1 < DEMO.length && this.t >= DEMO[this.idx + 1].t) {
+      this.idx++; const s = DEMO[this.idx];
+      a.ui.setCaption(s.html, s.stage);
+      if (s.act === 'vf') { a.sim.setRhythm(RHYTHM.VFIB); a.syncControls(); }
+      if (s.act === 'cpr') { a.sim.startCPR(); a.syncControls(); }
+      if (s.act === 'charge') { a.sim.startCharge(); a.syncControls(); }
+      if (s.act === 'shock') { a.sim.setRate(62); a.doShock(); a.syncControls(); }
+      if (s.act === 'end') { a.syncControls(); }
+    }
+    if (this.idx === DEMO.length - 1 && this.t > DEMO[DEMO.length - 1].t + 8) { this.active = false; a.ui.setCaptionVisible(false); }
+  }
+}
+
+// ---------------------------------------------------------------- optional heart sounds (user-activated only; never autoplays)
+class HeartSound {
+  constructor() { this.ctx = null; this.on = false; this.idx = 0; }
+  toggle() {
+    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; this.ctx = new AC(); }
+    this.on = !this.on; if (this.on && this.ctx.state === 'suspended') this.ctx.resume(); return this.on;
+  }
+  thump(freq, dur, gain) {
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.6, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  process(sim) {
+    if (!this.on || !this.ctx) { this.idx = sim.valveEvents.length; return; }
+    const ve = sim.valveEvents; if (ve.length < this.idx) this.idx = ve.length;
+    for (; this.idx < ve.length; this.idx++) {
+      const e = ve[this.idx]; if (sim.t - e.t > 0.4) continue;
+      if (e.type === 'MVC') this.thump(58, 0.11, 0.5); else if (e.type === 'AVC') this.thump(95, 0.08, 0.38);
+    }
+  }
+}
+
+// ===== main.js =====
+// ---------------------------------------------------------------- application glue
+async function boot() {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('gl');
+  const sim = new HeartSim(7); sim.reset({ rate: 50 });
+  window.__SCENE_STATE__ = { frame: 0, t: 0, heart: Object.assign({ strokeVolumeMl: 0 }, { bpm: sim.ventricularRate, rhythm: sim.rhythm, phase: sim.phase, strokeVolumeMl: 0, cardiacOutputLmin: 0 }) };
+  const data = await loadHeartData('./assets/');
+  const scene = new HeartScene(canvas, data);
+  const app = { sim, scene, speed: 1, paused: false, quality: 0.9 };
+  app.resync = () => scene.particles.resync(sim);
+  app.doShock = () => { const ok = sim.shock(); scene.triggerFlash(); const f = $('flash'); f.style.transition = 'none'; f.style.opacity = ok ? '0.85' : '0.35'; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = '0'; }); };
+  app.resetAll = () => { app.director.interrupt(); sim.reset({ rate: 70 }); app.resync(); app.syncControls(); scene.select(null); app.ui.select(null); };
+  app.syncControls = () => {
+    $('rate').value = sim.setRateValue; app.ui.syncRateText();
+    $('rhythms').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rhythm === sim.rhythm));
+    $('rate').disabled = false;
+  };
+  app.sound = new HeartSound();
+  app.ui = new UI(app); app.director = new Director(app);
+  const wig = new Wiggers($('wig')), pv = new PVLoopChart($('pv')), circ = new CircChart($('circ'));
+  app.wig = wig;
+  // pressure-side toggle by clicking the strip label area
+  $('wig').addEventListener('click', (e) => { const r = $('wig').getBoundingClientRect(); if (e.clientX - r.left < 60) { wig.right = !wig.right; } });
+  $('wig').title = 'Click the left margin to switch between left- and right-heart pressures';
+  app.syncControls();
+  // initial view: caption + start the guided demo (slow normal beats, then VF and recovery)
+  const demoOn = new URLSearchParams(location.search).get('demo') !== '0';
+
+  let last = performance.now(), frame = 0; const t0 = last; let textT = 0, slow = 0, fastN = 0, qT = 0, ema = 40;
+  function loop(now) {
+    if (window.__stop) return;
+    requestAnimationFrame(loop);
+    const realDt = Math.min(1.2, (now - last) / 1000); last = now; frame++;
+    const P0 = performance.now();
+    if (frame === 3) { $('loading').style.display = 'none'; if (demoOn) app.director.start(); }
+    const simDt = app.paused ? 0 : realDt * app.speed;
+    if (app.sound.on) app.sound.process(sim);
+    if (simDt > 0) { let rem = simDt; while (rem > 1e-6) { const d = Math.min(0.1, rem); sim.step(d); rem -= d; } app.director.update(simDt); }
+    // consume simulator events (shock flash from external callers etc.)
+    const P1 = performance.now();
+    scene.resize(canvas.clientWidth, canvas.clientHeight, app.quality * Math.min(window.devicePixelRatio || 1, 1.5));
+    scene.update(sim, Math.min(simDt, 0.1), (now - t0) / 1000, Math.min(realDt, 0.1));
+    const P2 = performance.now();
+    scene.render();
+    const P3 = performance.now();
+    wig.draw(sim); pv.draw(sim); circ.draw(sim);
+    const P4 = performance.now();
+    app.ui.updateLabels();
+    textT += realDt; if (textT > 0.1) { textT = 0; app.ui.updateText(sim, scene); }
+    // adaptive resolution (software rendering safety net)
+    ema = ema * 0.92 + realDt * 1000 * 0.08; qT += realDt;
+    if (qT > 2.0 && now - t0 > 7000) { qT = 0; if (ema > 170 && app.quality > 0.6) app.quality = Math.max(0.6, app.quality * 0.9); else if (ema < 100 && app.quality < 0.95) app.quality = Math.min(1.0, app.quality * 1.08); }
+    const P5 = performance.now();
+    window.__perf = { sim: P1 - P0, update: P2 - P1, render: P3 - P2, charts: P4 - P3, ui: P5 - P4, dt: realDt * 1000 };
+    const snap = sim.snapshot();
+    const eff = sim.effective, b = sim.beats[sim.beats.length - 1];
+    window.__SCENE_STATE__ = {
+      frame, t: (now - t0) / 1000,
+      heart: {
+        bpm: snap.bpm, rhythm: snap.rhythm, phase: snap.phase, strokeVolumeMl: +snap.sv.toFixed(1), cardiacOutputLmin: +snap.co.toFixed(2),
+        setRateBpm: sim.setRateValue, atrialRateBpm: sim.rhythm === RHYTHM.AFIB ? 400 : sim.rhythm === RHYTHM.VFIB ? 0 : sim.setRateValue, ventricularRateBpm: sim.ventricularRate,
+        edvMl: eff && b ? +b.edv.toFixed(1) : 0, esvMl: eff && b ? +b.esv.toFixed(1) : 0, efPct: eff && b ? +(b.ef * 100).toFixed(1) : 0,
+        pressures: { aorticMmHg: +sim.out.Pao.toFixed(1), lvMmHg: +sim.out.Plv.toFixed(1), laMmHg: +sim.out.Pla.toFixed(1), raMmHg: +sim.out.Pra.toFixed(1), rvMmHg: +sim.out.Prv.toFixed(1), paMmHg: +sim.out.Ppa.toFixed(1) },
+        lvVolumeMl: +sim.s[0].toFixed(1), valves: { mitralOpen: sim.mvOpen, aorticOpen: sim.avOpen, tricuspidOpen: sim.tvOpen, pulmonaryOpen: sim.pvOpen },
+        cprActive: sim.cpr.active, defibrillator: sim.defib.state, demoActive: app.director.active, simTimeS: +sim.t.toFixed(2),
+      },
+      view: { mode: scene.mode, preset: scene.preset, quality: +app.quality.toFixed(2) },
+    };
+  }
+  requestAnimationFrame(loop);
+  window.__app = app;
+}
+boot().catch((e) => { console.error(e); const l = document.getElementById('loading'); if (l) l.textContent = 'Error: ' + e.message; });
+
+</script>
+</body></html>

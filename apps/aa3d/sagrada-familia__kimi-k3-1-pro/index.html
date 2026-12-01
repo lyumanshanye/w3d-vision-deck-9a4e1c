@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172624">
+  <title>Sagrada Família — A Completion Study</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script type="importmap">
+  { "imports": { "three": "../../../vendor/three/build/three.module.js",
+                 "three/addons/": "../../../vendor/three/examples/jsm/",
+                 "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+  </script>
+</head>
+<body>
+  <main id="app" aria-label="Interactive architectural reconstruction of the Sagrada Família">
+    <canvas id="scene" tabindex="0" aria-label="3D view. Drag to orbit or look. Click architectural surfaces to inspect them."></canvas>
+    <div id="sky-grain" aria-hidden="true"></div>
+    <div id="loading" role="status"><span class="loader-mark">✣</span><span>Assembling the stone forest…</span></div>
+
+    <header class="topbar glass">
+      <button class="brand" data-view="compare" aria-label="Return to facade comparison">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3v34M8 14h24M12 8l16 24M28 8L12 32"/><circle cx="20" cy="20" r="16"/></svg>
+        <span><strong>SAGRADA FAMÍLIA</strong><small>BARCELONA · A COMPLETION STUDY</small></span>
+      </button>
+      <nav class="view-nav" aria-label="Architectural viewpoints">
+        <button class="nav-btn active" data-view="compare"><span>01</span> Façades</button>
+        <button class="nav-btn" data-view="exterior"><span>02</span> Exterior</button>
+        <button class="nav-btn" data-view="nave"><span>03</span> Nave</button>
+        <button class="nav-btn" data-view="branches"><span>04</span> Canopy</button>
+        <button class="nav-btn icon-nav" data-view="stair" title="Spiral stair">Stair</button>
+      </nav>
+      <div class="header-actions">
+        <button id="recon-badge" class="recon-badge" title="About the reconstruction"><i></i><span>18 / 18 · PLANNED</span></button>
+        <button id="info-btn" class="round-btn" aria-label="Reconstruction notes">i</button>
+      </div>
+    </header>
+
+    <section id="facade-labels" class="facade-labels" aria-label="Facade comparison">
+      <div class="facade-caption nativity-caption">
+        <div class="eyebrow"><span>01</span> EAST · NATIVITY</div>
+        <h1>Stone, <em>grown.</em></h1>
+        <p>Dense life, nested archivolts and a cypress of doves.</p>
+        <div class="tag-row"><span>Organic relief</span><span>Warm glass</span><span>4 apostle towers</span></div>
+        <button class="text-link" data-view="nativity">Approach the Nativity façade <b>↗</b></button>
+      </div>
+      <div class="facade-caption passion-caption">
+        <div class="eyebrow"><span>02</span> WEST · PASSION</div>
+        <h1>Stone, <em>cut.</em></h1>
+        <p>Six inclined supports, severe shadows and angular figures.</p>
+        <div class="tag-row"><span>Austere geometry</span><span>Cool glass</span><span>4 apostle towers</span></div>
+        <button class="text-link" data-view="passion">Approach the Passion façade <b>↗</b></button>
+      </div>
+      <div class="split-rule" aria-hidden="true"><span>N</span><i></i><span>P</span></div>
+    </section>
+
+    <aside id="tower-panel" class="side-panel left-panel glass hidden" aria-label="Planned tower hierarchy">
+      <div class="panel-head"><div><span class="eyebrow">VERTICAL HIERARCHY</span><h2>Eighteen towers</h2></div><button class="close-panel" data-close="tower-panel">×</button></div>
+      <div class="completion-switch" role="group" aria-label="Reconstruction state">
+        <button data-completion="standing">Standing fabric</button><button class="active" data-completion="complete">Full completion</button>
+      </div>
+      <p class="panel-note" id="completion-note">Complete intended composition. Planned fabric is shown solid; status remains schematic.</p>
+      <svg id="tower-plan" viewBox="0 0 230 190" aria-label="Clickable schematic plan of all eighteen towers"></svg>
+      <div id="tower-list" class="tower-list"></div>
+      <div class="legend"><span><i class="dot apostle"></i>Apostles</span><span><i class="dot evangelist"></i>Evangelists</span><span><i class="dot mary"></i>Mary</span><span><i class="dot jesus"></i>Jesus</span></div>
+      <button id="plan-view" class="panel-action">Inspect from above <span>⌖</span></button>
+    </aside>
+
+    <aside id="geometry-panel" class="side-panel right-panel glass hidden" aria-label="Surface geometry notebook">
+      <div class="panel-head"><div><span class="eyebrow">GEOMETRY NOTEBOOK</span><h2 id="surface-title">Select a surface</h2></div><button class="close-panel" data-close="geometry-panel">×</button></div>
+      <div id="surface-body">
+        <p class="empty-copy">Hover over the architecture to identify a surface. Click to pin its construction lines and parameters here.</p>
+        <div class="empty-diagram" aria-hidden="true"><svg viewBox="0 0 220 100"><path d="M20 82Q110-45 200 82M20 82Q110 12 200 82M40 82Q110-10 180 82"/><path class="dash" d="M110 4v90M15 82h190"/></svg></div>
+      </div>
+      <div id="geometry-actions" class="geometry-actions hidden">
+        <button id="lines-btn" class="active"><span>⌁</span> Defining lines</button>
+        <button id="focus-btn"><span>◎</span> Focus</button>
+      </div>
+      <p class="panel-note">Interpretive geometry exposes the design logic; it is not a surveyed fabrication model.</p>
+    </aside>
+
+    <aside id="recon-panel" class="modal-card glass hidden" aria-label="Reconstruction state and sources">
+      <div class="panel-head"><div><span class="eyebrow">READING THE MODEL</span><h2>Reconstruction state</h2></div><button class="close-panel" data-close="recon-panel">×</button></div>
+      <div class="recon-state"><span class="pulse"></span><strong>PLANNED COMPLETE · 18 TOWERS</strong></div>
+      <p>This is an original, interpretive reconstruction of Gaudí’s intended vertical composition and interior spatial logic. It is not a scan, a conservation record, or a date-specific construction survey.</p>
+      <div class="recon-grid"><div><b>172.5 m</b><span>Jesus tower · tallest</span></div><div><b>138 m</b><span>Mary tower</span></div><div><b>135 m</b><span>Four Evangelists</span></div><div><b>98.4–112.5 m</b><span>Twelve Apostles</span></div><div><b>45 m</b><span>Central nave vault</span></div><div><b>30 m</b><span>Side-aisle vaults</span></div></div>
+      <h3>What is reconstructed?</h3><p>The <b>Full completion</b> layer includes the four proposed Glory towers and the complete Jesus tower and cross. <b>Standing fabric</b> is a schematic comparison, not a live building-status claim. Tower hues identify hierarchy, not construction materials.</p>
+      <h3>How to explore</h3><p>Drag to orbit; scroll to zoom. In the nave, drag to look and use <b>W A S D</b> to walk, <b>Q / E</b> to lower or raise your eye. Click stone, glass, branches, towers or stairs to reveal their geometry. The sun control moves real lights and projected colour together.</p>
+      <p class="fine-print">Dimensions are rounded public architectural references. Local stone and marble PBR maps: ambientCG / CC0. Environment: Poly Haven / CC0. All architecture and stained-glass patterns are procedurally modelled for this study.</p>
+    </aside>
+
+    <div id="view-tools" class="view-tools glass">
+      <button id="orbit-reset" title="Reset this viewpoint">↺ <span>Reset</span></button>
+      <button id="geometry-toggle" title="Show geometry notebook">⌁ <span>Geometry</span></button>
+      <button id="labels-toggle" class="active" title="Show tower labels">⌖ <span>Labels</span></button>
+      <button id="towers-toggle" title="Tower composition">▥ <span>Towers</span></button>
+    </div>
+
+    <div id="scale-rail" class="scale-rail hidden" aria-hidden="true"><span>45 m</span><i></i><b>VAULT</b><i></i><span>1.7 m</span><b>EYE</b></div>
+    <div id="walk-hint" class="walk-hint hidden">CLICK TO CONTROL · DRAG TO LOOK · WASD WALK · Q / E HEIGHT</div>
+    <div id="cursor-label" class="cursor-label hidden"></div>
+    <div id="labels-layer" aria-hidden="true"></div>
+
+    <section class="bottom-dock glass" aria-label="View and sunlight controls">
+      <div class="view-story">
+        <span id="story-kicker" class="eyebrow">PROLOGUE · TWO FAÇADES</span>
+        <h2 id="story-title">One basilica. Two expressions.</h2>
+        <p id="story-copy">Begin between living stone and austere stone, then cross the threshold as the light moves.</p>
+      </div>
+      <div class="story-actions">
+        <button id="primary-action" class="primary-btn">Enter the nave <span>→</span></button>
+        <button id="secondary-action" class="secondary-btn">Full exterior</button>
+      </div>
+      <div class="sun-control">
+        <div class="sun-head"><button id="sun-play" aria-label="Pause time of day">Ⅱ</button><div><span class="eyebrow">TIME OF DAY</span><strong id="time-readout">09:24</strong></div><span id="light-phase">MORNING · EAST GLASS</span></div>
+        <div class="range-wrap"><input id="hour-slider" type="range" min="6" max="20" step="0.02" value="9.4" aria-label="Hour of day"><div class="sun-ticks"><span>06:00</span><span>12:00</span><span>20:00</span></div></div>
+        <div class="sun-presets"><button data-hour="7.2">Dawn</button><button data-hour="12.5">Midday</button><button data-hour="18.4">Vespers</button><span id="sun-auto">SUN IN MOTION · 1×</span></div>
+      </div>
+    </section>
+    <div id="toast" class="toast hidden" role="status"></div>
+  </main>
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

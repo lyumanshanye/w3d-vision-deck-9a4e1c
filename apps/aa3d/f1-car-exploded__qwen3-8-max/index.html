@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" data-reg="2026">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formula One 2026 — Interactive Technical Demonstrator</title>
+<style>
+  :root{
+    --teal:#19e3c4; --amber:#ffb03a; --red:#ff4d3d; --ink:#0a0e13; --panel:rgba(10,15,20,.82);
+    --line:rgba(120,160,175,.22); --txt:#d7e3ea; --dim:#8fa2ae;
+    --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#05080b;color:var(--txt);
+    font:12px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+  #scene{position:fixed;inset:0}
+  #scene canvas{display:block}
+  #labels{position:fixed;inset:0;pointer-events:none;z-index:5}
+  .plabel{position:absolute;transform:translate(-50%,-130%);display:none;align-items:center;gap:6px;
+    background:rgba(8,13,18,.9);border:1px solid var(--line);border-left:2px solid var(--teal);
+    padding:2px 8px 2px 6px;font:10px/1.3 var(--mono);color:#cfe9e4;white-space:nowrap;
+    pointer-events:auto;cursor:pointer;backdrop-filter:blur(3px)}
+  .plabel .dot{width:5px;height:5px;border-radius:50%;background:var(--teal);box-shadow:0 0 6px var(--teal)}
+  .plabel.sel{border-left-color:var(--amber);color:#ffe6bd}
+  .plabel.sel .dot{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:6}
+  #hud>*{pointer-events:auto}
+  .panel{background:rgba(9,13,18,.92);border:1px solid var(--line)}
+  /* top bar */
+  #topbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
+    padding:8px 12px;gap:12px;background:linear-gradient(180deg,rgba(5,9,13,.9),rgba(5,9,13,0))}
+  .brand{display:flex;gap:10px;align-items:center}
+  .logo{font:800 18px/1 var(--mono);color:#04211c;background:var(--teal);padding:6px 8px;letter-spacing:-1px}
+  .brand h1{font:700 12px/1.2 system-ui;letter-spacing:.14em;color:#eaf6f3}
+  #regTitle{font:10px/1.3 var(--mono);color:var(--teal)}
+  .topActions{display:flex;gap:8px;align-items:center}
+  #regBadge{font:700 10px/1 var(--mono);color:#04211c;background:var(--teal);padding:5px 7px}
+  select,button{font:10px/1 var(--mono);color:var(--txt);background:rgba(20,28,35,.9);
+    border:1px solid var(--line);padding:6px 8px;cursor:pointer}
+  button:hover{border-color:var(--teal);color:#fff}
+  button.on{background:rgba(25,227,196,.16);border-color:var(--teal);color:#c9fff4}
+  /* left column */
+  #left{position:absolute;left:10px;top:56px;bottom:10px;width:248px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .grp{padding:8px}
+  .grp.grow{flex:1;min-height:0;display:flex;flex-direction:column}
+  .grp label{display:flex;justify-content:space-between;font:10px/1.6 var(--mono);color:var(--dim);letter-spacing:.08em}
+  .btnrow{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+  .btnrow button{flex:1;min-width:60px}
+  input[type=range]{width:100%;accent-color:var(--teal);height:18px}
+  #partsList{overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:2px;flex:1;min-height:0}
+  .partRow{text-align:left;font:10px/1.35 var(--mono);padding:4px 6px;background:rgba(255,255,255,.03);
+    border:1px solid transparent;border-left:2px solid rgba(120,160,175,.35);color:#b9c9d2}
+  .partRow.hover{background:rgba(25,227,196,.10);color:#e6fffa}
+  .partRow.sel{border-left-color:var(--amber);background:rgba(255,176,58,.12);color:#ffe6bd}
+  #explodeRow{display:none}
+  #explodeRow.on{display:block}
+  /* right telemetry */
+  #right{position:absolute;right:10px;top:56px;width:236px;display:flex;flex-direction:column;gap:8px}
+  .shiftRow{display:flex;gap:3px;margin-bottom:6px}
+  .shift{flex:1;height:8px;background:#1a222a;border-radius:1px}
+  .shift.on{background:var(--teal);box-shadow:0 0 7px var(--teal)}
+  .shift:nth-child(n+6).on{background:var(--amber);box-shadow:0 0 7px var(--amber)}
+  .shift:nth-child(n+11).on{background:var(--red);box-shadow:0 0 8px var(--red)}
+  .shift.flash{background:#fff;box-shadow:0 0 10px #fff}
+  .rpmWrap{height:10px;background:#141b22;overflow:hidden;position:relative}
+  .rpmWrap i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);
+    background:linear-gradient(90deg,#0fd6b0 0%,#8bf06a 55%,#ffd23a 78%,#ff4d3d 92%)}
+  .bigRow{display:flex;align-items:baseline;gap:10px;margin:8px 0 2px}
+  #gear{font:800 34px/1 var(--mono);color:#fff;min-width:34px;text-align:center;
+    background:rgba(25,227,196,.12);border:1px solid var(--line)}
+  .speedBox{display:flex;align-items:baseline;gap:5px}
+  #speed{font:800 40px/1 var(--mono);color:var(--teal)}
+  .speedBox small{font:10px var(--mono);color:var(--dim)}
+  .bar{height:7px;background:#141b22;margin:3px 0;position:relative;overflow:hidden}
+  .bar i{position:absolute;inset:0;transform-origin:left;transform:scaleX(0)}
+  #thrBar i{background:linear-gradient(90deg,#1f8f6f,#3df0a8)}
+  #brkBar i{background:linear-gradient(90deg,#8f2f1f,#ff6a3d)}
+  .barRow{display:grid;grid-template-columns:34px 1fr 78px;gap:6px;align-items:center;font:9px var(--mono);color:var(--dim)}
+  #ersBar i{background:linear-gradient(90deg,#0fd6b0,#7dfce4)}
+  #socBar i{background:linear-gradient(90deg,#2b7fd6,#6fd0ff)}
+  .telGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font:10px var(--mono);margin-top:6px}
+  .telGrid b{color:#e8f6f2;font-weight:600}
+  .telGrid span{color:var(--dim)}
+  .gwrap{display:flex;gap:10px;align-items:center;margin-top:6px}
+  .gmeter{width:78px;height:78px;border-radius:50%;border:1px solid var(--line);position:relative;
+    background:radial-gradient(circle,rgba(25,227,196,.06),transparent 70%)}
+  .gmeter:before,.gmeter:after{content:'';position:absolute;background:var(--line)}
+  .gmeter:before{left:50%;top:6px;bottom:6px;width:1px}
+  .gmeter:after{top:50%;left:6px;right:6px;height:1px}
+  #gdot{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;
+    background:var(--teal);box-shadow:0 0 8px var(--teal)}
+  .temps{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font:10px var(--mono)}
+  .temps div{display:flex;justify-content:space-between;border-bottom:1px dotted rgba(120,160,175,.18);padding:1px 0}
+  .temps em{color:var(--dim);font-style:normal}
+  #modeTag{margin-top:6px;text-align:center;font:700 10px/1 var(--mono);padding:5px;
+    background:rgba(25,227,196,.14);color:#b9fff1;border:1px solid var(--line)}
+  #modeTag.x{background:rgba(255,176,58,.16);color:#ffe2b0}
+  /* map */
+  #mapWrap{display:block}
+  #map{display:block}
+  .legend{display:flex;gap:10px;font:9px var(--mono);color:var(--dim);padding:4px 2px}
+  .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+  /* caption / cards */
+  #caption{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);max-width:70ch;text-align:center;
+    font:12px/1.5 var(--mono);color:#dff7f1;background:rgba(6,10,14,.78);border:1px solid var(--line);
+    padding:8px 16px;opacity:0;transition:opacity .5s;pointer-events:none}
+  #caption.on{opacity:1}
+  #partCard{position:absolute;right:10px;bottom:10px;width:236px;padding:10px;display:none}
+  #partCard.on{display:block}
+  #partCard h3{font:700 12px/1.3 var(--mono);color:var(--teal);margin-bottom:5px}
+  #partCard p{font:10.5px/1.5 system-ui;color:#b9c9d2}
+  /* notes */
+  #notes{position:absolute;left:50%;top:52px;transform:translateX(-50%);width:min(760px,92vw);max-height:76vh;
+    overflow:auto;padding:16px 20px;display:none;z-index:9}
+  #notes.on{display:block}
+  #notes h2{font:700 14px/1.3 var(--mono);color:var(--teal);margin-bottom:8px}
+  #notes h4{font:700 11px/1.6 var(--mono);color:#ffe2b0;margin:10px 0 3px}
+  #notes p,#notes li{font:11px/1.6 system-ui;color:#c2d2da}
+  #notes table{width:100%;border-collapse:collapse;font:10px/1.5 var(--mono);margin:6px 0}
+  #notes td{border-bottom:1px solid rgba(120,160,175,.15);padding:3px 6px;color:#c2d2da}
+  #notes td:first-child{color:var(--dim)}
+  #hint{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);font:10px var(--mono);color:#9fb6c0;
+    background:rgba(6,10,14,.7);padding:5px 10px;border:1px solid var(--line);transition:opacity .6s}
+  #hint.gone{opacity:0}
+  #btnSkip{position:absolute;right:10px;bottom:10px}
+  #loader{position:fixed;inset:0;background:#05080b;display:flex;flex-direction:column;gap:14px;
+    align-items:center;justify-content:center;z-index:20;transition:opacity .6s;font:12px var(--mono);color:var(--teal)}
+  #loader.gone{opacity:0;pointer-events:none}
+  .spin{width:38px;height:38px;border:3px solid rgba(25,227,196,.2);border-top-color:var(--teal);
+    border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (max-width:1100px){#left{width:210px}#right{width:210px}}
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<div id="scene"></div>
+<div id="labels"></div>
+<div id="hud">
+  <header id="topbar">
+    <div class="brand">
+      <div class="logo">F1·26</div>
+      <div>
+        <h1>APEX GP — FORMULA ONE TECHNICAL DEMONSTRATOR</h1>
+        <div id="regTitle">2026 FIA Formula One Technical Regulations</div>
+      </div>
+    </div>
+    <div class="topActions">
+      <span id="regBadge">2026 SPEC</span>
+      <select id="regSel" title="regulation pack">
+        <option value="2026">2026 regs (current)</option>
+        <option value="2025">2025 regs (previous)</option>
+      </select>
+      <button id="btnNotes">DATA &amp; SIMPLIFICATIONS</button>
+    </div>
+  </header>
+
+  <aside id="left">
+    <div class="grp panel">
+      <div class="btnrow" style="margin-top:0">
+        <button data-mode="lap" class="on">LAP</button>
+        <button data-mode="studio">TECH BAY</button>
+        <button id="btnDrive">DRIVE</button>
+      </div>
+      <div class="btnrow">
+        <button data-cam="chase">chase</button>
+        <button data-cam="onboard">onboard</button>
+        <button data-cam="cockpit">cockpit</button>
+        <button data-cam="trackside">trackside</button>
+        <button data-cam="orbit">orbit</button>
+        <button data-cam="pu">power unit</button>
+      </div>
+    </div>
+    <div class="grp panel" id="explodeRow">
+      <label>EXPLODE <span id="explodeVal">0%</span></label>
+      <input id="rngExplode" type="range" min="0" max="1" step="0.01" value="0">
+      <div class="btnrow">
+        <button id="btnExplode">EXPLODE</button>
+        <button id="btnIso">ISOLATE</button>
+        <button id="btnLabels" class="on">LABELS</button>
+        <button id="btnXray" class="on">CUTAWAY</button>
+      </div>
+    </div>
+    <div class="grp panel">
+      <label>PLAYBACK SPEED <span id="speedVal">1.00×</span></label>
+      <input id="rngSpeed" type="range" min="0.05" max="2" step="0.05" value="1">
+      <div class="btnrow">
+        <button id="btnPlay" class="on">PAUSE</button>
+        <button id="btnSlow">SLOW-MO</button>
+        <button id="btnXmode">X-MODE</button>
+      </div>
+    </div>
+    <div class="grp panel grow">
+      <label>ASSEMBLIES <span id="partCount"></span></label>
+      <div id="partsList"></div>
+    </div>
+  </aside>
+
+  <aside id="right">
+    <div class="grp panel">
+      <div class="shiftRow">
+        <div class="shift"></div><div class="shift"></div><div class="shift"></div><div class="shift"></div><div class="shift"></div>
+        <div class="shift"></div><div class="shift"></div><div class="shift"></div><div class="shift"></div><div class="shift"></div>
+        <div class="shift"></div><div class="shift"></div><div class="shift"></div><div class="shift"></div><div class="shift"></div>
+      </div>
+      <div class="rpmWrap"><i id="rpmBar"></i></div>
+      <div class="bigRow">
+        <div id="gear">1</div>
+        <div class="speedBox"><span id="speed">0</span><small>km/h</small></div>
+      </div>
+      <div class="barRow"><span>THR</span><div class="bar"><i id="thrBar"></i></div><span id="latBox">LAT <b id="latG">0.0</b> g</span></div>
+      <div class="barRow"><span>BRK</span><div class="bar"><i id="brkBar"></i></div><span>Lon <b id="lonG">0.0</b> g</span></div>
+      <div class="barRow"><span>ERS</span><div class="bar"><i id="ersBar"></i></div><span id="ersTxt">0 kW</span></div>
+      <div class="barRow"><span>ES</span><div class="bar"><i id="socBar"></i></div><span id="socTxt">85%</span></div>
+      <div class="telGrid">
+        <span>turbo</span><b id="turbo">0k rpm</b>
+        <span>plenum</span><b id="boost">1.0 bar</b>
+        <span>ICE</span><b id="iceKw">0 kW</b>
+        <span>lap</span><b id="lapNo">1</b>
+        <span>time</span><b id="lapTime">0:00.000</b>
+        <span>fuel</span><b id="fuel">70.0 kg</b>
+      </div>
+      <div class="gwrap">
+        <div class="gmeter"><div id="gdot"></div></div>
+        <div class="temps" style="flex:1">
+          <div><em>TY FL</em><span id="tyFL">–</span></div>
+          <div><em>TY FR</em><span id="tyFR">–</span></div>
+          <div><em>TY RL</em><span id="tyRL">–</span></div>
+          <div><em>TY RR</em><span id="tyRR">–</span></div>
+          <div><em>BK FL</em><span id="bkFL">–</span></div>
+          <div><em>BK FR</em><span id="bkFR">–</span></div>
+          <div><em>BK RL</em><span id="bkRL">–</span></div>
+          <div><em>BK RR</em><span id="bkRR">–</span></div>
+        </div>
+      </div>
+      <div id="modeTag">Z-MODE · downforce</div>
+    </div>
+    <div class="grp panel" id="mapWrap">
+      <canvas id="map" width="212" height="186"></canvas>
+      <div class="legend">
+        <span><i style="background:#ff4d3d"></i>braking</span>
+        <span><i style="background:#19e3c4"></i>X-mode / DRS</span>
+      </div>
+    </div>
+  </aside>
+
+  <div id="partCard" class="panel"><h3 id="partTitle"></h3><p id="partDesc"></p></div>
+  <div id="caption"></div>
+  <div id="hint">click the page for keyboard · DRIVE: W/S throttle+brake, A/D steer, X = override boost, Z = X-mode</div>
+  <button id="btnSkip">SKIP INTRO ▸</button>
+
+  <div id="notes" class="panel">
+    <h2>Regulation season &amp; data notes</h2>
+    <p>This demonstrator represents the <b>2026 FIA Formula One Technical Regulations</b> — the current
+      season's car: 1.6&nbsp;L V6 turbo-hybrid with a 350&nbsp;kW MGU-K, no MGU-H, active front <i>and</i> rear
+      aero (X/Z modes instead of DRS), 768&nbsp;kg minimum mass, 1900&nbsp;mm width, 3400&nbsp;mm wheelbase and
+      18-inch wheels with narrower tyres. Use the selector (top right) to swap to the 2025 ground-effect pack:
+      MGU-H returns, only the rear wing flap moves (DRS) and masses/powers change accordingly.</p>
+    <h4>Public regulation values used</h4>
+    <table>
+      <tr><td>ICE</td><td>1.6 L 90° V6, single turbo, 80 mm bore limit → 53.1 mm stroke, 15,000 rpm limit, ≈400 kW (fuel-energy-flow limited)</td></tr>
+      <tr><td>MGU-K</td><td>350 kW (2026) / 120 kW (2025), crank-mounted</td></tr>
+      <tr><td>MGU-H</td><td>deleted for 2026; present in the 2025 pack on the turbo shaft</td></tr>
+      <tr><td>Energy store</td><td>≈8.5 MJ deployment per lap (2026) / 4 MJ (2025)</td></tr>
+      <tr><td>Fuel</td><td>70 kg race allowance, 100% sustainable (2026) / 110 kg (2025)</td></tr>
+      <tr><td>Chassis</td><td>5630 × 1900 mm, wheelbase 3400 mm, 768 kg min (2026); 3600 mm / 2000 mm / 798 kg (2025)</td></tr>
+      <tr><td>Aero</td><td>active front+rear flaps, X-mode &amp; Z-mode (2026); rear-wing DRS only (2025)</td></tr>
+      <tr><td>Brakes</td><td>carbon-carbon discs, ≈328 mm front, brake-by-wire rear blending MGU-K harvest</td></tr>
+    </table>
+    <h4>Simplifications &amp; non-public data (declared)</h4>
+    <ul>
+      <li>Gear ratios, final drive and the torque curve are team-private; the 8-speed set shown is a plausible
+        stand-in chosen so that gear × final drive × tyre rolling radius (0.348 m loaded) reproduces speed exactly
+        (check the telemetry: rpm = v·ratio/(2πr)).</li>
+      <li>The aero map (C<sub>L</sub>A ≈ 3.6 / 2.1 m², C<sub>d</sub>A ≈ 1.0 / 0.6 m²) and tyre grip model are
+        representative, not measured data; lateral load is capped near 5 g.</li>
+      <li>The circuit is a stylised original ("Circuit de Rivazza"), not a licensed F1 track; braking zones and
+        X-mode/DRS zones are solved from its curvature.</li>
+      <li>Brake and tyre thermal masses, disc drilling pattern and turbo wheel geometry are illustrative.
+        Disc glow begins ≈520 °C, peak ≈1000 °C as on real carbon brakes.</li>
+      <li>The turbocharger is drawn spinning at 1/50 of true speed (real: up to 125,000 rpm) so the impeller is
+        visible; the numeric readout is the modelled value.</li>
+      <li>Exploded-view offsets follow real assembly directions (wheels outboard, floor down, PU up, gearbox aft…)
+        with staggered timing so parts never inter-penetrate.</li>
+    </ul>
+  </div>
+
+  <div id="loader"><div class="spin"></div><div>ASSEMBLING 2026 CAR · SOLVING LAP…</div></div>
+</div>
+<script type="module" src="./assets/js/main.js"></script>
+</body>
+</html>

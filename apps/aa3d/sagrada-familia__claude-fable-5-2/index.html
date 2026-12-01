@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sagrada Família — interactive reconstruction</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d12; color: #f1ede4; font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .12s linear; }
+  .panel { position: fixed; background: rgba(14, 16, 22, .66); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; }
+  #title { left: 10px; top: 8px; padding: 6px 10px 7px; max-width: 296px; }
+  #title h1 { margin: 0; font-size: 14px; letter-spacing: .04em; font-weight: 600; }
+  #title .sub { font-size: 10px; opacity: .82; margin-top: 1px; line-height: 1.3; }
+  #title .chips { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 10px; padding: 2px 7px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .22); white-space: nowrap; }
+  .chip.recon { background: #b9862b; border-color: #e6b655; color: #1a1205; font-weight: 700; }
+  #info { right: 10px; top: 8px; width: 236px; padding: 7px 9px 8px; font-size: 10.5px; line-height: 1.35; }
+  #info h2 { margin: 0 0 3px; font-size: 12.5px; color: #ffd27a; font-weight: 600; }
+  #info .k { opacity: .66; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+  #info p { margin: 4px 0 0; }
+  #lab { width: 100%; height: 118px; display: block; margin-top: 7px; border-radius: 6px; background: rgba(0, 0, 0, .35); }
+  #info.compact #lab, #info.compact #labctl { display: none; }
+  #labctl { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 10.5px; }
+  #labctl input { flex: 1; }
+  #bar { left: 10px; right: 10px; bottom: 8px; padding: 5px 8px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .grp { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; opacity: .6; margin-right: 2px; }
+  button { font: inherit; font-size: 11px; color: #f1ede4; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); border-radius: 7px; padding: 3px 7px; cursor: pointer; }
+  button:hover { background: rgba(255, 255, 255, .18); }
+  button.on { background: #e3b04b; border-color: #ffd98a; color: #1b1407; font-weight: 600; }
+  #hour { width: 190px; accent-color: #e3b04b; }
+  #hourlbl { font-variant-numeric: tabular-nums; font-size: 12px; min-width: 132px; }
+  #caption { position: fixed; left: 50%; transform: translateX(-50%); bottom: 78px; max-width: 70%; text-align: center; font-size: 13.5px; line-height: 1.35; padding: 7px 14px; border-radius: 9px; background: rgba(10, 12, 18, .62); border: 1px solid rgba(255, 255, 255, .1); opacity: 0; transition: opacity .5s; pointer-events: none; text-shadow: 0 1px 2px #000; }
+  #hint { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); font-size: 11.5px; padding: 4px 11px; border-radius: 12px; background: rgba(10, 12, 18, .7); border: 1px solid rgba(255, 255, 255, .16); pointer-events: none; }
+  #tip { position: fixed; pointer-events: none; font-size: 11.5px; padding: 3px 8px; border-radius: 6px; background: rgba(8, 10, 14, .82); border: 1px solid rgba(255, 214, 130, .5); color: #ffe2a6; display: none; white-space: nowrap; }
+  #legend { left: 12px; bottom: 86px; padding: 7px 10px; font-size: 11px; line-height: 1.55; display: none; }
+  #legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 60%, #1c2130, #07080c); z-index: 5; transition: opacity .6s; }
+  #loading .t { font-size: 22px; letter-spacing: .12em; }
+  #loading .s { font-size: 12px; opacity: .7; margin-top: 8px; }
+  #loading .b { width: 260px; height: 3px; background: rgba(255, 255, 255, .15); margin-top: 14px; border-radius: 2px; overflow: hidden; }
+  #loading .b i { display: block; height: 100%; width: 0; background: #e3b04b; transition: width .2s; }
+  @media (max-width: 760px) { #info { display: none; } #caption { font-size: 13px; bottom: 120px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="fade"></div>
+<div id="title" class="panel">
+  <h1>SAGRADA FAMÍLIA</h1>
+  <div class="sub">Barcelona · Antoni Gaudí, 1883– · interactive geometric reconstruction</div>
+  <div class="chips"><span class="chip recon">RECONSTRUCTION · planned complete state</span><span class="chip" id="chipTowers">18 towers · tallest 172.5 m</span><span class="chip" id="chipView">exterior</span></div>
+  <div class="sub" id="recnote" style="margin-top:4px">Shown as designed to be finished, including parts <b>not yet built</b> (Glory façade + 4 towers). Simplified model, not a survey — see <b>Build status</b>.</div>
+</div>
+<div id="info" class="panel compact">
+  <div class="k" id="infok">Surface under cursor</div>
+  <h2 id="surfName">—</h2>
+  <p id="surfText">Hover any surface to identify its geometry; click to pin it and see its generating lines.</p>
+  <canvas id="lab" width="472" height="236"></canvas>
+  <div id="labctl"><span id="labk">twist</span><input id="labs" type="range" min="0" max="1" step="0.001" value="0.55"><span id="labv"></span></div>
+</div>
+<div id="legend" class="panel"></div>
+<div id="caption"></div>
+<div id="hint">click to control · drag to look · WASD / arrows to move · wheel to zoom</div>
+<div id="tip"></div>
+<div id="bar" class="panel">
+  <div class="grp"><span class="lbl">View</span>
+    <button data-view="exterior">Exterior</button><button data-view="nativity">Nativity façade</button><button data-view="passion">Passion façade</button><button data-view="glory">Glory façade</button>
+    <button data-view="nave">Nave</button><button data-view="branches">Branches</button><button data-view="vault">Vault</button><button data-view="stairs">Spiral stair</button><button data-view="geometry">Geometry</button>
+  </div>
+  <div class="grp"><span class="lbl">Light</span><button id="play">▶</button><input id="hour" type="range" min="0" max="24" step="0.01" value="8"><span id="hourlbl"></span></div>
+  <div class="grp"><span class="lbl">Inspect</span><button id="bRul">Ruling lines</button><button id="bStr">Structure</button><button id="bSta">Build status</button><button id="bTour">Tour</button></div>
+</div>
+<div id="loading"><div class="t">SAGRADA FAMÍLIA</div><div class="s" id="loadmsg">raising the towers…</div><div class="b"><i id="loadbar"></i></div></div>
+<script type="module" src="./assets/js/sf_main.js"></script>
+</body>
+</html>

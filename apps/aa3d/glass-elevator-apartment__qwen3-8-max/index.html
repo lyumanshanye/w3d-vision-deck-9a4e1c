@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass Elevator — Apartment Tower Cutaway</title>
+<style>
+  :root { --ink:#e8eef4; --dim:#9fb0bf; --panel:rgba(10,14,19,.82); --line:#2b3947; --acc:#35e0ff; --warm:#ffb347; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#0b0e12; color:var(--ink);
+    font:13px/1.45 ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #app, canvas { position:fixed; inset:0; }
+  .panel { position:fixed; background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; box-shadow:0 6px 24px rgba(0,0,0,.35); }
+  #left { left:10px; top:10px; width:216px; }
+  #right { right:10px; top:10px; width:236px; max-height:52vh; overflow:auto; }
+  #calls { right:10px; bottom:10px; width:236px; max-height:44vh; overflow:auto; }
+  #info { left:10px; bottom:10px; width:340px; display:none; }
+  #info.on { display:block; }
+  h1 { font-size:14px; margin:0 0 2px; letter-spacing:.04em; }
+  h2 { font-size:10.5px; margin:10px 0 4px; color:var(--dim); text-transform:uppercase; letter-spacing:.12em; }
+  .sub { color:var(--dim); font-size:11px; }
+  button { font:inherit; color:var(--ink); background:#18222c; border:1px solid var(--line); border-radius:7px;
+    padding:4px 7px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.on { background:#0e3a44; border-color:var(--acc); color:#c9f6ff; }
+  button.lit { background:#4a2c07; border-color:var(--warm); color:#ffd79a; box-shadow:0 0 8px rgba(255,179,71,.5) inset; }
+  button.flash { background:#0e3a44; }
+  .row { display:flex; flex-wrap:wrap; gap:4px; }
+  .cams button { flex:1 1 30%; font-size:11px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+  .hallrow { display:grid; grid-template-columns:26px 1fr 1fr; gap:4px; align-items:center; margin-top:3px; }
+  .hallrow .fl { color:var(--dim); text-align:right; padding-right:3px; font-variant-numeric:tabular-nums; }
+  table.kv { width:100%; border-collapse:collapse; font-size:11.5px; }
+  table.kv td { padding:1.5px 0; }
+  table.kv td:first-child { color:var(--dim); }
+  table.kv td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  #bigfloor { font-size:40px; font-weight:700; line-height:1; color:var(--warm); font-variant-numeric:tabular-nums; }
+  #floorline { display:flex; align-items:baseline; gap:10px; }
+  #hDir { font-size:15px; color:var(--acc); }
+  #intro { position:fixed; top:12px; left:50%; transform:translateX(-50%); width:min(560px, 70vw);
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; display:none; text-align:center; }
+  #intro.on { display:block; }
+  #introText { font-size:12.5px; }
+  #introStep { color:var(--dim); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; }
+  #takeover { margin-top:5px; }
+  .lbl { position:fixed; transform:translate(-50%,-140%); background:rgba(8,12,16,.78); color:#bfefff;
+    border:1px solid rgba(53,224,255,.45); border-radius:6px; padding:1px 6px; font-size:10.5px; pointer-events:none;
+    white-space:nowrap; }
+  .lbl::after { content:""; position:absolute; left:50%; top:100%; width:1px; height:14px; background:rgba(53,224,255,.5); }
+  #tip { position:fixed; display:none; background:rgba(8,12,16,.9); border:1px solid var(--line); border-radius:6px;
+    padding:2px 7px; font-size:11px; pointer-events:none; z-index:9; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#0b0e12;
+    z-index:20; font-size:14px; color:var(--dim); letter-spacing:.1em; }
+  #ridelook { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); color:var(--dim); font-size:11px;
+    background:var(--panel); border:1px solid var(--line); padding:3px 10px; border-radius:8px; display:none; }
+  input[type=range] { width:100%; }
+  #infoName { font-size:14px; font-weight:600; color:var(--acc); }
+  #infoCat { display:inline-block; margin-left:8px; color:var(--dim); font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; }
+  #infoText { margin-top:5px; font-size:12px; color:#cfd9e2; }
+  .hint { color:var(--dim); font-size:10.5px; margin-top:6px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+<div id="tip"></div>
+
+<div class="panel" id="left">
+  <h1>GLASS ELEVATOR · APARTMENT TOWER</h1>
+  <div class="sub">Geared traction lift · 1:1 roping · machine at shaft head · 9 stops<br>car · counterweight · hoist ropes · sheave &amp; machine · brake · guide rails · overspeed governor · buffers · car &amp; landing doors · cutaway section</div>
+  <h2>Camera</h2>
+  <div class="row cams">
+    <button class="cam on" data-mode="outside">Outside</button>
+    <button class="cam" data-mode="ride">Ride</button>
+    <button class="cam" data-mode="machine">Machine</button>
+    <button class="cam" data-mode="cw">Counter-wt</button>
+    <button class="cam" data-mode="chase">Follow car</button>
+    <button class="cam" data-mode="pit">Pit</button>
+  </div>
+  <h2>View</h2>
+  <div class="row">
+    <button id="t-labels" class="on">Labels</button>
+    <button id="t-ghost">Ghost building</button>
+    <button id="t-people" class="on">Riders</button>
+  </div>
+  <h2>Sim speed <span id="simSpeedV" class="sub">1.00×</span></h2>
+  <input id="simSpeed" type="range" min="0.25" max="2.5" step="0.25" value="1">
+  <div class="row" style="margin-top:8px">
+    <button id="replay">Replay intro</button>
+  </div>
+  <div class="hint">Click any part to identify it. Click hall / car buttons in the 3D scene or below. Keys 1–9 = car calls. Drag to look / orbit.</div>
+</div>
+
+<div class="panel" id="right">
+  <div id="floorline"><div id="bigfloor"><span id="hFloor">1</span></div><div><div id="hDir">• IDLE</div><div class="sub" id="hDoors">CLOSED</div></div></div>
+  <table class="kv">
+    <tr><td>Position</td><td id="hPos">0.00 m</td></tr>
+    <tr><td>Car speed</td><td id="hSpeed">0.00 m/s</td></tr>
+    <tr><td>Rope speed</td><td id="hRope">0.00 m/s</td></tr>
+    <tr><td>Sheave</td><td id="hRpm">0 rpm</td></tr>
+    <tr><td>Motor</td><td id="hMotor">0 rpm</td></tr>
+    <tr><td>Brake</td><td id="hBrake">SET (holding)</td></tr>
+    <tr><td>Load</td><td id="hLoad">450 kg</td></tr>
+    <tr><td>Trips</td><td id="hTrips">0</td></tr>
+  </table>
+  <h2>Next stops (dispatch order)</h2>
+  <div id="hQueue" style="color:var(--warm); font-size:13px;">—</div>
+  <h2>Registered calls</h2>
+  <table class="kv">
+    <tr><td>Car</td><td id="hCarCalls">—</td></tr>
+    <tr><td>Hall ▲</td><td id="hUp">—</td></tr>
+    <tr><td>Hall ▼</td><td id="hDown">—</td></tr>
+  </table>
+</div>
+
+<div class="panel" id="calls">
+  <h2 style="margin-top:0">Car calls (COP)</h2>
+  <div class="grid" id="carGrid"></div>
+  <h2>Landing calls</h2>
+  <div id="hallGrid"></div>
+</div>
+
+<div class="panel" id="info">
+  <span id="infoName"></span><span id="infoCat"></span>
+  <div id="infoText"></div>
+  <div class="row" style="margin-top:8px"><button id="infoClose">Close</button></div>
+</div>
+
+<div id="intro">
+  <div id="introStep">intro</div>
+  <div id="introText"></div>
+  <button id="takeover">Take control</button>
+</div>
+<div id="ridelook">drag to look around the cab</div>
+<div id="loading">LOADING BUILDING…</div>
+
+<script type="module">
+import * as L from './assets/js/layout.js';
+// build button grids
+const cg = document.getElementById('carGrid');
+for (let f = L.FLOORS; f >= 1; f--) {
+  const b = document.createElement('button');
+  b.id = 'b-car-' + f; b.textContent = f;
+  cg.appendChild(b);
+}
+const hg = document.getElementById('hallGrid');
+for (let f = L.FLOORS; f >= 1; f--) {
+  const r = document.createElement('div'); r.className = 'hallrow';
+  r.innerHTML = `<span class="fl">${f}</span>`;
+  const up = document.createElement('button'); up.id = 'b-hall-' + f + '-up'; up.textContent = '▲';
+  if (f === L.FLOORS) up.disabled = true;
+  const dn = document.createElement('button'); dn.id = 'b-hall-' + f + '-down'; dn.textContent = '▼';
+  if (f === 1) dn.disabled = true;
+  r.append(up, dn); hg.appendChild(r);
+}
+document.getElementById('infoClose').addEventListener('click', () => {
+  document.getElementById('info').classList.remove('on');
+  window.dispatchEvent(new Event('ev-clear-select'));
+});
+</script>
+<script type="module" src="./assets/js/main.js"></script>
+</body>
+</html>

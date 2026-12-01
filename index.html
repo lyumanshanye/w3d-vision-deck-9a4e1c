@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <title>Interactive Multimodal Post-Training Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #f5f4ef;
+      --paper: #ffffff;
+      --ink: #16212b;
+      --muted: #586674;
+      --line: #d8d5ca;
+      --teal: #175955;
+      --teal-soft: #e6f2f1;
+      --red: #b5382a;
+      --red-soft: #fbeae7;
+      --stage-bg: #0b101b;
+      --stage-border: #263552;
+      --stage-text: #e6eefb;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em; background: rgba(23, 89, 85, 0.09); color: #124845;
+      padding: 1px 5px; border-radius: 4px;
+    }
+
+    /* Lock Screen */
+    #lockScreen {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      background: #0b101b; color: #e6eefb; padding: 24px;
+    }
+    .lock-card {
+      max-width: 500px; width: 100%; background: #121a2b;
+      border: 1px solid #263552; border-radius: 14px; padding: 28px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .lock-form { display: none; gap: 8px; margin-top: 14px; }
+    .lock-in {
+      flex: 1; background: #080d17; border: 1px solid #334973; color: #fff;
+      border-radius: 8px; padding: 9px 12px; font-size: 13px;
+    }
+    .lock-btn {
+      background: #175955; color: #fff; border: none; border-radius: 8px;
+      padding: 9px 16px; font-weight: 700; cursor: pointer;
+    }
+
+    /* App Shell */
+    #appShell {
+      display: none; flex-direction: column; width: 100vw; height: 100vh;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 52px; flex-shrink: 0; z-index: 100;
+      background: #131c27; color: #f1f5f9;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; border-bottom: 2px solid var(--teal); gap: 8px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .slash-mark { display: inline-flex; gap: 3px; align-items: center; flex-shrink: 0; }
+    .slash-mark i {
+      display: inline-block; width: 10px; height: 20px; transform: skewX(-16deg); background: #2dd4bf;
+    }
+    .slash-mark i:last-child { width: 5px; background: #f87171; }
+    .chap-nav { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+    .chap-btn {
+      background: rgba(255,255,255,0.06); color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 6px;
+      padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; transition: all 0.15s;
+    }
+    .chap-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .chap-btn.active { background: var(--teal); border-color: #2dd4bf; color: #fff; }
+    .nav-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .preload-pill {
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
+      white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    .ctrl-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 6px; padding: 5px 9px; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .ctrl-btn:hover { border-color: #5eead4; color: #fff; }
+    .ctrl-btn.active-toggle { background: #b5382a; border-color: #f87171; color: #fff; }
+    .page-indicator {
+      font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700;
+      color: #5eead4; min-width: 56px; text-align: center;
+    }
+
+    /* Slide Stage */
+    #slideStage {
+      flex: 1; min-height: 0; position: relative;
+      padding: 18px 24px; overflow-y: auto;
+      display: flex; flex-direction: column;
+    }
+    .slide-head { margin-bottom: 12px; flex-shrink: 0; }
+    .eyebrow {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.05em;
+      color: var(--teal); text-transform: uppercase; margin-bottom: 4px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .eyebrow::before {
+      content: ""; display: inline-block; width: 18px; height: 3px; background: var(--red);
+    }
+    .slide-title {
+      margin: 0; font-size: clamp(21px, 2vw, 30px); font-weight: 800;
+      color: var(--ink); line-height: 1.22; letter-spacing: -0.015em;
+    }
+    .slide-lead {
+      margin: 5px 0 0; font-size: clamp(13.5px, 1.02vw, 15.5px);
+      color: var(--muted); line-height: 1.45;
+    }
+
+    /* Cover */
+    .cover-wrap {
+      max-width: 1480px; width: 100%; margin: auto;
+      background: var(--paper); border: 1px solid var(--line);
+      border-top: 5px solid var(--teal); border-radius: 14px;
+      padding: 34px 40px; box-shadow: 0 12px 34px rgba(15, 23, 42, 0.06);
+    }
+    .cover-title {
+      font-size: clamp(28px, 2.9vw, 44px); font-weight: 900; color: var(--ink);
+      margin: 8px 0 10px; line-height: 1.15; letter-spacing: -0.02em;
+    }
+    .cover-sub { font-size: clamp(15.5px, 1.3vw, 20px); color: #334155; margin: 0 0 12px; font-weight: 600; }
+    .cover-prof {
+      display: inline-block; background: var(--teal-soft); color: var(--teal);
+      border-left: 4px solid var(--teal); padding: 8px 14px; border-radius: 0 8px 8px 0;
+      font-size: 14px; font-weight: 700; margin-bottom: 24px;
+    }
+    .pillar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+    @media (max-width: 1100px) { .pillar-grid { grid-template-columns: repeat(2, 1fr); } }
+    .pillar-card {
+      background: #faf9f5; border: 1px solid var(--line); border-top: 4px solid var(--teal);
+      border-radius: 10px; padding: 17px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .pillar-card:nth-child(even) { border-top-color: var(--red); }
+    .pillar-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,0.08); }
+    .pillar-tag { font-size: 11.5px; font-weight: 800; color: var(--teal); margin-bottom: 6px; }
+    .pillar-card:nth-child(even) .pillar-tag { color: var(--red); }
+    .pillar-card h3 { margin: 0 0 8px; font-size: 17.5px; color: var(--ink); }
+    .pillar-card p { margin: 0; font-size: 13.3px; color: var(--muted); line-height: 1.54; }
+    .pillar-go { margin-top: 11px; font-size: 12px; font-weight: 700; color: var(--teal); }
+
+    /* Concept */
+    .concept-body {
+      flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+      max-width: 1560px; width: 100%; margin: 0 auto;
+    }
+    .col2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; flex: 1; }
+    @media (max-width: 1024px) { .col2-grid { grid-template-columns: 1fr; } }
+    .concept-card {
+      background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--teal);
+      border-radius: 12px; padding: 22px 26px; display: flex; flex-direction: column;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+    .concept-card.red { border-top-color: var(--red); }
+    .c-badge {
+      align-self: flex-start; font-size: 12px; font-weight: 800;
+      padding: 4px 10px; border-radius: 6px; background: var(--teal-soft); color: var(--teal); margin-bottom: 10px;
+    }
+    .concept-card.red .c-badge { background: var(--red-soft); color: var(--red); }
+    .concept-card h3 { margin: 0 0 14px; font-size: 19.5px; color: var(--ink); }
+    .c-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .c-list li { font-size: 14.8px; line-height: 1.6; color: #243240; }
+    .flow-bar {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
+      background: #131c27; color: #f8fafc; padding: 14px 20px; border-radius: 12px;
+    }
+    .flow-step { border-left: 3px solid #2dd4bf; padding-left: 12px; }
+    .flow-step:nth-child(2) { border-left-color: #fbbf24; }
+    .flow-step:nth-child(3) { border-left-color: #f87171; }
+    .flow-k { font-size: 12px; font-weight: 800; color: #5eead4; margin-bottom: 3px; }
+    .flow-v { font-size: 13.5px; color: #e2e8f0; line-height: 1.4; }
+
+    /* Split Layout */
+    .split-layout {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: minmax(340px, 35%) minmax(0, 65%);
+      gap: 18px;
+    }
+    .left-rail {
+      display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto; padding-right: 4px;
+    }
+    .rail-card {
+      background: var(--paper); border: 1px solid var(--line);
+      border-left: 4px solid var(--teal); border-radius: 10px;
+      padding: 11px 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+    }
+    .rail-card:nth-child(2) { border-left-color: #0284c7; }
+    .rail-card:nth-child(3) { border-left-color: var(--red); }
+    .rc-tag { font-size: 11.2px; font-weight: 800; color: var(--teal); margin-bottom: 3px; }
+    .rail-card:nth-child(2) .rc-tag { color: #0369a1; }
+    .rail-card:nth-child(3) .rc-tag { color: var(--red); }
+    .rc-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 0 0 4px; }
+    .rc-body { font-size: 13.2px; color: #2c3a47; line-height: 1.5; }
+    .takeaway-box {
+      margin-top: auto; background: var(--teal-soft); border: 1px solid #99d5cf;
+      border-left: 5px solid var(--teal); border-radius: 8px;
+      padding: 9px 12px; font-size: 13px; font-weight: 700; color: #0f3f3c; line-height: 1.42;
+    }
+
+    /* Anchor & Persistent Pre-Mounted 3D Stages */
+    #liveStageAnchor { min-height: 460px; width: 100%; height: 100%; border-radius: 12px; }
+    #persistentStagePool { position: fixed; inset: 0; pointer-events: none; z-index: 35; }
+    .persisted-stage {
+      position: fixed;
+      background: var(--stage-bg); color: var(--stage-text);
+      border: 1px solid var(--stage-border); border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 14px 36px rgba(11, 16, 27, 0.25);
+      visibility: hidden; opacity: 0; pointer-events: none;
+    }
+    .persisted-stage.active-visible {
+      visibility: visible; opacity: 1; pointer-events: auto;
+    }
+
+    .stage-tabs {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 12px; background: #11192a; border-bottom: 1px solid var(--stage-border);
+    }
+    .case-tab-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .case-tab {
+      background: #1a263d; color: #cbd5e1; border: 1px solid #2e4268;
+      border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .case-tab.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .mode-group { display: flex; gap: 5px; align-items: center; }
+    .mode-btn {
+      background: #172236; color: #94a3b8; border: 1px solid #2b3d5e;
+      border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .mode-btn.active { background: rgba(20, 184, 166, 0.22); border-color: #2dd4bf; color: #5eead4; }
+    .stage-brief {
+      padding: 6px 12px; background: #0d1422; border-bottom: 1px solid #1e2c46;
+      font-size: 12px; color: #93c5fd; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .vp-grid {
+      flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+      padding: 8px; background: #070b12;
+    }
+    .vp-grid.single { grid-template-columns: 1fr; }
+    .vp-pane {
+      display: flex; flex-direction: column; border: 1px solid #263552;
+      border-radius: 9px; overflow: hidden; background: #0c121e; min-height: 0;
+    }
+    .vp-pane.winner { border-color: #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.32); }
+    .vp-head {
+      padding: 6px 10px; background: #131d31; border-bottom: 1px solid #243453;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .vp-select {
+      background: #09101d; color: #f8fafc; border: 1px solid #3b82f6;
+      border-radius: 6px; padding: 3px 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .vp-badge {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .vp-pane.winner .vp-badge {
+      background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4);
+    }
+    .vp-frame-wrap { flex: 1; min-height: 260px; position: relative; background: #04070d; }
+    .vp-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #000; }
+    .vp-frame-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #04070d; }
+    .vp-empty {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; color: #94a3b8; font-size: 13px; padding: 20px; text-align: center;
+    }
+    .vp-foot {
+      padding: 6px 10px; background: #0f1726; border-top: 1px solid #1e2c46;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: #cbd5e1;
+    }
+    .mini-act {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 5px; padding: 2px 7px; font-size: 11px; cursor: pointer; text-decoration: none; white-space: nowrap;
+    }
+    .mini-act:hover { border-color: #60a5fa; color: #fff; }
+
+    /* Evidence Gallery (Slide 09) */
+    .ev-stage {
+      background: var(--stage-bg); color: var(--stage-text);
+      border: 1px solid var(--stage-border); border-radius: 12px;
+      display: flex; flex-direction: column; min-height: 460px; overflow: hidden;
+      box-shadow: 0 14px 36px rgba(11, 16, 27, 0.25);
+    }
+    .ev-subtabs {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 12px;
+      background: #0d1422; border-bottom: 1px solid #1e2c46;
+    }
+    .ev-chip {
+      background: #162238; color: #cbd5e1; border: 1px solid #2b3e63;
+      border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .ev-chip.active { background: #0f766e; border-color: #2dd4bf; color: #fff; }
+    .ev-img-box {
+      flex: 1; min-height: 300px; position: relative; background: #050811;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .ev-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .ev-caption {
+      padding: 8px 14px; background: #11192a; border-top: 1px solid var(--stage-border);
+      font-size: 12.5px; color: #93c5fd; font-weight: 600;
+    }
+
+    /* Summary */
+    .sum-wrap { max-width: 1460px; width: 100%; margin: auto; display: flex; flex-direction: column; gap: 18px; }
+    .sum-matrix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .sum-item {
+      background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--teal);
+      border-radius: 10px; padding: 16px 20px;
+    }
+    .sum-item:nth-child(even) { border-left-color: var(--red); }
+    .sum-item h4 { margin: 0 0 6px; font-size: 16px; color: var(--teal); }
+    .sum-item:nth-child(even) h4 { color: var(--red); }
+    .sum-item p { margin: 0; font-size: 14.5px; color: var(--ink); font-weight: 600; }
+    .quick-panel { background: #131c27; color: #f8fafc; border-radius: 12px; padding: 20px 24px; }
+    .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .q-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+      border-radius: 8px; padding: 10px 12px; font-size: 13px; font-weight: 700;
+      text-align: left; cursor: pointer; transition: all 0.14s;
+    }
+    .q-btn:hover { background: #175955; border-color: #2dd4bf; color: #fff; }
+
+    /* Drawers */
+    #notesDrawer {
+      display: none; flex-shrink: 0; max-height: 22vh; overflow-y: auto; z-index: 90;
+      background: #182232; color: #f1f5f9; border-top: 3px solid #f59e0b;
+      padding: 12px 24px; font-size: 14.5px; line-height: 1.65;
+    }
+    #notesDrawer.open { display: block; }
+    #dirModal {
+      display: none; position: fixed; inset: 52px 0 0 0; z-index: 500;
+      background: rgba(11, 16, 27, 0.94); backdrop-filter: blur(6px);
+      padding: 24px; overflow-y: auto;
+    }
+    #dirModal.open { display: block; }
+    .dir-grid {
+      max-width: 1440px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+    }
+    .dir-card {
+      background: #162033; border: 1px solid #2b3d5e; border-radius: 10px;
+      padding: 14px; color: #e2e8f0; cursor: pointer;
+    }
+    .dir-card.current { border-color: #2dd4bf; background: #132f35; }
+    .dir-card:hover { border-color: #60a5fa; }
+  </style>
+</head>
+<body>
+  <div id="lockScreen">
+    <div class="lock-card">
+      <div style="font-size:12px;font-weight:800;color:#5eead4;letter-spacing:0.08em;margin-bottom:6px;">ENCRYPTED INTERACTIVE DECK</div>
+      <h2 id="lockTitle" style="margin:0 0 8px;font-size:20px;">🔐 正在浏览器本地解密并预热 3D 场景…</h2>
+      <p id="lockDesc" style="margin:0;font-size:13.5px;color:#94a3b8;line-height:1.5;">采用 WebCrypto AES-256-GCM 客户端解密并后台预挂载 WebGL 场景。</p>
+      <div id="lockForm" class="lock-form">
+        <input id="manualKeyInput" class="lock-in" placeholder="粘贴 64 位十六进制访问密钥或带 #k= 的完整链接" />
+        <button id="manualUnlockBtn" class="lock-btn">解锁进入</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="appShell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="slash-mark"><i></i><i></i></span>
+        <nav id="chapNav" class="chap-nav"></nav>
+      </div>
+      <div class="nav-controls">
+        <span id="preloadBadge" class="preload-pill">⚡ 3D预热中…</span>
+        <button id="prevBtn" class="ctrl-btn" title="上一页 (←)">← 上一页</button>
+        <span id="pageIndicator" class="page-indicator">01 / 17</span>
+        <button id="nextBtn" class="ctrl-btn" title="下一页 (→)">下一页 →</button>
+        <button id="notesBtn" class="ctrl-btn" title="展开/收起逐页演讲口播稿 (快捷键 N)">🎙️ 讲稿 (N)</button>
+        <button id="dirBtn" class="ctrl-btn" title="全览目录跳转 (快捷键 G)">📑 目录 (G)</button>
+        <button id="fsBtn" class="ctrl-btn" title="浏览器全屏演示">⛶ 全屏</button>
+      </div>
+    </header>
+
+    <main id="slideStage"></main>
+    <aside id="notesDrawer"></aside>
+    <div id="persistentStagePool"></div>
+    <div id="dirModal"><div id="dirGrid" class="dir-grid"></div></div>
+  </div>
+
+  <script>
+    (function () {
+      let DECK = null;
+      let curSlide = 0;
+      let notesOpen = false;
+      let dirOpen = false;
+      const slideState = {};
+      const mountedStages = {}; // slideIdx -> { el, signature }
+      let lastAnchorRect = { left: 580, top: 150, width: 960, height: 640 };
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function ensureState(idx) {
+        const s = DECK.slides[idx];
+        if (!slideState[idx]) {
+          const c0 = (s.cases && s.cases[0]) || null;
+          slideState[idx] = {
+            caseIdx: 0,
+            viewMode: 'dual',
+            leftVar: c0 ? (c0.default_left || 0) : 0,
+            rightVar: c0 ? (c0.default_right != null ? c0.default_right : 1) : 1,
+            galIdx: 0,
+            sheetIdx: 0,
+          };
+        }
+        return slideState[idx];
+      }
+
+      function computeStageSignature(idx) {
+        const st = ensureState(idx);
+        return `${st.caseIdx}|${st.viewMode}|${st.leftVar}|${st.rightVar}`;
+      }
+
+      function renderPaneHTML(v, side, variants, st) {
+        const selIdx = side === 'left' ? st.leftVar : st.rightVar;
+        const selectorHTML = variants.length > 2
+          ? `<select class="vp-select" data-side-select="${side}">
+               ${variants.map((opt, idx) => `<option value="${idx}" ${idx === selIdx ? 'selected' : ''}>${esc(opt.label)}</option>`).join('')}
+             </select>`
+          : `<strong style="font-size:13px;color:#f8fafc;">${v.winner ? '🏆 ' : ''}${esc(v.label)}</strong>`;
+
+        let mediaHTML = '';
+        if (st.viewMode === 'shot') {
+          mediaHTML = v.shot_src
+            ? `<img src="${esc(v.shot_src)}" alt="${esc(v.label)}" />`
+            : `<div class="vp-empty">暂无静态截图，请切换至「双窗实时3D」查看</div>`;
+        } else if (v.iframe_src) {
+          mediaHTML = `<iframe src="${esc(v.iframe_src)}" sandbox="allow-scripts allow-same-origin allow-pointer-lock" loading="eager"></iframe>`;
+        } else if (v.shot_src) {
+          mediaHTML = `<img src="${esc(v.shot_src)}" alt="${esc(v.label)}" /><div style="position:absolute;left:10px;top:10px;background:rgba(239,68,68,0.88);color:#fff;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:6px;">原始未训 Base 渲染崩溃（无有效 WebGL 画布）</div>`;
+        } else {
+          mediaHTML = `<div class="vp-empty">❌ 原始未训 Base 模型此题构建崩溃（Reward &lt; 10，未产出有效 WebGL 页面）</div>`;
+        }
+
+        return `
+          <div class="vp-pane ${v.winner ? 'winner' : ''}">
+            <div class="vp-head">
+              ${selectorHTML}
+              <span class="vp-badge">${esc(v.badge)}</span>
+            </div>
+            <div class="vp-frame-wrap">${mediaHTML}</div>
+            <div class="vp-foot">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(v.note)}">${esc(v.note)}</span>
+              <div style="display:flex;gap:5px;flex-shrink:0;">
+                ${v.iframe_src ? `<button class="mini-act" data-reload-side="${side}">↻ 重载</button><a class="mini-act" href="${esc(v.iframe_src)}" target="_blank" rel="noopener">↗ 独立全屏</a>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function populateStageDOM(idx, forceReload) {
+        const s = DECK.slides[idx];
+        if (!s || s.type !== 'live_case') return;
+        const st = ensureState(idx);
+        const sig = computeStageSignature(idx);
+        const pool = document.getElementById('persistentStagePool');
+
+        let entry = mountedStages[idx];
+        if (!entry) {
+          const el = document.createElement('div');
+          el.className = 'persisted-stage';
+          el.setAttribute('data-slide-idx', String(idx));
+          applyRect(el, lastAnchorRect);
+          pool.appendChild(el);
+          entry = { el, signature: '' };
+          mountedStages[idx] = entry;
+        }
+        if (!forceReload && entry.signature === sig) {
+          return; // ALREADY LOADED & RUNNING — DO NOT TOUCH DOM!
+        }
+
+        entry.el.querySelectorAll('iframe').forEach(ifr => { try { ifr.src = 'about:blank'; } catch (_) {} });
+        entry.signature = sig;
+
+        const activeCase = s.cases[st.caseIdx] || s.cases[0];
+        const vars = activeCase.variants;
+        const vLeft = vars[st.leftVar] || vars[0];
+        const vRight = vars[st.rightVar] || vars[Math.min(1, vars.length - 1)];
+        const isSingle = st.viewMode === 'left' || st.viewMode === 'right';
+        const panesHTML = st.viewMode === 'left'
+          ? renderPaneHTML(vLeft, 'left', vars, st)
+          : st.viewMode === 'right'
+            ? renderPaneHTML(vRight, 'right', vars, st)
+            : renderPaneHTML(vLeft, 'left', vars, st) + renderPaneHTML(vRight, 'right', vars, st);
+
+        entry.el.innerHTML = `
+          <div class="stage-tabs">
+            <div class="case-tab-group">
+              ${s.cases.map((c, ci) => `<button class="case-tab ${ci === st.caseIdx ? 'active' : ''}" data-case-idx="${ci}">${esc(c.tab_title)}</button>`).join('')}
+            </div>
+            <div class="mode-group">
+              <button class="mode-btn ${st.viewMode === 'dual' ? 'active' : ''}" data-vmode="dual">⚖️ 双窗实时3D</button>
+              <button class="mode-btn ${st.viewMode === 'left' ? 'active' : ''}" data-vmode="left">🔍 放大左窗</button>
+              <button class="mode-btn ${st.viewMode === 'right' ? 'active' : ''}" data-vmode="right">🔍 放大右窗</button>
+              <button class="mode-btn ${st.viewMode === 'shot' ? 'active' : ''}" data-vmode="shot">📸 实拍截图</button>
+            </div>
+          </div>
+          <div class="stage-brief">
+            <span>💡 ${esc(activeCase.prompt_brief)}</span>
+            <span style="color:#5eead4;white-space:nowrap;font-weight:700;">⚡ 已预热 · 直接拖拽交互</span>
+          </div>
+          <div class="vp-grid ${isSingle ? 'single' : ''}">${panesHTML}</div>
+        `;
+
+        entry.el.querySelectorAll('[data-case-idx]').forEach(btn => {
+          btn.onclick = () => {
+            const ci = parseInt(btn.getAttribute('data-case-idx'), 10);
+            const nc = s.cases[ci];
+            st.caseIdx = ci;
+            st.leftVar = nc.default_left || 0;
+            st.rightVar = nc.default_right != null ? nc.default_right : 1;
+            if (st.viewMode === 'shot') st.viewMode = 'dual';
+            populateStageDOM(idx, true);
+          };
+        });
+        entry.el.querySelectorAll('[data-vmode]').forEach(btn => {
+          btn.onclick = () => {
+            st.viewMode = btn.getAttribute('data-vmode');
+            populateStageDOM(idx, true);
+          };
+        });
+        entry.el.querySelectorAll('[data-side-select]').forEach(sel => {
+          sel.onchange = () => {
+            const side = sel.getAttribute('data-side-select');
+            if (side === 'left') st.leftVar = parseInt(sel.value, 10);
+            else st.rightVar = parseInt(sel.value, 10);
+            populateStageDOM(idx, true);
+          };
+        });
+        entry.el.querySelectorAll('[data-reload-side]').forEach(btn => {
+          btn.onclick = () => populateStageDOM(idx, true);
+        });
+      }
+
+      function unmountStage(idx) {
+        const entry = mountedStages[idx];
+        if (!entry) return;
+        entry.el.querySelectorAll('iframe').forEach(ifr => { try { ifr.src = 'about:blank'; } catch (_) {} });
+        entry.el.remove();
+        delete mountedStages[idx];
+      }
+
+      function applyRect(el, r) {
+        el.style.left = Math.round(r.left) + 'px';
+        el.style.top = Math.round(r.top) + 'px';
+        el.style.width = Math.max(480, Math.round(r.width)) + 'px';
+        el.style.height = Math.max(360, Math.round(r.height)) + 'px';
+      }
+
+      function syncAnchorGeometry() {
+        const anchor = document.getElementById('liveStageAnchor');
+        if (anchor) {
+          const r = anchor.getBoundingClientRect();
+          if (r.width > 200 && r.height > 200) {
+            lastAnchorRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+          }
+        } else {
+          // Estimate right-65% split rect while on cover/concept slides so background prewarm renders at true desktop size!
+          const vw = window.innerWidth, vh = window.innerHeight;
+          lastAnchorRect = {
+            left: Math.round(24 + (vw - 48) * 0.35 + 18),
+            top: 146,
+            width: Math.round((vw - 48) * 0.65 - 18),
+            height: Math.max(440, vh - 172),
+          };
+        }
+        Object.values(mountedStages).forEach(entry => applyRect(entry.el, lastAnchorRect));
+      }
+
+      function updateWarmWindow(extraTargetIdx) {
+        // Keep up to 6 live_case slides pre-mounted simultaneously (~12 WebGL contexts < Chrome's 16 limit):
+        // 1 previous live_case + current/upcoming 5 live_case slides!
+        const liveIndices = DECK.slides.map((sl, i) => sl.type === 'live_case' ? i : -1).filter(i => i >= 0);
+        const keep = new Set();
+
+        if (DECK.slides[curSlide] && DECK.slides[curSlide].type === 'live_case') {
+          keep.add(curSlide);
+        }
+        const prevLives = liveIndices.filter(i => i < curSlide);
+        if (prevLives.length) keep.add(prevLives[prevLives.length - 1]);
+
+        const nextLives = liveIndices.filter(i => i > curSlide);
+        for (const ni of nextLives) {
+          if (keep.size >= 6) break;
+          keep.add(ni);
+        }
+        if (typeof extraTargetIdx === 'number' && DECK.slides[extraTargetIdx] && DECK.slides[extraTargetIdx].type === 'live_case') {
+          keep.add(extraTargetIdx);
+        }
+
+        // Unmount distant stages first to keep WebGL contexts bounded
+        Object.keys(mountedStages).map(Number).forEach(idx => {
+          if (!keep.has(idx)) unmountStage(idx);
+        });
+
+        // Mount current slide immediately first, then stagger background pre-mounts smoothly
+        syncAnchorGeometry();
+        if (keep.has(curSlide)) {
+          populateStageDOM(curSlide, false);
+        }
+        Object.entries(mountedStages).forEach(([idxStr, entry]) => {
+          const isVis = Number(idxStr) === curSlide && !dirOpen;
+          entry.el.classList.toggle('active-visible', isVis);
+        });
+
+        let delay = 80;
+        keep.forEach(idx => {
+          if (idx === curSlide) return;
+          setTimeout(() => {
+            if (!mountedStages[idx]) {
+              populateStageDOM(idx, false);
+              if (mountedStages[idx]) {
+                mountedStages[idx].el.classList.toggle('active-visible', idx === curSlide && !dirOpen);
+              }
+            }
+          }, delay);
+          delay += 220;
+        });
+      }
+
+      function startBackgroundHttpCacheWarmer(urls) {
+        const badge = document.getElementById('preloadBadge');
+        if (!urls || !urls.length) {
+          badge.textContent = '⚡ 3D已就绪';
+          return;
+        }
+        let done = 0, cursor = 0;
+        const total = urls.length;
+        const CONC = 6;
+        async function worker() {
+          while (cursor < total) {
+            const u = urls[cursor++];
+            try {
+              await fetch(u, { cache: 'force-cache' });
+            } catch (_) {}
+            done++;
+            if (done % 12 === 0 || done === total) {
+              const pct = Math.round((done / total) * 100);
+              badge.textContent = done >= total ? '⚡ 全部3D资源已预缓存 (100%)' : `⚡ 后台预加载3D (${pct}%)`;
+            }
+          }
+        }
+        setTimeout(() => {
+          for (let i = 0; i < CONC; i++) worker();
+        }, 600);
+      }
+
+      function renderTopbar() {
+        const s = DECK.slides[curSlide];
+        const nav = document.getElementById('chapNav');
+        nav.innerHTML = DECK.chapters.map(ch =>
+          `<button class="chap-btn ${ch.id === s.chapter ? 'active' : ''}" data-jump="${ch.first_slide}">${esc(ch.title)}</button>`
+        ).join('');
+        nav.querySelectorAll('[data-jump]').forEach(btn => {
+          const target = parseInt(btn.getAttribute('data-jump'), 10);
+          btn.onmouseenter = () => updateWarmWindow(target);
+          btn.onclick = () => goToSlide(target);
+        });
+        document.getElementById('pageIndicator').textContent =
+          String(curSlide + 1).padStart(2, '0') + ' / ' + String(DECK.slides.length).padStart(2, '0');
+        document.getElementById('notesBtn').classList.toggle('active-toggle', notesOpen);
+        document.getElementById('dirBtn').classList.toggle('active-toggle', dirOpen);
+      }
+
+      function renderNotes() {
+        const dr = document.getElementById('notesDrawer');
+        dr.classList.toggle('open', notesOpen);
+        const s = DECK.slides[curSlide];
+        dr.innerHTML = `<div style="font-size:11.5px;font-weight:800;color:#fbbf24;margin-bottom:4px;">🎙️ 第 ${s.num} 页 · 面试口播逐字参考稿（按 N 键随时隐藏/呼出）</div><div>${esc(s.notes || '')}</div>`;
+        requestAnimationFrame(syncAnchorGeometry);
+      }
+
+      function renderDirModal() {
+        const modal = document.getElementById('dirModal');
+        modal.classList.toggle('open', dirOpen);
+        Object.entries(mountedStages).forEach(([idxStr, entry]) => {
+          entry.el.classList.toggle('active-visible', Number(idxStr) === curSlide && !dirOpen);
+        });
+        if (!dirOpen) return;
+        const grid = document.getElementById('dirGrid');
+        grid.innerHTML = DECK.slides.map((sl, i) => `
+          <div class="dir-card ${i === curSlide ? 'current' : ''}" data-goto="${i}">
+            <div style="font-size:11px;color:#5eead4;font-weight:800;margin-bottom:4px;">SLIDE ${String(sl.num).padStart(2, '0')} ${sl.type === 'live_case' ? '· ⚡ 真机3D' : sl.type === 'evidence_gallery' ? '· 📋 预检图集' : ''}</div>
+            <div style="font-size:14.5px;font-weight:800;line-height:1.35;margin-bottom:6px;">${esc(sl.title)}</div>
+            <div style="font-size:12px;color:#94a3b8;">${esc(sl.eyebrow)}</div>
+          </div>
+        `).join('');
+        grid.querySelectorAll('[data-goto]').forEach(el => {
+          const target = parseInt(el.getAttribute('data-goto'), 10);
+          el.onmouseenter = () => updateWarmWindow(target);
+          el.onclick = () => {
+            dirOpen = false;
+            goToSlide(target);
+          };
+        });
+      }
+
+      function renderEvidenceGallery(s, st) {
+        const host = document.getElementById('evGalleryMount');
+        if (!host) return;
+        const gal = s.galleries[st.galIdx] || s.galleries[0];
+        const sh = gal.sheets[st.sheetIdx] || gal.sheets[0];
+        host.innerHTML = `
+          <div class="stage-tabs">
+            <div class="case-tab-group">
+              ${s.galleries.map((g, gi) => `<button class="case-tab ${gi === st.galIdx ? 'active' : ''}" data-gal-idx="${gi}">${esc(g.title)}</button>`).join('')}
+            </div>
+            <a class="mini-act" href="${esc(sh.src)}" target="_blank" rel="noopener">↗ 查看原尺寸高清证据图</a>
+          </div>
+          <div class="ev-subtabs">
+            ${gal.sheets.map((item, si) => `<button class="ev-chip ${si === st.sheetIdx ? 'active' : ''}" data-sheet-idx="${si}">${esc(item.label)}</button>`).join('')}
+          </div>
+          <div class="ev-img-box">
+            <img src="${esc(sh.src)}" alt="${esc(sh.label)}" />
+          </div>
+          <div class="ev-caption">🔍 ${esc(sh.caption)}</div>
+        `;
+        host.querySelectorAll('[data-gal-idx]').forEach(btn => {
+          btn.onclick = () => {
+            st.galIdx = parseInt(btn.getAttribute('data-gal-idx'), 10);
+            st.sheetIdx = 0;
+            renderEvidenceGallery(s, st);
+          };
+        });
+        host.querySelectorAll('[data-sheet-idx]').forEach(btn => {
+          btn.onclick = () => {
+            st.sheetIdx = parseInt(btn.getAttribute('data-sheet-idx'), 10);
+            renderEvidenceGallery(s, st);
+          };
+        });
+      }
+
+      function renderSlide() {
+        renderTopbar();
+        renderNotes();
+        renderDirModal();
+
+        const stage = document.getElementById('slideStage');
+        const s = DECK.slides[curSlide];
+
+        if (s.type === 'cover') {
+          stage.innerHTML = `
+            <div class="cover-wrap">
+              <div class="eyebrow">${esc(s.eyebrow)}</div>
+              <h1 class="cover-title">${esc(s.title)}</h1>
+              <p class="cover-sub">${esc(s.subtitle)}</p>
+              <div class="cover-prof">${esc(s.profile)}</div>
+              <div class="pillar-grid">
+                ${s.pillars.map(p => `
+                  <div class="pillar-card" data-jump-slide="${p.jump}">
+                    <div class="pillar-tag">${esc(p.tag)}</div>
+                    <h3>${esc(p.title)}</h3>
+                    <p>${esc(p.desc)}</p>
+                    <div class="pillar-go">点击直达章节与预加载真机 →</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          stage.querySelectorAll('[data-jump-slide]').forEach(el => {
+            const target = parseInt(el.getAttribute('data-jump-slide'), 10);
+            el.onmouseenter = () => updateWarmWindow(target);
+            el.onclick = () => goToSlide(target);
+          });
+          updateWarmWindow();
+          return;
+        }
+
+        if (s.type === 'concept') {
+          stage.innerHTML = `
+            <div class="slide-head" style="max-width:1560px;width:100%;margin:0 auto 14px;">
+              <div class="eyebrow">${esc(s.eyebrow)}</div>
+              <h1 class="slide-title">${esc(s.title)}</h1>
+              <p class="slide-lead">${esc(s.lead)}</p>
+            </div>
+            <div class="concept-body">
+              <div class="col2-grid">
+                ${s.columns.map(col => `
+                  <div class="concept-card ${col.accent === 'red' ? 'red' : ''}">
+                    <span class="c-badge">${esc(col.badge)}</span>
+                    <h3>${esc(col.title)}</h3>
+                    <ul class="c-list">${col.items.map(it => `<li>${it}</li>`).join('')}</ul>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="flow-bar">
+                ${s.bottom_flow.map(f => `
+                  <div class="flow-step">
+                    <div class="flow-k">${esc(f.step)}</div>
+                    <div class="flow-v">${esc(f.text)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          updateWarmWindow();
+          return;
+        }
+
+        if (s.type === 'summary') {
+          stage.innerHTML = `
+            <div class="sum-wrap">
+              <div class="slide-head" style="margin-bottom:4px;">
+                <div class="eyebrow">${esc(s.eyebrow)}</div>
+                <h1 class="slide-title" style="font-size:33px;">${esc(s.title)}</h1>
+                <p class="slide-lead" style="font-size:16.5px;">${esc(s.subtitle)}</p>
+              </div>
+              <div class="sum-matrix">
+                ${s.matrix.map(m => `
+                  <div class="sum-item">
+                    <h4>${esc(m.k)}</h4>
+                    <p>${esc(m.v)}</p>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="quick-panel">
+                <div style="font-size:14px;font-weight:800;color:#5eead4;">⚡ 面试 Q&amp;A 实时案例秒切调阅台（悬停即预热，点击零等待切换）</div>
+                <div class="quick-grid">
+                  ${s.quick_demos.map(q => `<button class="q-btn" data-jump-slide="${q.slide}">${esc(q.label)}</button>`).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+          stage.querySelectorAll('[data-jump-slide]').forEach(el => {
+            const target = parseInt(el.getAttribute('data-jump-slide'), 10);
+            el.onmouseenter = () => updateWarmWindow(target);
+            el.onclick = () => goToSlide(target);
+          });
+          updateWarmWindow();
+          return;
+        }
+
+        if (s.type === 'evidence_gallery') {
+          const st = ensureState(curSlide);
+          stage.innerHTML = `
+            <div class="slide-head">
+              <div class="eyebrow">${esc(s.eyebrow)}</div>
+              <h1 class="slide-title">${esc(s.title)}</h1>
+              <p class="slide-lead">${esc(s.lead)}</p>
+            </div>
+            <div class="split-layout">
+              <div class="left-rail">
+                ${s.cards.map(c => `
+                  <div class="rail-card">
+                    <div class="rc-tag">${esc(c.tag)}</div>
+                    <h3 class="rc-title">${esc(c.title)}</h3>
+                    <div class="rc-body">${c.body}</div>
+                  </div>
+                `).join('')}
+                <div class="takeaway-box">🎯 ${esc(s.takeaway)}</div>
+              </div>
+              <div id="evGalleryMount" class="ev-stage"></div>
+            </div>
+          `;
+          renderEvidenceGallery(s, st);
+          updateWarmWindow();
+          return;
+        }
+
+        // live_case split slide: right column is #liveStageAnchor overlaid by pre-warmed #persistentStagePool!
+        stage.innerHTML = `
+          <div class="slide-head">
+            <div class="eyebrow">${esc(s.eyebrow)}</div>
+            <h1 class="slide-title">${esc(s.title)}</h1>
+            <p class="slide-lead">${esc(s.lead)}</p>
+          </div>
+          <div class="split-layout">
+            <div class="left-rail">
+              ${s.cards.map(c => `
+                <div class="rail-card">
+                  <div class="rc-tag">${esc(c.tag)}</div>
+                  <h3 class="rc-title">${esc(c.title)}</h3>
+                  <div class="rc-body">${c.body}</div>
+                </div>
+              `).join('')}
+              <div class="takeaway-box">🎯 ${esc(s.takeaway)}</div>
+            </div>
+            <div id="liveStageAnchor"></div>
+          </div>
+        `;
+        requestAnimationFrame(() => updateWarmWindow());
+      }
+
+      function goToSlide(idx) {
+        if (!DECK) return;
+        curSlide = Math.max(0, Math.min(DECK.slides.length - 1, idx));
+        renderSlide();
+      }
+
+      window.__bootDeck = function (payload) {
+        DECK = payload;
+        document.getElementById('appShell').style.display = 'flex';
+        document.getElementById('prevBtn').onclick = () => goToSlide(curSlide - 1);
+        document.getElementById('nextBtn').onclick = () => goToSlide(curSlide + 1);
+        document.getElementById('notesBtn').onclick = () => { notesOpen = !notesOpen; renderTopbar(); renderNotes(); };
+        document.getElementById('dirBtn').onclick = () => { dirOpen = !dirOpen; renderTopbar(); renderDirModal(); };
+        document.getElementById('fsBtn').onclick = () => {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+          else document.exitFullscreen().catch(() => {});
+        };
+
+        window.addEventListener('resize', () => requestAnimationFrame(syncAnchorGeometry));
+        document.getElementById('slideStage').addEventListener('scroll', () => requestAnimationFrame(syncAnchorGeometry));
+
+        window.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName || '').toLowerCase();
+          if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+          if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goToSlide(curSlide + 1); }
+          else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToSlide(curSlide - 1); }
+          else if (e.key === 'n' || e.key === 'N') { notesOpen = !notesOpen; renderTopbar(); renderNotes(); }
+          else if (e.key === 'g' || e.key === 'G') { dirOpen = !dirOpen; renderTopbar(); renderDirModal(); }
+          else if (e.key === 'Escape' && dirOpen) { dirOpen = false; renderTopbar(); renderDirModal(); }
+        });
+
+        goToSlide(0);
+        startBackgroundHttpCacheWarmer(DECK.warm_urls || []);
+      };
+    })();
+
+    (async function unlockBoot() {
+      function extractKey(raw) {
+        if (!raw) return '';
+        const m = String(raw).match(/(?:[#?&](?:k|key)=|^)([0-9a-fA-F]{64})/);
+        return m ? m[1].toLowerCase() : '';
+      }
+      function hexToBytes(hex) {
+        const arr = new Uint8Array(hex.length / 2);
+        for (let i = 0; i < arr.length; i++) arr[i] = parseInt(hex.substr(i * 2, 2), 16);
+        return arr;
+      }
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        return arr;
+      }
+      async function tryUnlock(keyHex) {
+        const titleEl = document.getElementById('lockTitle');
+        const descEl = document.getElementById('lockDesc');
+        const formEl = document.getElementById('lockForm');
+        if (!keyHex || keyHex.length !== 64) {
+          titleEl.textContent = '🔒 私密交互式演示站 · 请输入授权密钥';
+          descEl.innerHTML = '请直接点击飞书群内带 <code>#k=...</code> 的完整链接一键打开，或在下方粘贴访问密钥：';
+          formEl.style.display = 'flex';
+          return;
+        }
+        try {
+          titleEl.textContent = '🔐 正在解密并启动后台 3D 预热池…';
+          formEl.style.display = 'none';
+          const resp = await fetch('./data/payload.enc.json', { cache: 'no-cache' });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const enc = await resp.json();
+          const ck = await window.crypto.subtle.importKey('raw', hexToBytes(keyHex), { name: 'AES-GCM' }, false, ['decrypt']);
+          const pt = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(enc.iv) }, ck, b64ToBytes(enc.ct));
+          const payload = JSON.parse(new TextDecoder('utf-8').decode(pt));
+          try { sessionStorage.setItem('w3d_vision_deck_k', keyHex); } catch (_) {}
+          if (!location.hash.includes(keyHex)) history.replaceState(null, '', '#k=' + keyHex);
+          document.getElementById('lockScreen').style.display = 'none';
+          window.__bootDeck(payload);
+        } catch (err) {
+          titleEl.textContent = '❌ 密钥无效或加载失败';
+          descEl.textContent = '请确认使用了完整的 #k=... 链接。错误: ' + (err && err.message ? err.message : String(err));
+          formEl.style.display = 'flex';
+        }
+      }
+      document.getElementById('manualUnlockBtn').onclick = () => {
+        tryUnlock(extractKey(document.getElementById('manualKeyInput').value.trim()));
+      };
+      let initK = extractKey(location.hash) || extractKey(location.search);
+      if (!initK) {
+        try { initK = extractKey(sessionStorage.getItem('w3d_vision_deck_k')); } catch (_) {}
+      }
+      await tryUnlock(initK);
+    })();
+  </script>
+</body>
+</html>

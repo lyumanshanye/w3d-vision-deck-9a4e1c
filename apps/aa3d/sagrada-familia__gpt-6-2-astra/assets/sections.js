@@ -1,0 +1,11 @@
+import * as THREE from 'three';
+// Slice the rendered triangles themselves. This also works on the branching
+// implicit surface, where a single contour separates into several closed loops.
+export function inspectSection(specimen,id,fraction){let d=specimen.userData,H={column:13,stair:12,junction:12.55,hyperboloid:11.8}[id],y=H*fraction+.00051,segments=[];
+ if(!d.slices){d.slices=[];specimen.updateMatrixWorld(true);d.solids.traverse(m=>{if(!m.isMesh)return;let g=m.geometry,attr=g.attributes.position,q=new Float32Array(attr.count*3),v=new THREE.Vector3();for(let i=0;i<attr.count;i++){v.fromBufferAttribute(attr,i).applyMatrix4(m.matrixWorld);q[3*i]=v.x;q[3*i+1]=v.y;q[3*i+2]=v.z;}d.slices.push({p:q,index:g.index?.array,count:Math.min(g.drawRange.count,g.index?g.index.count:attr.count)})});}
+ if(id==='hyperboloid'){let a=132*Math.PI/360,r=5.25*Math.hypot(Math.cos(a),Math.sin(a)*(2*fraction-1));for(let j=0;j<96;j++){let f=j*Math.PI/48,t=f+Math.PI/48;segments.push(r*Math.cos(f),y,r*Math.sin(f),r*Math.cos(t),y,r*Math.sin(t))}}
+ else for(let m of d.slices){let p=m.p;for(let i=0;i<m.count;i+=3){let a=3*(m.index?m.index[i]:i),b=3*(m.index?m.index[i+1]:i+1),c=3*(m.index?m.index[i+2]:i+2);let ya=p[a+1],yb=p[b+1],yc=p[c+1];if(Math.min(ya,yb,yc)>y||Math.max(ya,yb,yc)<y)continue;let hit=[];for(let [n,k] of [[a,b],[b,c],[c,a]]){let dy=p[k+1]-p[n+1];if((p[n+1]<y)!==(p[k+1]<y)&&Math.abs(dy)>1e-7){let t=(y-p[n+1])/dy;hit.push(p[n]+t*(p[k]-p[n]),y,p[n+2]+t*(p[k+2]-p[n+2]))}}if(hit.length===6)segments.push(...hit)}}
+ if(d.cutLine){d.sections.remove(d.cutLine);d.cutLine.geometry.dispose()}else d.cutMat=new THREE.LineBasicMaterial({color:0xdec9ff,toneMapped:false,transparent:true,opacity:.94,depthTest:false});let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(segments,3));d.cutLine=new THREE.LineSegments(g,d.cutMat);d.cutLine.renderOrder=9;d.sections.add(d.cutLine);
+ let r={hyperboloid:5.25,column:2.48,junction:4.2,stair:4.72}[id],s=32/r,path='';for(let i=0;i<segments.length;i+=6)path+=`M${(50+s*segments[i]).toFixed(2)} ${(36+s*segments[i+2]).toFixed(2)}L${(50+s*segments[i+3]).toFixed(2)} ${(36+s*segments[i+5]).toFixed(2)}`;
+ document.getElementById('cut-path').setAttribute('d',path);document.getElementById('sec-read').textContent=fraction.toFixed(2);
+}

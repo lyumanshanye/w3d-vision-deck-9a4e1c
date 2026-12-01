@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BIG AIR — Freestyle Ski Showcase</title>
+<style>
+  :root{
+    --ink:#eaf4ff; --dim:#8fa8c7; --accent:#ff5c1a; --ice:#59d8ff;
+    --good:#3dff9e; --warn:#ffd23d; --bad:#ff4d5e;
+    --panel:rgba(8,16,32,.72); --line:rgba(120,180,255,.22);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#0a1226;
+    font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;
+    color:var(--ink);user-select:none;-webkit-user-select:none}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+  #ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+  .panel{position:absolute;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    box-shadow:0 10px 40px rgba(0,0,0,.45);pointer-events:auto}
+  /* title */
+  #brand{top:18px;left:18px;padding:14px 20px 12px}
+  #brand h1{font-size:30px;font-weight:900;letter-spacing:.06em;line-height:1;
+    text-transform:uppercase}
+  #brand h1 em{font-style:normal;color:var(--accent)}
+  #brand p{margin-top:5px;font-size:10.5px;font-weight:700;letter-spacing:.34em;
+    color:var(--dim);text-transform:uppercase}
+  /* controls */
+  #controls{left:18px;top:50%;transform:translateY(-50%);width:264px;padding:18px 18px 14px}
+  .ctl{margin-bottom:16px}
+  .ctl:last-child{margin-bottom:4px}
+  .ctl .row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .ctl label{font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+  .ctl .val{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+  .ctl .val small{font-size:10px;font-weight:700;color:var(--dim);letter-spacing:.08em}
+  .dir{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
+    padding:2px 8px;border-radius:20px;margin-left:8px;vertical-align:2px}
+  .dir.head{color:#0a1226;background:var(--ice)}
+  .dir.tail{color:#0a1226;background:var(--accent)}
+  .dir.calm{color:var(--dim);background:rgba(120,180,255,.14)}
+  input[type=range]{width:100%;height:26px;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+    background:linear-gradient(90deg,#123, #59d8ff 50%, #123);border:1px solid var(--line)}
+  #snow::-webkit-slider-runnable-track{background:linear-gradient(90deg,#123,#eaf4ff);border:1px solid var(--line)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent);
+    margin-top:-8px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+  #snow::-webkit-slider-thumb{border-color:var(--ice)}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#123;border:1px solid var(--line)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+  .scale{display:flex;justify-content:space-between;font-size:9px;font-weight:700;
+    letter-spacing:.14em;color:var(--dim);margin-top:2px;text-transform:uppercase}
+  /* forecast */
+  #forecast{right:18px;top:18px;width:236px;padding:16px 18px 12px}
+  #forecast h2{font-size:11px;font-weight:800;letter-spacing:.3em;color:var(--dim);
+    text-transform:uppercase;margin-bottom:10px}
+  .frow{display:flex;justify-content:space-between;align-items:baseline;
+    padding:7px 0;border-bottom:1px dashed rgba(120,180,255,.16)}
+  .frow:last-child{border-bottom:none}
+  .frow .k{font-size:10px;font-weight:700;letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
+  .frow .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+  #fLand{font-size:15px}
+  #fLand.good{color:var(--good)} #fLand.warn{color:var(--warn)} #fLand.bad{color:var(--bad)}
+  /* launch */
+  #launchWrap{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+    pointer-events:auto;text-align:center}
+  #launch{font:900 19px/1 inherit;letter-spacing:.3em;text-transform:uppercase;color:#fff;
+    background:linear-gradient(180deg,#ff7a33,#ff4d0d);border:none;border-radius:14px;
+    padding:17px 54px 15px;cursor:pointer;box-shadow:0 12px 34px rgba(255,90,20,.45),inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .12s ease, box-shadow .12s ease, filter .2s}
+  #launch:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(255,90,20,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+  #launch:active{transform:translateY(1px)}
+  #launch:disabled{filter:grayscale(.7) brightness(.7);cursor:default;transform:none}
+  #launchSub{margin-top:8px;font-size:10px;font-weight:700;letter-spacing:.26em;
+    color:var(--dim);text-transform:uppercase}
+  /* result */
+  #result{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.9);
+    opacity:0;pointer-events:none;transition:opacity .35s ease, transform .35s cubic-bezier(.2,1.6,.4,1);
+    text-align:center;padding:30px 54px 26px}
+  #result.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+  #rTitle{font-size:46px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+    text-shadow:0 6px 30px rgba(0,0,0,.6)}
+  #rTitle.good{color:var(--good)} #rTitle.warn{color:var(--warn)} #rTitle.bad{color:var(--bad)}
+  #rSub{margin-top:6px;font-size:12px;font-weight:700;letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+  #rStats{display:flex;gap:26px;justify-content:center;margin-top:16px}
+  #rStats div{font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+  #rStats b{display:block;font-size:22px;font-weight:900;color:var(--ink);letter-spacing:.02em;margin-top:2px}
+  #again{margin-top:20px;font:900 13px/1 inherit;letter-spacing:.24em;text-transform:uppercase;
+    color:#0a1226;background:var(--ice);border:none;border-radius:10px;padding:13px 30px;cursor:pointer;
+    box-shadow:0 8px 24px rgba(89,216,255,.35);transition:transform .12s}
+  #again:hover{transform:translateY(-2px)}
+  #hint{position:absolute;right:18px;bottom:16px;font-size:10px;font-weight:700;
+    letter-spacing:.2em;color:var(--dim);text-transform:uppercase;opacity:.8}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;
+    background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(4,8,18,.55) 100%)}
+</style>
+  <script type="module" crossorigin src="./assets/index-W28tbRE7.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div id="vignette"></div>
+<div id="ui">
+  <div class="panel" id="brand">
+    <h1>BIG<em>·</em>AIR</h1>
+    <p>Freestyle Ski Showcase</p>
+  </div>
+
+  <div class="panel" id="controls">
+    <div class="ctl">
+      <div class="row">
+        <label>Wind <span class="dir calm" id="windDir">Calm</span></label>
+        <div class="val"><span id="windVal">0.0</span><small> m/s</small></div>
+      </div>
+      <input type="range" id="wind" min="-12" max="12" step="0.5" value="0" />
+      <div class="scale"><span>◄ Headwind</span><span>Tailwind ►</span></div>
+    </div>
+    <div class="ctl">
+      <div class="row">
+        <label>Snow</label>
+        <div class="val"><span id="snowVal">55</span><small> /100 powder</small></div>
+      </div>
+      <input type="range" id="snow" min="0" max="100" step="1" value="55" />
+      <div class="scale"><span>Packed</span><span>Deep Powder</span></div>
+    </div>
+  </div>
+
+  <div class="panel" id="forecast">
+    <h2>Flight Forecast</h2>
+    <div class="frow"><span class="k">Distance</span><span class="v" id="fDist">—</span></div>
+    <div class="frow"><span class="k">Airtime</span><span class="v" id="fTime">—</span></div>
+    <div class="frow"><span class="k">Spin</span><span class="v" id="fSpin">—</span></div>
+    <div class="frow"><span class="k">Landing</span><span class="v" id="fLand">—</span></div>
+  </div>
+
+  <div id="launchWrap">
+    <button id="launch">Launch</button>
+    <div id="launchSub">Set the conditions · ride the consequence</div>
+  </div>
+
+  <div class="panel" id="result">
+    <div id="rTitle">Clean Landing</div>
+    <div id="rSub"></div>
+    <div id="rStats">
+      <div>Distance<b id="rDist">—</b></div>
+      <div>Airtime<b id="rTime">—</b></div>
+      <div>Spin<b id="rSpin">—</b></div>
+    </div>
+    <button id="again">Ride Again</button>
+  </div>
+
+  <div id="hint">Drag to orbit · Scroll to zoom</div>
+</div>
+</body>
+</html>

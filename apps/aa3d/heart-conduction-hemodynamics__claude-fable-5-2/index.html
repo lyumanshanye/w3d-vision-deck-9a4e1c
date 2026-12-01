@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heart — conduction, contraction and hemodynamics</title>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+<style>
+:root{--bg:#0b1118;--panel:#111a24;--line:#223142;--txt:#dfe8f1;--dim:#8ea0b3;--acc:#5fd4ff;--red:#ff5a4f;--blue:#4f8dff;--green:#55e08a;--amber:#ffc457;--purple:#b693ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:calc(12px*var(--s,1))/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,44vw,760px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:'head head' 'view side' 'foot foot'}
+header{grid-area:head;display:flex;align-items:center;gap:10px;padding:5px 10px;border-bottom:1px solid var(--line);background:#0e161f;min-height:32px}
+header h1{font-size:calc(13px*var(--s,1));margin:0;font-weight:650;letter-spacing:.2px;white-space:nowrap}
+header .sub{color:#b4c2d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(11px*var(--s,1))}header .sub .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 6px;vertical-align:-1px}
+#rhythmBadge{margin-left:auto;padding:2px 9px;border-radius:10px;font-weight:650;background:#143023;color:var(--green);border:1px solid #1f5c40;white-space:nowrap}
+#rhythmBadge.warn{background:#3a2a10;color:var(--amber);border-color:#6a4c16}
+#rhythmBadge.bad{background:#3a1414;color:#ff8178;border-color:#7a2622}
+#view{grid-area:view;position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 45% 40%,#1b2a3a 0%,#0d151e 62%,#080d13 100%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(0,-50%);padding:0 4px;line-height:calc(13px*var(--s,1));border-radius:3px;background:rgba(8,13,19,.62);border:1px solid rgba(255,255,255,.16);font-size:calc(10.5px*var(--s,1));white-space:nowrap;color:#e9f1f8}
+.lbl.cond{border-color:rgba(255,226,90,.55);color:#ffe98a}
+.lbl.valve{border-color:rgba(160,220,255,.5);color:#cfeaff}
+.lbl i{font-style:normal;opacity:.75;font-size:calc(9.5px*var(--s,1))}.lbl.deoxy{border-color:rgba(110,150,255,.7)}.lbl.oxy{border-color:rgba(255,120,110,.7)}.lbl.valve b{font-weight:700}.lbl.valve b.open{color:var(--green)}.lbl.valve b.closed{color:#ff9d94}
+.lbl.flow{transform:translate(-50%,-50%);border:none;background:none;color:#fff;font-weight:650;text-shadow:0 1px 3px #000,0 0 6px #000}
+.lbl.flow.deoxy{color:#9db9ff}.lbl.flow.oxy{color:#ffaaa2}
+#caption{position:absolute;left:10px;right:10px;top:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#demoBox{background:rgba(9,15,22,.84);border:1px solid #2c4258;border-left:3px solid var(--acc);border-radius:5px;padding:4px 8px;max-width:min(calc(330px*var(--s,1)),calc(100% - 300px*var(--s,1)));min-width:190px;font-size:calc(11px*var(--s,1));line-height:1.3}
+#demoBox b{color:var(--acc)}#demoBox.bad{border-left-color:var(--red)}#demoBox.bad b{color:#ff8178}#demoBox.ok{border-left-color:var(--green)}#demoBox.ok b{color:var(--green)}
+#phasebar{position:absolute;left:8px;right:8px;bottom:6px;display:flex;gap:3px;pointer-events:none;flex-wrap:wrap}
+.chip{flex:1 1 0;min-width:72px;text-align:center;padding:2px 3px;border-radius:3px;background:rgba(14,22,31,.8);border:1px solid #223142;color:#7f93a8;font-size:calc(10px*var(--s,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.on{color:#07101a;font-weight:700;border-color:transparent}
+.chip.on.p0{background:var(--purple)}.chip.on.p1{background:#ff9d6c}.chip.on.p2{background:var(--red)}.chip.on.p3{background:#6cc7ff}.chip.on.p4{background:var(--green)}.chip.on.p5{background:#9ad9b4}.chip.on.p6{background:#ff4a6a;color:#fff}
+#legend{position:absolute;left:10px;bottom:30px;font-size:calc(10.5px*var(--s,1));color:#c5d2df;background:rgba(9,15,22,.6);padding:3px 7px;border-radius:4px;pointer-events:none}
+#legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 7px;vertical-align:-1px}
+#simp{position:absolute;left:10px;bottom:31px;font-size:calc(10px*var(--s,1));color:#8497aa;pointer-events:none;text-shadow:0 1px 2px #000}
+#viewctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#viewctl .row{display:flex;gap:3px;align-items:center;background:rgba(9,15,22,.72);border:1px solid #223142;border-radius:5px;padding:3px 5px}
+#side{grid-area:side;min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel)}
+#charts{position:relative;flex:1 1 57%;min-height:0}
+#chart,#pv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lower{flex:1 1 43%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);border-top:1px solid var(--line)}
+#pvwrap{position:relative;min-width:0;min-height:0;border-right:1px solid var(--line)}
+#read{padding:6px 8px;display:flex;flex-direction:column;gap:4px;min-width:0;overflow:hidden}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.kpi{background:#0c141d;border:1px solid var(--line);border-radius:5px;padding:3px 5px;min-width:0}
+.kpi .k{color:var(--dim);font-size:calc(8.6px*var(--s,1));text-transform:uppercase;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:calc(16px*var(--s,1));font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+.kpi .v small{font-size:calc(10px*var(--s,1));font-weight:500;color:var(--dim);margin-left:2px}
+#eq{background:#0c141d;border:1px solid var(--line);border-radius:5px;padding:4px 6px;font-variant-numeric:tabular-nums;font-size:calc(11.5px*var(--s,1))}
+#eq b{color:var(--acc)}
+#cobar{height:7px;border-radius:4px;background:#1a2633;position:relative;margin-top:4px;overflow:hidden}
+#cofill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);border-radius:4px}
+#conorm{position:absolute;top:0;bottom:0;border-left:1px dashed #6f8296;border-right:1px dashed #6f8296}
+#explain{color:#c3cfdb;font-size:calc(10.5px*var(--s,1));line-height:1.3;overflow:hidden}
+#explain b{color:#fff}
+footer{grid-area:foot;border-top:1px solid var(--line);background:#0e161f;padding:5px 8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.grp{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.grp>.t{color:var(--dim);font-size:calc(10px*var(--s,1));text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
+button{font:inherit;font-size:calc(12px*var(--s,1));color:var(--txt);background:#172230;border:1px solid #2b3d50;border-radius:5px;padding:4px 8px;cursor:pointer;white-space:nowrap}
+button:hover{background:#1e2d3f;border-color:#3d5771}
+button.on{background:#12405a;border-color:var(--acc);color:#e8f8ff}
+button.danger{border-color:#7a2622;color:#ffb0a8}
+button.shock{background:#3b2f0a;border-color:#b8911f;color:#ffe08a;font-weight:700}
+button.shock.armed{background:#e3b21f;color:#1a1300;animation:pulse .7s infinite alternate}
+button[aria-disabled="true"]{opacity:.5}
+@keyframes pulse{from{box-shadow:0 0 0 0 rgba(255,210,60,.7)}to{box-shadow:0 0 0 6px rgba(255,210,60,0)}}
+button.small{padding:2px 6px;font-size:calc(10.5px*var(--s,1))}
+input[type=range]{accent-color:var(--acc);height:16px}
+#bpm{width:clamp(120px,17vw,340px)}
+#bpmVal{font-weight:700;font-variant-numeric:tabular-nums;min-width:calc(58px*var(--s,1));display:inline-block}
+#rateClass{color:var(--dim);font-size:calc(10.5px*var(--s,1));min-width:calc(112px*var(--s,1));display:inline-block}
+#notes{position:absolute;right:8px;bottom:36px;width:min(calc(430px*var(--s,1)),94%);max-height:76%;overflow:auto;background:rgba(9,15,22,.96);border:1px solid #33506b;border-radius:7px;padding:9px 12px;font-size:calc(11.5px*var(--s,1));line-height:1.42;display:none;z-index:5}
+#notes h3{margin:0 0 4px;font-size:calc(12.5px*var(--s,1));color:var(--acc)}#notes ul{margin:4px 0 0;padding-left:16px}#notes li{margin-bottom:3px}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b9c8d6;font-size:calc(13px*var(--s,1));background:rgba(8,13,19,.55);pointer-events:none}
+#toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(20,28,38,.95);border:1px solid #b8911f;color:#ffe9a6;padding:7px 12px;border-radius:6px;display:none;max-width:80%;text-align:center;pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+@media (max-width:700px),(max-aspect-ratio:1/1){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.1fr) minmax(0,1fr) auto;grid-template-areas:'head' 'view' 'side' 'foot'}#side{border-left:none;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Beating heart: conduction → contraction → blood flow</h1>
+    <span class="sub"><i class="dot" style="background:#ff4d42"></i>oxygenated blood <i class="dot" style="background:#3f7bff"></i>deoxygenated <i class="dot" style="background:#ffe34d"></i>electrical activation &nbsp;·&nbsp; drag to rotate, wheel to zoom</span>
+    <span id="rhythmBadge">Normal sinus rhythm</span>
+  </header>
+  <footer>
+    <div class="grp"><span class="t">Rhythm</span>
+      <button data-rhythm="normal" class="on">Normal rhythm</button>
+      <button data-rhythm="atrial_fibrillation">Atrial fibrillation</button>
+      <button data-rhythm="complete_heart_block">Complete heart block</button>
+      <button data-rhythm="ventricular_fibrillation" class="danger">Ventricular fibrillation</button>
+    </div>
+    <div class="grp"><span class="t">Heart rate</span>
+      <input type="range" id="bpm" min="40" max="180" step="1" value="50" aria-label="Heart rate in beats per minute">
+      <span id="bpmVal">50 bpm</span><span id="rateClass"></span>
+    </div>
+    <div class="grp"><span class="t">VF intervention</span>
+      <button id="shock" class="shock" aria-disabled="true" title="Defibrillation shock (used when the ventricles are fibrillating)">⚡ Defibrillate</button>
+      <button id="reset" title="Return to normal rhythm at the starting rate">↺ Reset to normal rhythm</button>
+    </div>
+    <div class="grp"><span class="t">Time</span>
+      <button id="pause" class="small">❚❚ Pause</button>
+      <button class="small on" data-speed="1">1×</button><button class="small" data-speed="0.5">½×</button><button class="small" data-speed="0.2">⅕×</button>
+      <button id="replay" class="small" title="Replay the opening demonstration: normal beats → ventricular fibrillation → shock → recovery">▶ Replay demo</button>
+      <button id="notesBtn" class="small">ⓘ Model notes</button>
+    </div>
+  </footer>
+  <div id="view">
+    <canvas id="gl"></canvas>
+    <svg id="leaders" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><path id="leadA" fill="none" stroke="rgba(235,243,250,0.5)" stroke-width="1"/><path id="leadC" fill="none" stroke="rgba(255,226,90,0.65)" stroke-width="1"/></svg>
+    <div id="labels"></div>
+    <div id="caption"><div id="demoBox"><b>Loading…</b></div></div>
+    <div id="viewctl">
+      <div class="row">
+        <button class="small" data-view="exterior" title="Intact heart from outside">Exterior</button>
+        <button class="small on" data-view="cutaway" title="Front wall removed: look inside the chambers">Cutaway</button>
+        <button class="small" data-view="xray" title="Transparent walls">X-ray</button>
+        <span id="cutRow" style="display:inline-flex;align-items:center;gap:3px;margin-left:4px"><span style="color:var(--dim);font-size:calc(10px*var(--s,1))">cut</span><input type="range" id="cut" min="-30" max="34" value="0" step="1" style="width:calc(70px*var(--s,1))" aria-label="Cutaway depth"></span>
+      </div>
+      <div class="row">
+        <button class="small on" data-tog="blood">Blood</button>
+        <button class="small on" data-tog="cond">Conduction</button>
+        <button class="small on" data-tog="labels">Labels</button>
+      </div>
+    </div>
+    <div id="simp">Schematic teaching model — simplified anatomy &amp; physiology · details in ⓘ Model notes</div>
+    <div id="phasebar">
+      <div class="chip p0" data-p="0">Atrial systole</div><div class="chip p1" data-p="1">Isovolumic contraction</div><div class="chip p2" data-p="2">Ejection</div>
+      <div class="chip p3" data-p="3">Isovolumic relaxation</div><div class="chip p4" data-p="4">Rapid filling</div><div class="chip p5" data-p="5">Diastasis</div><div class="chip p6" data-p="6" style="display:none">Fibrillation — no pump</div>
+    </div>
+    <div id="notes"></div>
+    <div id="toast"></div>
+    <div id="flash"></div>
+    <div id="loading">Building heart model…</div>
+  </div>
+  <div id="side">
+    <div id="charts"><canvas id="chart"></canvas></div>
+    <div id="lower">
+      <div id="pvwrap"><canvas id="pv"></canvas></div>
+      <div id="read">
+        <div class="kpis">
+          <div class="kpi"><div class="k" title="Ventricular (pulse) rate">Rate</div><div class="v" id="kHr">–<small>/min</small></div></div>
+          <div class="kpi"><div class="k" title="Stroke volume = EDV − ESV">Stroke vol</div><div class="v" id="kSv">–<small>mL</small></div></div>
+          <div class="kpi"><div class="k" title="Cardiac output">Output</div><div class="v" id="kCo">–<small>L/min</small></div></div>
+          <div class="kpi"><div class="k">Aortic BP</div><div class="v" id="kBp" style="font-size:calc(14px*var(--s,1))">–</div></div>
+          <div class="kpi"><div class="k" title="Ejection fraction = SV / EDV">EF</div><div class="v" id="kEf" style="font-size:calc(14px*var(--s,1))">–</div></div>
+          <div class="kpi"><div class="k">EDV / ESV</div><div class="v" id="kVol" style="font-size:calc(14px*var(--s,1))">–</div></div>
+        </div>
+        <div id="eq"><span id="eqTxt">CO = HR × SV</span><div id="cobar"><div id="conorm" style="left:40%;width:40%"></div><div id="cofill"></div></div></div>
+        <div id="explain"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./assets/main.js"></script>
+</body>
+</html>

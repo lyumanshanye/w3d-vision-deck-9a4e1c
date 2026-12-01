@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tyrannosaurus rex — Articulated Skeleton</title>
+<style>
+  :root { --ink:#f4ead8; --dim:#c9b998; --panel:rgba(20,16,12,.62); --line:rgba(244,234,216,.18); --accent:#e8a24a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#141008; color:var(--ink);
+    font:13px/1.45 ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #app, #app canvas { position:fixed; inset:0; }
+  #labelLayer { position:fixed; inset:0; pointer-events:none; z-index:5; }
+  .label { position:absolute; left:0; top:0; display:flex; align-items:center; gap:6px; white-space:nowrap;
+    transform-origin:0 0; font-size:11px; letter-spacing:.02em; color:var(--ink);
+    text-shadow:0 1px 3px rgba(0,0,0,.85); }
+  .label .dot { width:7px; height:7px; border-radius:50%; background:var(--accent);
+    box-shadow:0 0 0 2px rgba(232,162,74,.25), 0 0 8px rgba(232,162,74,.8); }
+  .label .txt { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:2px 7px; backdrop-filter:blur(3px); }
+  #hud { position:fixed; left:14px; top:12px; z-index:6; max-width:340px; }
+  #hud h1 { margin:0; font-size:16px; font-weight:650; letter-spacing:.04em; text-shadow:0 1px 4px rgba(20,10,5,.7); }
+  #hud h1 em { color:var(--accent); font-style:italic; }
+  #hud p { margin:4px 0 0; font-size:11.5px; color:var(--dim); max-width:300px; text-shadow:0 1px 3px rgba(20,10,5,.7); }
+  #stats { position:fixed; right:14px; top:12px; z-index:6; text-align:right; font-size:11px; color:var(--dim);
+    background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:7px 10px; backdrop-filter:blur(4px); }
+  #stats b { color:var(--ink); font-weight:600; }
+  #stats .row { display:flex; gap:10px; justify-content:flex-end; }
+  #bar { position:fixed; left:50%; bottom:14px; transform:translateX(-50%); z-index:6; display:flex; gap:10px;
+    align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:9px 12px; backdrop-filter:blur(6px); box-shadow:0 8px 30px rgba(0,0,0,.35); flex-wrap:wrap; justify-content:center; max-width:96vw; }
+  button { font:inherit; color:var(--ink); background:rgba(244,234,216,.08); border:1px solid var(--line);
+    border-radius:8px; padding:6px 11px; cursor:pointer; transition:background .15s, border-color .15s, color .15s; }
+  button:hover { background:rgba(244,234,216,.16); }
+  button.on { background:rgba(232,162,74,.22); border-color:rgba(232,162,74,.65); color:#ffd9a0; }
+  button.pulse { animation:pulse .6s ease; }
+  @keyframes pulse { 0%{ box-shadow:0 0 0 0 rgba(232,162,74,.7);} 100%{ box-shadow:0 0 0 18px rgba(232,162,74,0);} }
+  #attack { background:linear-gradient(180deg, rgba(190,60,30,.5), rgba(140,35,20,.5)); border-color:rgba(255,120,70,.5); font-weight:650; }
+  #attack:hover { background:linear-gradient(180deg, rgba(220,80,40,.6), rgba(160,45,25,.6)); }
+  .grp { display:flex; gap:6px; align-items:center; }
+  .sep { width:1px; height:26px; background:var(--line); }
+  .sld { display:flex; flex-direction:column; gap:2px; min-width:120px; }
+  .sld label { font-size:10px; color:var(--dim); display:flex; justify-content:space-between; letter-spacing:.06em; text-transform:uppercase; }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:16px; background:transparent; cursor:pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height:4px; border-radius:2px; background:rgba(244,234,216,.25); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; border-radius:50%; background:var(--accent); margin-top:-4.5px; border:2px solid #20180f; }
+  input[type=range]::-moz-range-track { height:4px; border-radius:2px; background:rgba(244,234,216,.25); }
+  input[type=range]::-moz-range-thumb { width:11px; height:11px; border-radius:50%; background:var(--accent); border:2px solid #20180f; }
+  #hint { position:fixed; left:50%; bottom:86px; transform:translateX(-50%); z-index:6; font-size:11px; color:var(--dim);
+    background:var(--panel); border:1px solid var(--line); padding:5px 12px; border-radius:20px; transition:opacity .6s; backdrop-filter:blur(4px); }
+  #hint.gone { opacity:0; }
+  #loading { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at 50% 60%, #2a2015, #120d07 70%); transition:opacity .8s; }
+  #loading.gone { opacity:0; pointer-events:none; }
+  .loadbox { text-align:center; color:var(--dim); }
+  .loadbox .skull { font-size:34px; animation:bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{ transform:translateY(0) rotate(-3deg);} 50%{ transform:translateY(-8px) rotate(3deg);} }
+  kbd { background:rgba(244,234,216,.12); border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; font:inherit; font-size:10px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div id="labelLayer"></div>
+
+<div id="hud">
+  <h1><em>Tyrannosaurus rex</em> · articulated skeleton</h1>
+  <p>A procedurally assembled mount walking the badlands. Orbit freely, scrub the stride, or set it on the <i>Triceratops</i>.</p>
+</div>
+
+<div id="stats">
+  <div class="row"><span>mode</span><b id="mode">WALK</b></div>
+  <div class="row"><span>speed</span><b id="spd">0.0</b><span>m/s</span></div>
+  <div class="row"><span>gait φ</span><b id="phs">0.00</b></div>
+  <div class="row"><span>fps</span><b id="fps">–</b></div>
+</div>
+
+<div id="bar">
+  <div class="grp">
+    <button id="play" class="on" title="Pause / resume (Space)">❚❚</button>
+    <button id="attack" title="Play the attack sequence (A)">⚔ Attack</button>
+  </div>
+  <div class="sep"></div>
+  <div class="sld"><label>stride cycle <span id="phsv"></span></label><input id="scrub" type="range" min="0" max="1000" value="0"></div>
+  <div class="sld"><label>speed <span><span id="speedv">1.7</span> m/s</span></label><input id="speed" type="range" min="0.4" max="4" step="0.1" value="1.7"></div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button class="pill on" data-cam="track">Track</button>
+    <button class="pill" data-cam="side">Side</button>
+    <button class="pill" data-cam="front">Front</button>
+    <button class="pill" data-cam="skull">Skull</button>
+    <button class="pill" data-cam="legs">Limbs</button>
+    <button class="pill" data-cam="tail">Tail</button>
+    <button class="pill" data-cam="top">Top</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button id="slow" title="Slow motion (M)">Slow-mo</button>
+    <button id="labels" class="on" title="Anatomy labels (L)">Labels</button>
+    <button id="follow" class="on" title="Camera follows the animal (F)">Follow</button>
+    <button id="shadows" title="Real-time shadows (slow on software GL)">Shadows</button>
+  </div>
+</div>
+
+<div id="hint">click / drag to orbit · <kbd>space</kbd> pause · <kbd>A</kbd> attack · <kbd>←</kbd><kbd>→</kbd> step stride</div>
+<div id="loading"><div class="loadbox"><div class="skull">🦖</div>assembling skeleton…</div></div>
+
+<script type="module" src="./assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sagrada Família — Interactive Reconstruction</title>
+<style>
+  :root { --ink:#eaf0f6; --bg:#0b0e13; --accent:#e8b45a; --ghost:#8fd0ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; overflow:hidden; }
+  #app, canvas { position:fixed; inset:0; }
+  canvas { display:block; outline:none; }
+  .panel { position:fixed; background:rgba(10,14,20,.78); border:1px solid rgba(255,255,255,.14);
+    border-radius:10px; backdrop-filter: blur(6px); padding:10px 12px; }
+  #head { top:10px; left:10px; max-width:340px; }
+  #head h1 { margin:0 0 2px; font-size:16px; letter-spacing:.4px; }
+  #head h1 span { color:var(--accent); }
+  #modeBadge { font-size:10.5px; letter-spacing:.6px; color:var(--ghost); text-transform:uppercase; }
+  #sub { font-size:11px; opacity:.75; margin-top:3px; }
+  #panel { top:96px; left:10px; width:236px; max-height:calc(100% - 190px); overflow:auto; }
+  #panel.hidden { display:none; }
+  #panel h2 { font-size:10.5px; text-transform:uppercase; letter-spacing:.8px; opacity:.7; margin:10px 0 5px; }
+  #panel h2:first-child { margin-top:0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  button { font:inherit; color:var(--ink); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+    border-radius:6px; padding:5px 7px; cursor:pointer; }
+  button:hover { background:rgba(255,255,255,.18); }
+  button.on { background:var(--accent); color:#20160a; border-color:var(--accent); font-weight:600; }
+  .row { display:flex; gap:6px; align-items:center; margin:4px 0; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  select { font:inherit; background:rgba(255,255,255,.1); color:var(--ink); border:1px solid rgba(255,255,255,.2); border-radius:6px; padding:3px; width:100%; }
+  label.chk { display:flex; gap:6px; align-items:center; font-size:12px; margin:2px 0; }
+  #inspPanel { top:10px; right:10px; width:308px; display:none; }
+  #inspPanel.open { display:block; }
+  #inspTitle { font-size:14px; font-weight:700; color:var(--accent); margin-bottom:2px; }
+  #inspEq { font-family:ui-monospace,monospace; font-size:11.5px; color:#9fdcff; margin:3px 0; }
+  #inspText { font-size:12px; opacity:.9; }
+  #legend { bottom:10px; left:10px; font-size:11px; }
+  #legend .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 8px; vertical-align:-1px; }
+  #caption { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; max-width:70vw; text-align:center;
+    background:rgba(8,10,14,.72); border:1px solid rgba(255,255,255,.12); border-radius:20px; padding:7px 18px; font-size:13px; }
+  #hint { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); background:rgba(8,10,14,.8);
+    border:1px solid rgba(255,255,255,.2); padding:10px 22px; border-radius:24px; font-size:14px; cursor:pointer; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column;
+    background:var(--bg); z-index:50; }
+  #loading .spin { width:44px; height:44px; border:3px solid rgba(255,255,255,.2); border-top-color:var(--accent);
+    border-radius:50%; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  #panelToggle { position:fixed; left:10px; bottom:10px; z-index:5; display:none; }
+  #clock { font-variant-numeric:tabular-nums; font-weight:700; color:var(--accent); min-width:44px; display:inline-block; }
+  #phase { opacity:.8; font-size:11px; }
+  #labInfo { font-size:11px; font-family:ui-monospace,monospace; color:#9fdcff; margin-top:4px; }
+  kbd { background:rgba(255,255,255,.12); border-radius:3px; padding:0 4px; font-size:10.5px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="head" class="panel">
+  <h1>Sagrada Família <span>· Barcelona</span></h1>
+  <div id="modeBadge">RECONSTRUCTION · built to today + ghosted planned work</div>
+  <div id="sub">Procedural reconstruction of Gaudí’s basilica: 18 planned towers, hyperboloid vaults,
+    branching columns. Hover surfaces to inspect their geometry; click to open the study panel.</div>
+</div>
+
+<div id="panel" class="panel">
+  <button id="skipIntro" style="width:100%;margin-bottom:6px">Skip intro tour</button>
+  <h2>Views <span style="opacity:.6">(keys 1–9, 0)</span></h2>
+  <div class="grid">
+    <button data-view="exterior">Exterior</button>
+    <button data-view="nativity">Nativity</button>
+    <button data-view="passion">Passion</button>
+    <button data-view="glory">Glory</button>
+    <button data-view="interior">Nave floor</button>
+    <button data-view="lookup">Look up</button>
+    <button data-view="branches">Branches</button>
+    <button data-view="vaults">Vaults</button>
+    <button data-view="apse">Apse</button>
+    <button data-view="tower">Tower stair</button>
+  </div>
+  <h2>Reconstruction state</h2>
+  <div class="grid">
+    <button data-mode="current">Built + planned</button>
+    <button data-mode="complete">Complete 18 towers</button>
+  </div>
+  <div style="font-size:11px;opacity:.8;margin-top:4px">
+    Built: Nativity &amp; Passion facades with 8 apostle towers, apse, nave, transept, vaults.
+    Ghosted: Jesus tower (172.5 m), Mary tower, 4 evangelists, Glory facade + 4 towers.
+    <br>Hierarchy: 12 apostle towers 98.4–104 m · 4 evangelists 138.6 m · Mary 139.5 m · Jesus 172.5 m.
+  </div>
+  <h2>Light · time of day</h2>
+  <div class="row"><span id="clock">08:12</span><span id="phase">daylight</span>
+    <button id="playSun" title="animate the sun (space)">▶</button></div>
+  <input id="hour" type="range" min="4" max="22" step="0.05" value="8.2" />
+  <h2>Geometry study</h2>
+  <label class="chk"><input id="chkA" type="checkbox" checked /> ruling family A / sections</label>
+  <label class="chk"><input id="chkB" type="checkbox" checked /> ruling family B</label>
+  <label class="chk"><input id="chkM" type="checkbox" checked /> meridian · axis · waist</label>
+  <button id="openLab" style="width:100%;margin-top:4px">Open geometry lab (9)</button>
+  <div id="labWrap" style="margin-top:6px">
+    <select id="labType">
+      <option value="hyperboloid">Hyperboloid of one sheet</option>
+      <option value="hypar">Hyperbolic paraboloid</option>
+      <option value="helicoid">Helicoid (stair)</option>
+      <option value="paraboloid">Paraboloid (spire)</option>
+    </select>
+    <div class="row" style="font-size:11px">waist / a<input id="labA" type="range" min="1" max="6" step="0.1" value="3"></div>
+    <div class="row" style="font-size:11px">flare / c<input id="labC" type="range" min="1.5" max="12" step="0.1" value="6"></div>
+    <div class="row" style="font-size:11px">twist τ<input id="labTw" type="range" min="0.1" max="3" step="0.05" value="0.9"></div>
+    <div id="labInfo"></div>
+  </div>
+</div>
+
+<div id="inspPanel" class="panel">
+  <div id="inspTitle"></div>
+  <div id="inspEq"></div>
+  <div id="inspText"></div>
+  <div style="font-size:11px;opacity:.75;margin-top:6px">Overlays use the checkboxes in the left panel.
+    <kbd>Esc</kbd> closes.</div>
+  <button id="closeInsp" style="margin-top:6px;width:100%">Close</button>
+</div>
+
+<div id="legend" class="panel">
+  <span class="sw" style="background:#d9c9ae"></span>built
+  <span class="sw" style="background:#c9a06a"></span>under construction
+  <span class="sw" style="background:#8fd0ff"></span>planned (ghost)
+  <span class="sw" style="background:#ff9040"></span>ruling A
+  <span class="sw" style="background:#40d0ff"></span>ruling B
+</div>
+
+<div id="caption">Loading reconstruction…</div>
+<div id="hint">click to control · drag orbit · wheel zoom · <kbd>1–9</kbd> views · <kbd>space</kbd> sun</div>
+<div id="loading"><div class="spin"></div><div style="margin-top:10px">Building the basilica…</div></div>
+
+<script type="module" src="./assets/main.js"></script>
+</body>
+</html>

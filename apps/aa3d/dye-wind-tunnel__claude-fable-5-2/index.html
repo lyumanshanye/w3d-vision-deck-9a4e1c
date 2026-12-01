@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dye wind tunnel — live 2-D flow experiment</title>
+<style>
+  :root { --bg: rgb(15,19,24); --line: rgba(150,180,210,0.16); --txt: #dfe7ee; --dim: #8fa0b0; --acc: #4fd1ff; --lift: #7dff7a; --drag: #ffb347; --warn: #ffcf6b; }
+  * { box-sizing: border-box; }
+  #top, #bottom, #legend, #cams, #caption, #hint, #loading, #about .box { zoom: var(--z, 1); }
+  @media (min-width: 1500px) and (min-height: 800px) { :root { --z: 1.22; } }
+  @media (min-width: 2300px) and (min-height: 1200px) { :root { --z: 1.6; } }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0f13; color: var(--txt);
+    font: 12px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  #scene { position: fixed; left: 0; top: 70px; width: 100%; height: 300px; display: block; touch-action: none; outline: none; }
+  .panel { background: var(--bg); border: 1px solid var(--line); }
+  .float { background: rgba(13,17,22,0.78); }
+  #top { position: fixed; left: 0; right: 0; top: 0; padding: 6px 10px 7px; border-width: 0 0 1px 0; display: flex; flex-direction: column; gap: 5px; z-index: 5; }
+  .row { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  h1 { font-size: 15px; margin: 0; letter-spacing: .2px; font-weight: 650; white-space: nowrap; }
+  h1 small { display: block; font-size: 10px; font-weight: 400; color: var(--dim); letter-spacing: .3px; margin-top: -1px; }
+  .grp { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .lbl { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: .7px; white-space: nowrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  button { font: inherit; color: var(--txt); background: rgba(255,255,255,0.045); border: 0; padding: 4px 8px; cursor: pointer; white-space: nowrap; transition: background .12s; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  button:hover { background: rgba(255,255,255,0.12); }
+  button[aria-pressed="true"] { background: rgba(79,209,255,0.22); color: #fff; box-shadow: inset 0 -2px 0 var(--acc); }
+  button.solo { border: 1px solid var(--line); border-radius: 7px; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+  .spacer { flex: 1 1 0; min-width: 0; }
+  .slider { flex: 1 1 0; min-width: 120px; display: flex; align-items: center; gap: 8px; }
+  .slider .val { font-variant-numeric: tabular-nums; min-width: 78px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .slider .val small { color: var(--dim); font-weight: 400; font-size: 10px; }
+  .track { position: relative; flex: 1 1 0; height: 22px; min-width: 60px; }
+  .track .bar { position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 3px; background: rgba(255,255,255,0.14); }
+  .track .fill { position: absolute; left: 0; top: 9px; height: 4px; border-radius: 3px; background: var(--acc); width: 0; }
+  .track .thumb { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(79,209,255,0.35); pointer-events: none; }
+  .track .ticks { position: absolute; left: 0; right: 0; top: 15px; height: 8px; font-size: 8.5px; color: var(--dim); pointer-events: none; }
+  .track .ticks span { position: absolute; transform: translateX(-50%); top: 0; white-space: nowrap; }
+  .track input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .slider.off { opacity: .38; }
+  #regime { color: var(--acc); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0 0 2px; }
+  #cams { position: fixed; right: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 4; align-items: flex-end; }
+  #cams .seg { flex-direction: column; background: rgba(13,17,22,0.72); } #cams > button { background: rgba(13,17,22,0.72); } #cams .seg button + button { border-left: 0; border-top: 1px solid var(--line); }
+  #cams button { padding: 3px 8px; font-size: 11px; text-align: left; }
+  #bottom { position: fixed; left: 0; right: 0; bottom: 0; height: 150px; border-width: 1px 0 0 0; display: flex; gap: 8px; padding: 7px 8px; z-index: 5; }
+  .card { border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,0.025); padding: 5px 7px; min-width: 0; position: relative; display: flex; flex-direction: column; }
+  .card h3 { margin: 0 0 2px; font-size: 10px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .7px; display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .card h3 span { text-transform: none; letter-spacing: 0; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+  #readouts { width: 236px; flex: 0 0 auto; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; flex: 1; }
+  .tile b { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.2px; }
+  .tile i { font-style: normal; color: var(--dim); font-size: 10.5px; margin-right: 4px; }
+  .tile small { display: block; color: var(--dim); font-size: 10px; font-variant-numeric: tabular-nums; margin-top: -3px; white-space: nowrap; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+  #traceCard { flex: 1 1 0; } #mapCard { width: 232px; flex: 0 0 auto; } #limits { width: 232px; flex: 0 0 auto; }
+  canvas.plot { width: 100%; flex: 1 1 0; min-height: 0; display: block; }
+  #limits p { margin: 0 0 3px; font-size: 10.5px; line-height: 1.32; color: #c6d0da; }
+  #limits p.hot { color: var(--warn); }
+  #limits b { color: #fff; font-weight: 600; }
+  #caption { position: fixed; left: 50%; transform: translateX(-50%); bottom: 158px; width: max-content; max-width: min(640px, calc(100vw - 500px)); padding: 6px 10px 6px 12px; border-radius: 10px; z-index: 6; display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+  #caption .step { color: var(--acc); font-weight: 650; font-size: 10.5px; letter-spacing: .6px; white-space: nowrap; }
+  #caption .bar { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+  #caption .bar i { display: block; height: 100%; width: 0; background: var(--acc); }
+  #caption.hidden, #legend.hidden, #about.hidden, #loading.hidden { display: none; }
+  #legend { position: fixed; left: 8px; bottom: 158px; padding: 4px 8px; border-radius: 8px; z-index: 4; font-size: 10.5px; max-width: 236px; }
+  #legend .cbar { width: 216px; height: 9px; border-radius: 3px; margin: 3px 0 1px; }
+  #legend .scale { display: flex; justify-content: space-between; color: var(--dim); font-variant-numeric: tabular-nums; }
+  #legend .sw { display: inline-block; width: 16px; height: 5px; border-radius: 3px; margin-right: 3px; vertical-align: middle; }
+  #about { position: fixed; inset: 0; z-index: 20; background: rgba(5,8,11,0.6); display: flex; align-items: center; justify-content: center; }
+  #about .box { width: min(680px, 94vw); max-height: 86vh; overflow: auto; border-radius: 12px; padding: 16px 20px; font-size: 12.5px; line-height: 1.5; }
+  #about h2 { margin: 0 0 6px; font-size: 16px; } #about h4 { margin: 10px 0 2px; font-size: 12px; color: var(--acc); text-transform: uppercase; letter-spacing: .6px; }
+  #about ul { margin: 2px 0 0; padding-left: 18px; } #about li { margin-bottom: 3px; } #about b { color: #fff; font-weight: 650; }
+  #loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 10px 16px; border-radius: 10px; z-index: 8; font-size: 13px; }
+  #hint { position: fixed; left: 10px; top: 76px; font-size: 10.5px; color: #b9c4cf; z-index: 3; text-shadow: 0 1px 2px #000, 0 0 6px #000; pointer-events: none; }
+  @media (max-width: 1100px) { #limits { width: 200px; } #mapCard { width: 200px; } #readouts { width: 216px; } .tile b { font-size: 17px; } #regime { max-width: 150px; } }
+  @media (max-width: 1000px) { h1 small { display: none; } #hint { display: none; } }
+  @media (max-width: 900px) { #top .row:first-child { flex-wrap: wrap; row-gap: 4px; } #speedSeg { display: none; } }
+  @media (max-width: 820px) { #limits { display: none; } #caption { max-width: 94vw; } #legend { display: none; } }
+  @media (max-width: 620px) { #mapCard { display: none; } .lbl { display: none; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="Three-dimensional view of the dye wind tunnel"></canvas>
+
+<div id="top" class="panel">
+  <div class="row">
+    <h1>Dye wind tunnel<small>live 2-D flow, 3-D laboratory</small></h1>
+    <div class="grp"><span class="lbl">Model</span>
+      <div class="seg" id="bodySeg" role="group" aria-label="Test model">
+        <button data-body="cylinder" aria-pressed="true">Cylinder</button><button data-body="airfoil" aria-pressed="false" title="NACA 0012 airfoil">Airfoil</button>
+      </div></div>
+    <div class="grp"><span class="lbl">View</span>
+      <div class="seg" id="viewSeg" role="group" aria-label="Flow visualisation">
+        <button data-view="dye" aria-pressed="true">Dye</button><button data-view="vorticity" aria-pressed="false">Vorticity</button><button data-view="pressure" aria-pressed="false">Pressure</button>
+      </div></div>
+    <span class="spacer"></span>
+    <div class="grp">
+      <button class="solo" id="btnPause" aria-pressed="false" title="Pause / resume the tunnel (space)">Pause</button>
+      <button class="solo" id="btnRestart" title="Restart the experiment from a uniform stream (R)">Restart</button>
+      <div class="seg" id="speedSeg" role="group" aria-label="Simulation speed" title="Simulation speed">
+        <button data-rate="0.5" aria-pressed="false">½×</button><button data-rate="1" aria-pressed="true">1×</button><button data-rate="2" aria-pressed="false">2×</button>
+      </div>
+      <button class="solo" id="btnDemo" title="Replay the opening demonstration">▶ Demo</button>
+      <button class="solo" id="btnAbout" title="What the model does and where it stops being right">Model limits</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="slider" id="reSlider" style="flex: 1.5 1 0">
+      <span class="lbl">Reynolds number</span>
+      <div class="track"><div class="bar"></div><div class="fill"></div><div class="ticks"></div><div class="thumb"></div>
+        <input id="reRange" type="range" min="10" max="10000" step="1" value="150" aria-label="Reynolds number (10 to 10000, logarithmic track)"></div>
+      <span class="val" id="reVal">Re = 150</span>
+    </div>
+    <div class="slider" id="aoaSlider">
+      <span class="lbl">Angle of attack</span>
+      <div class="track"><div class="bar"></div><div class="fill"></div><div class="ticks"></div><div class="thumb"></div>
+        <input id="aoaRange" type="range" min="-5" max="20" step="0.5" value="0" aria-label="Airfoil angle of attack in degrees (-5 to 20)"></div>
+      <span class="val" id="aoaVal">α = 0.0°</span>
+    </div>
+  </div>
+</div>
+
+<div id="cams">
+  <div class="seg" id="camSeg" role="group" aria-label="Camera viewpoint">
+    <button data-cam="section" aria-pressed="true">Test section</button><button data-cam="side" aria-pressed="false">Side-on</button><button data-cam="whole" aria-pressed="false">Whole tunnel</button><button data-cam="top" aria-pressed="false">From above</button><button data-cam="wake" aria-pressed="false">Down the wake</button><button data-cam="inlet" aria-pressed="false">Inlet</button>
+  </div>
+  <button class="solo" id="btnForces" aria-pressed="true" title="Show lift and drag vectors on the model">Force vectors</button>
+</div>
+
+<div id="legend" class="panel float"></div>
+<div id="hint">drag to orbit · wheel to zoom · right-drag to pan · keys 1 2 3 = views, space = pause, R = restart</div>
+
+<div id="caption" class="panel float hidden"><span class="step" id="capStep"></span><span id="capText"></span><button class="solo" id="btnTake">Take control</button><div class="bar"><i id="capBar"></i></div></div>
+
+<div id="bottom" class="panel">
+  <div class="card" id="readouts">
+    <h3>Measured <span id="rigInfo"></span></h3>
+    <div id="regime"></div>
+    <div class="tiles">
+      <div class="tile"><i><span class="dot" style="background:var(--drag)"></span>C<sub>d</sub></i><b id="vCd">–</b><small id="sCd">mean –</small></div>
+      <div class="tile"><i><span class="dot" style="background:var(--lift)"></span>C<sub>l</sub></i><b id="vCl">–</b><small id="sCl">mean –</small></div>
+      <div class="tile"><i>St</i><b id="vSt">–</b><small id="sSt">f·h/U∞</small></div>
+      <div class="tile"><i>f</i><b id="vF">–</b><small id="sF">shedding frequency</small></div>
+    </div>
+  </div>
+  <div class="card" id="traceCard"><h3>Lift &amp; drag history <span id="traceInfo"></span></h3><canvas class="plot" id="plotTrace"></canvas></div>
+  <div class="card" id="mapCard"><h3 id="mapTitle">Strouhal number vs Re</h3><canvas class="plot" id="plotMap"></canvas></div>
+  <div class="card" id="limits"><h3>Model &amp; limits</h3><div id="limText"></div></div>
+</div>
+
+<div id="about" class="hidden" role="dialog" aria-modal="true" aria-label="About the model">
+  <div class="box panel">
+    <h2>What is simulated — and what is not</h2>
+    <p>The dye, vorticity and pressure you see are computed live, in your browser, on the mid-span plane of the test section. Nothing is pre-recorded: every change of model, Reynolds number or angle of attack changes the equations that are being stepped.</p>
+    <h4>Solver</h4>
+    <ul>
+      <li>Two-dimensional, weakly compressible lattice-Boltzmann method (D2Q9, regularised collision) on a <b id="abGrid">384 × 96</b> grid; free-stream Mach number 0.17.</li>
+      <li>The model is an immersed body (partially saturated cells). Lift and drag are the momentum the body absorbs from the fluid each time step; coefficients use the diameter D (cylinder) or the chord c (airfoil).</li>
+      <li>The shedding frequency is measured from the simulated lift signal (timing of its mid-level crossings). St = f·h/U∞ with h the frontal height of the model (h = D for the cylinder).</li>
+      <li>Dye streams are material lines released from 12 needles, advected with the computed velocity and drawn with brightness = dye mass per length, so stretched filaments fade as real dye does. Dye does not diffuse.</li>
+    </ul>
+    <h4>Limits you should know about</h4>
+    <ul>
+      <li><b>Two-dimensional.</b> Real wakes become three-dimensional above Re ≈ 190 and turbulent beyond. The model keeps vortices coherent, so lift fluctuations and drag are over-predicted and the cylinder drag crisis cannot appear.</li>
+      <li><b>High Reynolds numbers are modelled, not resolved.</b> Above Re ≈ 500 (cylinder) the boundary layer is thinner than a grid cell. A Smagorinsky eddy viscosity and a fourth-order grid-scale filter then supply the dissipation; the panel shows how much, and the effective Reynolds number the solution really has. Moving the slider from 2 000 to 10 000 changes little — that is the model's limit, not the physics.</li>
+      <li><b>Stall is gradual here.</b> At these low Reynolds numbers a 2-D aerofoil does not lose lift abruptly: separation spreads forward, the wake starts to shed vortices and drag rises, while the mean lift keeps growing with strong fluctuations.</li>
+      <li><b>Tunnel walls.</b> Floor and ceiling are frictionless; the model blocks 17 % (cylinder) of the height, which raises C<sub>d</sub> and St by roughly 10–30 % over free-stream values. No blockage correction is applied.</li>
+      <li><b>Low-Re accuracy.</b> With 16 cells across the cylinder, drag at Re 20–100 was checked against published values to within about 5 % in a wide domain.</li>
+    </ul>
+    <p style="text-align:right;margin:10px 0 0"><button class="solo" id="btnAboutClose">Close</button></p>
+  </div>
+</div>
+<div id="loading" class="panel">Starting the tunnel…</div>
+<script type="module" src="./assets/app/main.js"></script>
+</body>
+</html>

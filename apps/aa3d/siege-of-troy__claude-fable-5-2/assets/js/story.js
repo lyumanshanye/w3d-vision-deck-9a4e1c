@@ -1,0 +1,31 @@
+// Text content: what comes from excavation, what is reconstruction, what is epic tradition.
+export const PHASES = [
+  { id: 'assault', short: 'Assault', name: 'Assault on the walls', when: 'Morning', hour: 10.2,
+    epic: 'Iliad 12 and 16: the Achaeans press the Trojan wall; Patroclus three times climbs “the angle of the high wall”. Andromache names the weak point “by the fig tree” (6.433), on the western side.',
+    arch: 'The citadel wall is Troy VI masonry reused by Troy VIIa: a sloping limestone face about 6 m high and 4–5 m thick, broken by shallow vertical offsets every 9–10 m, once topped with mudbrick. Towers VIg, VIh and VIi and gates VIS and VIT are excavated. Bronze arrowheads and heaps of sling stones belong to the end of VIIa.',
+    recon: 'Arms follow Aegean finds and images of the 15th–13th c. BCE (boar’s-tusk helmets, figure-of-eight and tower shields, the Dendra cuirass, four-spoked chariots) and the Warrior Vase of c. 1200 BCE. Trojan gear is inferred from Hittite and west-Anatolian art; formations and the mudbrick town wall are reconstructions.' },
+  { id: 'sortie', short: 'Sortie', name: 'The Trojan sortie', when: 'Afternoon', hour: 15.4,
+    epic: 'Iliad 8 and 11–15: Hector leads the Trojans out through the gate; chariots carry the champions forward and the Achaeans are pushed back toward their ships.',
+    arch: 'Chariots with four-spoked wheels appear on Mycenaean frescoes and in Linear B inventories; Troy VI–VII produced abundant horse bones. Around the lower town a rock-cut ditch 3–4 m wide, with causeways at the gates, kept chariots away from the walls.',
+    recon: 'The timber gate and its towers stand where the ditch leaves a causeway; their form is conjectural.' },
+  { id: 'horse-left', short: 'The Horse', name: 'The horse on the shore', when: 'Dawn', hour: 6.3,
+    epic: 'Odyssey 8, the Little Iliad and Aeneid 2: the Greeks burn their camp, leave the wooden horse built by Epeius, and sail out of sight behind Tenedos. Laocoön hurls his spear at its flank.',
+    arch: 'No trace of a horse or of the Greek camp has been found — both come only from the poets. Sediment cores do show that a bay of the Dardanelles then reached to within 1–2 km of the city; silt from the Scamander has since pushed the coast about 5 km away.',
+    recon: 'Ancient and modern readers have explained the horse as a siege engine, a ship, or an earthquake sent by Poseidon, lord of horses.' },
+  { id: 'horse-enters', short: 'Into Troy', name: 'The horse enters Troy', when: 'Evening', hour: 18.1,
+    epic: 'The Trojans breach their own gate and haul the horse in with ropes — “we part the walls” (Aeneid 2.234) — then feast and dance around it.',
+    arch: 'The horse is drawn to the open ground before the South Gate (VIT), where excavation found a row of stone stelae — a cult place — at the foot of Tower VIi.',
+    recon: 'The route through the lower town follows the reconstructed street grid; only parts of the town have been excavated.' },
+  { id: 'night-raid', short: 'Night', name: 'Out of the horse', when: 'Night', hour: 1.4,
+    epic: 'Sinon unbars the hatch; the hidden warriors slide down a rope (Aeneid 2.262), kill the sentries and open the gates, while a beacon calls the fleet back from Tenedos.',
+    arch: 'Only the stage is archaeological: the South Gate, Tower VIi and the paved street that climbs into the citadel.',
+    recon: 'About thirty men are shown; ancient authors give anything from 23 to 3,000.' },
+  { id: 'sack', short: 'The Sack', name: 'The sack of Troy', when: 'Before dawn', hour: 4.7,
+    epic: 'Iliou Persis and Aeneid 2: the city burns, Priam dies at his altar, and Aeneas leads survivors out toward Mount Ida.',
+    arch: 'Troy VIIa ended about 1180 BCE in fire: burnt debris, arrowheads, sling stones and unburied human remains lay in and around the citadel. Who the attackers were, and whether this is the war of the poems, cannot be shown.',
+    recon: 'Fires and street fighting are placed freely within the excavated plan.' },
+];
+export const ABOUT = {
+  phase: 'Troy VIIa (Korfmann’s “VIi”), c. 1300–1180 BCE',
+  text: 'The last Late Bronze Age city at Hisarlık. It kept the limestone fortifications of Late Troy VI (VIh), packed small houses and storage jars against the inside of the citadel wall, and was destroyed by fire around 1180 BCE — the level most often linked with the tradition of a Trojan War.',
+  scale: 'Citadel and lower town are at true scale (the citadel is about 200 m across). The bay is drawn 1.2 km from the walls. The summit palace is conjectural: that part of the mound was levelled in antiquity.' };

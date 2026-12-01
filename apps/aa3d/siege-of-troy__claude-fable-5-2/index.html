@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Siege of Troy — Hisarlık, Troy VIIa</title>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+<style>
+:root{--gold:#e0b25a;--arch:#63d2c0;--epic:#f3b54a;--recon:#c3bcd8;--ink:#f3ead8;--panel:rgba(20,15,10,.8);--line:rgba(224,178,90,.32)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c0a08;color:var(--ink);font:12.5px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+#top{position:fixed;left:14px;top:12px;padding:7px 14px 8px;max-width:min(560px,66vw);pointer-events:none;white-space:nowrap}
+#top h1{margin:0;font:600 19px/1.1 Georgia,"Palatino Linotype","Book Antiqua",serif;letter-spacing:.16em;color:#fff3d6;text-transform:uppercase}
+#top p{margin:3px 0 0;font-size:11.5px;color:#e6d6b4}#top p b{color:var(--gold);font-weight:600}
+#info{position:fixed;left:14px;top:70px;width:300px;max-height:calc(100vh - 196px);overflow:auto;padding:10px 13px 11px;transition:opacity .3s,transform .3s;scrollbar-width:thin;scrollbar-color:#6a5632 transparent}
+body.noinfo #info{opacity:0;transform:translateX(-14px);pointer-events:none}
+#info h2{margin:0;font:600 15.5px/1.2 Georgia,serif;color:#fff0cf}
+#pwhen{display:inline-block;margin:3px 0 6px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.src{margin:0 0 7px;padding-left:9px;border-left:3px solid var(--c)}
+.src h3{margin:0 0 1px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--c);font-weight:700}
+.src p{margin:0;font-size:11.2px;line-height:1.36;color:#efe6d2}
+.src.epic{--c:var(--epic)}.src.arch{--c:var(--arch)}.src.recon{--c:var(--recon)}
+details{margin-top:2px;font-size:11.4px;color:#e9dfc8}details summary{cursor:pointer;color:var(--gold);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;outline:none}
+details p{margin:4px 0 0}details b{color:#fff0cf}
+#info-toggle{position:fixed;left:14px;bottom:14px;padding:6px 10px;font-size:11px}
+button{font:inherit;color:var(--ink);background:rgba(34,26,17,.82);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+button:hover{background:rgba(70,52,28,.9);border-color:var(--gold)}
+button.on{background:linear-gradient(#e6b95e,#b98630);color:#221606;border-color:#f5d48a;font-weight:600}
+#views{position:fixed;right:14px;top:12px;display:flex;flex-direction:column;gap:5px;padding:9px;width:150px}
+#views h4,#bar h4{margin:0 0 2px;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700}
+#views button{text-align:left;padding:5px 9px;font-size:11.8px}#views button kbd{float:right;opacity:.55;font:10px ui-monospace,monospace}
+#views .sep{height:1px;background:var(--line);margin:3px 0}
+#bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);padding:8px 12px 9px;width:min(620px,calc(100vw - 390px));min-width:440px}
+#prow{display:flex;gap:5px;align-items:stretch}#phases{display:flex;gap:4px;flex:1}
+#phases button{flex:1;padding:5px 2px 6px;font-size:11.2px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phases button i{display:block;font:600 10px Georgia,serif;opacity:.75;font-style:normal}
+#prev,#next{padding:0 9px;font-size:15px}
+#trow{display:flex;align-items:center;gap:9px;margin-top:7px}#trow label{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700;white-space:nowrap}
+#hour{flex:1;accent-color:#e0b25a;height:16px;margin:0}#hourtxt{font:600 13px ui-monospace,Menlo,Consolas,monospace;min-width:44px;text-align:right;color:#fff0cf}
+#playtime{padding:2px 8px;font-size:10px;min-width:30px}
+.tick{font-size:9.5px;opacity:.6}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;opacity:0;transition:opacity .35s;padding:3px 8px 4px;border-radius:5px;background:rgba(16,12,8,.66);border-left:3px solid var(--c);white-space:nowrap;font-size:11px;line-height:1.25;text-shadow:0 1px 2px #000;will-change:transform}
+.lab b{display:block;font-weight:600;color:#fff}.lab span{display:block;font-size:9.8px;color:#e4dccb;opacity:.92}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:var(--c);opacity:.8}
+.lab.arch{--c:var(--arch)}.lab.epic{--c:var(--epic)}.lab.recon{--c:var(--recon)}
+#legend{display:flex;gap:10px;margin:2px 0 8px;font-size:10px;letter-spacing:.06em;color:#e9dfc8}#legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(--c);vertical-align:-1px}
+#hint{position:fixed;right:14px;bottom:14px;font-size:10.5px;color:#eadfc6;opacity:.85;text-align:right;text-shadow:0 1px 3px #000;transition:opacity .6s;pointer-events:none;max-width:170px}#hint.gone{opacity:.0}
+#skip{display:none;position:fixed;left:50%;top:14px;transform:translateX(-50%);font-size:11.5px;padding:6px 14px;border-radius:16px}
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at center,rgba(40,28,16,.55),rgba(8,6,4,.86));transition:opacity .9s;z-index:5;text-align:center}
+body.ready #loading{opacity:0;pointer-events:none}
+#loading h1{margin:0;font:600 26px Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:#fff0cf}
+#loadbar{width:240px;height:3px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}#loadbar i{display:block;height:100%;width:5%;background:var(--gold);transition:width .4s}
+#loadmsg{font-size:12px;color:#e6d6b4;letter-spacing:.06em}
+@media (max-width:760px){#info{width:250px}#views{width:124px}#bar{width:calc(100vw - 28px);bottom:8px}#info-toggle,#hint{display:none}#info{max-height:calc(100vh - 230px)}}
+@media (max-height:520px){#info{max-height:calc(100vh - 180px)}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="top" class="panel"><h1>The Siege of Troy</h1><p>Hisarlık · shown as <b>Troy VIIa</b> (VIi), c. 1180 BCE, within the walls of Late Troy VI</p></div>
+<div id="info" class="panel">
+  <h2 id="ptitle">1. Assault on the walls</h2><span id="pwhen">Morning</span>
+  <div id="legend"><span style="--c:var(--arch)">Archaeology</span><span style="--c:var(--epic)">Epic tradition</span><span style="--c:var(--recon)">Reconstruction</span></div>
+  <div class="src epic"><h3>Epic tradition</h3><p id="pepic"></p></div>
+  <div class="src arch"><h3>Archaeology</h3><p id="parch"></p></div>
+  <div class="src recon"><h3>Reconstruction</h3><p id="precon"></p></div>
+  <details><summary>Which Troy is this?</summary><p><b id="aphase"></b> — <span id="atext"></span></p><p id="ascale"></p></details>
+</div>
+<div id="views" class="panel">
+  <h4>View</h4>
+  <button data-v="fly">Fly over the plain<kbd>F</kbd></button>
+  <button data-v="walls">From the walls<kbd>W</kbd></button>
+  <button data-v="plain">From the plain<kbd>P</kbd></button>
+  <button data-v="above">From above<kbd>A</kbd></button>
+  <div class="sep"></div>
+  <button data-v="citadel">Citadel</button>
+  <button data-v="camp">Greek camp<kbd>C</kbd></button>
+  <button data-v="horse">The horse<kbd>H</kbd></button>
+  <div class="sep"></div>
+  <button id="lab" class="on">Labels<kbd>L</kbd></button>
+</div>
+<button id="skip">Skip the fly-over ▸</button>
+<div id="bar" class="panel">
+  <div id="prow"><button id="prev" title="Previous phase">‹</button><div id="phases"></div><button id="next" title="Next phase">›</button></div>
+  <div id="trow"><label for="hour">Time of day</label><span class="tick">☾</span><input id="hour" type="range" min="0" max="24" step="0.05" value="10"><span class="tick">☾</span><span id="hourtxt">10:00</span><button id="playtime" title="Let time run">▶</button></div>
+</div>
+<button id="info-toggle" title="Show or hide the notes">Notes</button>
+<div id="hint">Drag to look · scroll to zoom · right-drag to pan<br>Keys 1–6 change the phase (click the scene first)</div>
+<div id="loading"><h1>The Siege of Troy</h1><div id="loadbar"><i></i></div><div id="loadmsg">Loading…</div></div>
+<script type="module" src="./assets/js/main.js"></script>
+</body>
+</html>

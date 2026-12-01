@@ -1,0 +1,5 @@
+// Individually addressable fasteners and jewel settings. Coordinates are on their
+// parent plate; the inspection lens can lift out one member of a fitted set.
+export const fittings={screws:[['Upper bridge · A',-.126,2.293,0,.110],['Upper bridge · B',1.74,1.502,0,.126],['Train bridge screw',2.19,.90,0,.088],['Barrel bridge screw',-2.16,.99,-.24,.104],['Cock screw · A',-1.48,-1.661,.067,.123],['Cock screw · B',-1.23,-2.10,.067,.072],['Escape cock screw',2.255,-.83,-.002,.093]],jewels:[['Centre pivot jewel',0,0,0,.086],['Third pivot jewel',.83,.83,0,.081],['Fourth pivot jewel',1.42,-.02,0,.074],['Escape pivot jewel',1.45,-1.07,-.007,.064],['Pallet pivot jewel',.86,-1.29,-.104,.042],['Balance cap jewel',-.04,-1.5,.076,.112]],bezelbolts:Array.from({length:6},(_,i)=>{let a=i*Math.PI/3+16*Math.PI/180;return ['Bezel fastener · '+String.fromCharCode(65+i),Math.cos(a)*2.744,Math.sin(a)*2.744,0,.066]})};
+
+fittings.lowerjewels=fittings.jewels.map((f,i)=>[f[0].replace('jewel','lower jewel'),-f[1],f[2],0,[.078,.071,.068,.056,.043,.09][i]]);

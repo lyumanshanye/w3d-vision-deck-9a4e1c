@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Booth Mix — a sound-design playground</title>
+<style>
+  :root{
+    --bg:#120c1e; --panel:#1d1330; --panel2:#241740;
+    --ink:#fff7ea; --ink-dim:#a394c8;
+    --pink:#ff4fa3; --cyan:#29e6ff; --lime:#b8ff3c; --orange:#ff8a2a; --violet:#8a5cff;
+    --shadow:0 10px 24px rgba(0,0,0,.45);
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;
+    overflow:hidden; -webkit-user-select:none; user-select:none;
+    touch-action:none;
+  }
+  #app{ position:fixed; inset:0; }
+  canvas{ display:block; }
+
+  /* ---------- top bar ---------- */
+  #topbar{
+    position:fixed; top:0; left:0; right:0; z-index:20;
+    display:flex; align-items:center; gap:14px;
+    padding:12px 18px 10px;
+    background:linear-gradient(180deg, rgba(18,12,30,.92), rgba(18,12,30,0));
+    pointer-events:none;
+  }
+  #topbar > *{ pointer-events:auto; }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand .dot{
+    width:14px; height:14px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffd7ec, var(--pink) 60%);
+    box-shadow:0 0 14px var(--pink);
+    animation:pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.25); } }
+  .brand h1{
+    font-size:19px; letter-spacing:.14em; font-weight:900; text-transform:uppercase;
+  }
+  .brand h1 span{ color:var(--pink); }
+  .brand small{ display:block; font-size:10.5px; letter-spacing:.08em; color:var(--ink-dim); font-weight:700; }
+  .top-spacer{ flex:1; }
+  .pill{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel); border:2px solid rgba(255,255,255,.09);
+    border-radius:999px; padding:7px 14px; font-size:12.5px; font-weight:800;
+    box-shadow:var(--shadow); white-space:nowrap;
+  }
+  .pill b{ color:var(--cyan); font-variant-numeric:tabular-nums; }
+  .btn{
+    cursor:pointer; border:2px solid rgba(255,255,255,.12);
+    background:var(--panel2); color:var(--ink);
+    border-radius:14px; padding:9px 15px; font:inherit; font-size:13px; font-weight:900;
+    letter-spacing:.04em; box-shadow:var(--shadow);
+    transition:transform .08s ease, background .15s ease, border-color .15s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); border-color:rgba(255,255,255,.3); }
+  .btn:active{ transform:translateY(1px) scale(.98); }
+  .btn.primary{ background:linear-gradient(160deg, var(--pink), #d62f8c); border-color:transparent; }
+  .btn.primary:hover{ filter:brightness(1.1); }
+  .btn.wide{ width:100%; }
+
+  /* ---------- console ---------- */
+  #console{
+    position:fixed; left:50%; bottom:14px; transform:translateX(-50%);
+    z-index:20; width:min(1180px, calc(100vw - 24px));
+    background:linear-gradient(180deg, #221540 0%, #191030 100%);
+    border:2px solid rgba(255,255,255,.1);
+    border-radius:26px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.08);
+    padding:14px 16px 12px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  #console::before{
+    content:""; position:absolute; inset:6px 6px auto 6px; height:4px; border-radius:4px;
+    background:linear-gradient(90deg, var(--pink), var(--orange), var(--lime), var(--cyan), var(--violet));
+    opacity:.85;
+  }
+  .console-row{ display:flex; align-items:stretch; gap:12px; }
+  .knob-cell{
+    display:flex; flex-direction:column; align-items:center; gap:7px;
+    background:rgba(0,0,0,.22); border:2px solid rgba(255,255,255,.07);
+    border-radius:18px; padding:12px 8px 9px; flex:0 1 auto;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .knob-cell:hover{ border-color:rgba(255,255,255,.18); }
+  .knob-cell .knob-label{
+    font-size:11px; font-weight:900; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink-dim);
+  }
+  .knob-cell .knob-read{
+    font-size:13px; font-weight:900; font-variant-numeric:tabular-nums;
+    color:var(--acc, var(--cyan)); min-height:16px;
+  }
+  .knob-wrap{ position:relative; width:96px; height:96px; }
+  .knob{
+    position:absolute; inset:0; width:100%; height:100%;
+    cursor:grab; touch-action:none; -webkit-tap-highlight-color:transparent;
+    outline:none;
+  }
+  .knob:active{ cursor:grabbing; }
+  .knob:focus-visible{ filter:drop-shadow(0 0 6px var(--acc)); }
+  .knob-svg{ width:100%; height:100%; overflow:visible; display:block; }
+  .knob .ring-bg{ stroke:rgba(255,255,255,.10); }
+  .knob .ring-arc{ transition:stroke .2s ease; }
+  .knob .body{ fill:url(#knobBody); stroke:rgba(0,0,0,.5); stroke-width:2; }
+  .knob .rim{ fill:none; stroke:rgba(255,255,255,.16); stroke-width:3; }
+  .knob .pointer{ stroke:var(--acc); stroke-width:7; stroke-linecap:round;
+    filter:drop-shadow(0 0 5px var(--acc)); }
+  .knob .hub{ fill:rgba(255,255,255,.25); }
+  .knob .tick{ stroke:rgba(255,255,255,.28); stroke-width:2.5; stroke-linecap:round; }
+
+  .console-mid{
+    flex:1 1 auto; display:flex; flex-direction:column; gap:8px;
+    min-width:220px;
+  }
+  #meter{
+    flex:1; min-height:44px; border-radius:14px;
+    background:rgba(0,0,0,.3); border:2px solid rgba(255,255,255,.07);
+    display:flex; align-items:center; justify-content:center; overflow:hidden;
+  }
+  #meter canvas{ width:100%; height:100%; display:block; }
+  .presets{ display:flex; gap:8px; }
+  .presets .btn{ flex:1; padding:8px 6px; font-size:12px; border-radius:12px; }
+  .presets .btn.active{
+    background:linear-gradient(160deg, var(--violet), #5f34d8);
+    border-color:transparent;
+  }
+
+  .console-side{
+    flex:0 0 172px; display:flex; flex-direction:column; gap:8px;
+    background:rgba(0,0,0,.22); border:2px solid rgba(255,255,255,.07);
+    border-radius:18px; padding:12px 12px 10px;
+  }
+  .side-title{ font-size:11px; font-weight:900; letter-spacing:.16em; text-transform:uppercase; color:var(--ink-dim); }
+  .tap-row{ display:flex; gap:8px; }
+  .tap-btn{
+    flex:1; cursor:pointer; border:none; border-radius:12px; padding:9px 4px;
+    font:inherit; font-size:12px; font-weight:900; letter-spacing:.05em;
+    color:#241028; box-shadow:0 4px 0 rgba(0,0,0,.35);
+    transition:transform .06s ease, box-shadow .06s ease, filter .15s ease;
+  }
+  .tap-btn:hover{ filter:brightness(1.08); }
+  .tap-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.35); }
+  #tapKick{ background:linear-gradient(180deg,#ff8ac2,var(--pink)); }
+  #tapSnare{ background:linear-gradient(180deg,#9ff0ff,var(--cyan)); color:#06222b; }
+  #tapHat{ background:linear-gradient(180deg,#e2ff8f,var(--lime)); color:#25310a; }
+  .side-hint{ font-size:10.5px; line-height:1.45; color:var(--ink-dim); font-weight:700; }
+  .side-hint b{ color:var(--ink); }
+  #muteBtn{ margin-top:auto; }
+
+  /* ---------- toast ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:238px; transform:translateX(-50%) translateY(14px);
+    z-index:30; background:var(--panel2); border:2px solid rgba(255,255,255,.14);
+    border-radius:999px; padding:9px 20px; font-size:13.5px; font-weight:900;
+    box-shadow:var(--shadow); opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  #toast b{ color:var(--cyan); }
+
+  /* ---------- about ---------- */
+  #about{
+    position:fixed; inset:0; z-index:40; display:none;
+    align-items:center; justify-content:center;
+    background:rgba(10,6,18,.72); backdrop-filter:blur(6px);
+  }
+  #about.show{ display:flex; }
+  #about .card{
+    width:min(520px, calc(100vw - 40px));
+    background:var(--panel); border:2px solid rgba(255,255,255,.14);
+    border-radius:24px; padding:26px 28px; box-shadow:var(--shadow);
+  }
+  #about h2{ font-size:22px; letter-spacing:.06em; margin-bottom:14px; }
+  #about h2 span{ color:var(--pink); }
+  #about ul{ list-style:none; display:flex; flex-direction:column; gap:11px; margin-bottom:20px; }
+  #about li{ display:flex; gap:12px; align-items:flex-start; font-size:13.5px; line-height:1.5; color:#d9cdf3; }
+  #about li .ic{
+    flex:0 0 34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:17px; background:rgba(255,255,255,.08);
+  }
+  #about li b{ color:var(--ink); }
+
+  @media (max-width: 900px){
+    .console-row{ flex-wrap:wrap; }
+    .console-mid{ order:-1; flex-basis:100%; }
+    .console-side{ flex:1 1 100%; flex-direction:row; align-items:center; }
+    .console-side .side-hint{ display:none; }
+    .knob-wrap{ width:82px; height:82px; }
+    #toast{ bottom:auto; top:64px; }
+  }
+</style>
+  <script type="module" crossorigin src="./assets/index-D_eEXVTx.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <radialGradient id="knobBody" cx="38%" cy="30%" r="80%">
+        <stop offset="0%" stop-color="#4a3585" />
+        <stop offset="55%" stop-color="#2a1c4e" />
+        <stop offset="100%" stop-color="#150d29" />
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="dot"></div>
+      <div>
+        <h1>Booth<span>Mix</span></h1>
+        <small>control-booth sound playground</small>
+      </div>
+    </div>
+    <div class="top-spacer"></div>
+    <div class="pill">ROOM&nbsp;RT60 <b id="rt60Val">0.00s</b></div>
+    <div class="pill">CUT <b id="cutVal">0 dB</b></div>
+    <div class="pill">TILT <b id="tiltVal">0 dB</b></div>
+    <div class="pill">MIX <b id="mixVal">0%</b></div>
+    <button class="btn" id="helpBtn" title="How to play">?</button>
+  </header>
+
+  <section id="console" aria-label="mixing console">
+    <div class="console-row">
+      <div class="knob-cell" style="--acc:var(--pink)">
+        <div class="knob-wrap" id="knobReverb"></div>
+        <div class="knob-label">Reverb</div>
+        <div class="knob-read" id="readReverb">0%</div>
+      </div>
+      <div class="knob-cell" style="--acc:var(--cyan)">
+        <div class="knob-wrap" id="knobFilter"></div>
+        <div class="knob-label">Filter</div>
+        <div class="knob-read" id="readFilter">12 kHz</div>
+      </div>
+      <div class="knob-cell" style="--acc:var(--lime)">
+        <div class="knob-wrap" id="knobTilt"></div>
+        <div class="knob-label">Tilt</div>
+        <div class="knob-read" id="readTilt">0 dB</div>
+      </div>
+      <div class="knob-cell" style="--acc:var(--orange)">
+        <div class="knob-wrap" id="knobMix"></div>
+        <div class="knob-label">Mix</div>
+        <div class="knob-read" id="readMix">0%</div>
+      </div>
+
+      <div class="console-mid">
+        <div id="meter"><canvas id="meterCanvas"></canvas></div>
+        <div class="presets">
+          <button class="btn" data-preset="dry">DRY</button>
+          <button class="btn" data-preset="hall">HALL</button>
+          <button class="btn" data-preset="cave">CAVE</button>
+          <button class="btn" data-preset="party">PARTY</button>
+        </div>
+      </div>
+
+      <div class="console-side">
+        <div class="side-title">Play the room</div>
+        <div class="tap-row">
+          <button class="tap-btn" id="tapKick">KICK</button>
+          <button class="tap-btn" id="tapSnare">SNARE</button>
+          <button class="tap-btn" id="tapHat">HAT</button>
+        </div>
+        <div class="side-hint">
+          <b>Drag</b> knobs up/down · <b>tap</b> the room to make it sing ·
+          <b>scroll</b> to zoom, drag the dark air to orbit
+        </div>
+        <button class="btn" id="muteBtn">🔊 SOUND ON</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+
+  <div id="about">
+    <div class="card">
+      <h2>Booth<span>Mix</span> — how to play</h2>
+      <ul>
+        <li><div class="ic">🎛️</div><div><b>Drag the chunky knobs</b> (or click a knob to nudge it). Reverb swells the architecture, Filter flattens or deepens the room, Tilt tilts the tone, Mix blends dry &amp; wet.</div></li>
+        <li><div class="ic">👆</div><div><b>Tap the stage</b> — the stage, the speaker stacks, the crowd and even the booth console all make sound and light up. The floor ripples where you tap.</div></li>
+        <li><div class="ic">🎧</div><div><b>Sound is real</b> — a WebAudio reverb tail, filter and tilt follow your knobs. Click <b>SOUND ON</b> first, then tap the room.</div></li>
+        <li><div class="ic">🎬</div><div><b>Presets</b> morph the whole room in one click. Drag empty space to orbit, scroll to zoom.</div></li>
+      </ul>
+      <button class="btn primary wide" id="closeAbout">Let's mix!</button>
+    </div>
+  </div>
+
+</body>
+</html>

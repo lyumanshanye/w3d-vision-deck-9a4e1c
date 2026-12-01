@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1014" />
+    <link rel="icon" href="data:," />
+    <title>Floodgate Control · Dam 07</title>
+    <script type="module" crossorigin src="./assets/index-DYx79o6E.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CXDBa6R_.css">
+  </head>
+  <body>
+    <div id="app">
+      <div id="scene" aria-label="Interactive 3D floodgate dam"></div>
+
+      <header class="hud-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">▲</span>
+          <div>
+            <h1>FLOODGATE CONTROL</h1>
+            <p>DAM 07 · INDUSTRIAL WATER WORKS</p>
+          </div>
+        </div>
+        <div class="status-cluster">
+          <div class="status-pill">
+            <span>PRESSURE</span>
+            <strong id="pressureValue">55%</strong>
+          </div>
+          <div class="status-pill">
+            <span>FLOW</span>
+            <strong id="flowValue">0 m³/s</strong>
+          </div>
+          <div class="alert-pill" id="alertPill">NOMINAL</div>
+        </div>
+      </header>
+
+      <aside class="gauge-panel" aria-label="Reservoir pressure gauge">
+        <div class="gauge-title">RESERVOIR PRESSURE</div>
+        <svg viewBox="0 0 200 170" class="gauge-svg">
+          <path class="gauge-track" d="M 30 140 A 70 70 0 0 1 170 140" />
+          <path class="gauge-danger" d="M 143 86 A 70 70 0 0 1 170 140" />
+          <g class="gauge-ticks" id="gaugeTicks"></g>
+          <line id="gaugeNeedle" x1="100" y1="140" x2="100" y2="62" class="gauge-needle" />
+          <circle cx="100" cy="140" r="7" class="gauge-hub" />
+          <text x="100" y="162" class="gauge-label" text-anchor="middle">PSI</text>
+        </svg>
+        <div class="gauge-readout"><strong id="gaugeValue">55</strong><span>%</span></div>
+      </aside>
+
+      <div class="scene-hint">
+        <span class="hint-dot"></span>
+        DRAG TO ORBIT · SCROLL TO ZOOM · CLICK A GATE
+      </div>
+
+      <footer class="console">
+        <div class="console-head">
+          <span>GATE ARRAY</span>
+          <span id="gateSummary">0 / 3 OPEN</span>
+        </div>
+        <div class="gates" id="gateControls"></div>
+        <div class="console-actions">
+          <button id="openAll" class="action-btn">OPEN ALL</button>
+          <button id="closeAll" class="action-btn">CLOSE ALL</button>
+          <button id="purge" class="action-btn purge-btn">PURGE</button>
+          <button id="soundToggle" class="action-btn sound-btn">SOUND ON</button>
+        </div>
+      </footer>
+
+      <div id="toast" class="toast" role="status"></div>
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="scanlines" aria-hidden="true"></div>
+    </div>
+  </body>
+</html>

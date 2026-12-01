@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080b0f" />
+    <title>VERTICA — Glass Elevator Study</title>
+    <script type="module" crossorigin src="./assets/index-BuSzYhfS.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BErraaeL.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Interactive 3D glass elevator in a multi-story apartment building"></canvas>
+      <div class="vignette"></div>
+      <div class="grain"></div>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">V</div>
+          <div class="brand-text">
+            <span class="brand-name">VERTICA</span>
+            <span class="brand-sub">Glass Elevator Study · 06</span>
+          </div>
+        </div>
+        <div class="view-switch" role="group" aria-label="Camera view">
+          <button class="view-btn active" data-view="building">Building</button>
+          <button class="view-btn" data-view="elevator">Elevator</button>
+          <button class="view-btn" data-view="system">System</button>
+        </div>
+      </header>
+
+      <aside class="destination-panel">
+        <div class="panel-head">
+          <span class="eyebrow">Destination</span>
+          <span class="live-dot"></span>
+        </div>
+        <div class="floor-list" id="floor-list"></div>
+        <div class="ride-status">
+          <div class="status-row">
+            <span class="status-label">Car status</span>
+            <span class="status-value" id="status-value">Idle</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Door</span>
+            <span class="status-value" id="door-value">Closed</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+      </aside>
+
+      <aside class="info-panel">
+        <div class="current-floor">
+          <span class="eyebrow">Current floor</span>
+          <div class="floor-number" id="current-floor">01</div>
+          <div class="floor-name" id="current-floor-name">Garden Suite</div>
+        </div>
+        <div class="specs">
+          <div><span>Drive</span><b>Electric traction</b></div>
+          <div><span>Capacity</span><b>1,000 kg · 13 pax</b></div>
+          <div><span>Speed</span><b>1.6 m/s</b></div>
+          <div><span>Shaft</span><b>Exposed · glass</b></div>
+        </div>
+        <div class="system-legend" id="system-legend">
+          <span class="eyebrow">Exposed system</span>
+          <div class="legend-item"><i class="swatch cable"></i>Traction cables</div>
+          <div class="legend-item"><i class="swatch rail"></i>Guide rails</div>
+          <div class="legend-item"><i class="swatch weight"></i>Counterweight</div>
+        </div>
+      </aside>
+
+      <div class="annotation-layer" id="annotations"></div>
+
+      <footer class="bottombar">
+        <div class="hint">
+          <span class="mouse-icon"></span>
+          Drag to orbit · Scroll to zoom · Select a floor to call the car
+        </div>
+        <div class="coordinates" id="coordinates">X 00.0 · Y 00.0 · Z 00.0</div>
+      </footer>
+
+      <div class="loading" id="loading">
+        <div class="loading-inner">
+          <div class="loading-mark">V</div>
+          <div class="loading-title">CALIBRATING ELEVATOR</div>
+          <div class="loading-bar"><div></div></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

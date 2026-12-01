@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glass Elevator — Atrium Residence</title>
+  <style>
+    :root {
+      --panel-bg: rgba(10, 14, 20, 0.72);
+      --panel-border: rgba(120, 180, 255, 0.22);
+      --accent: #57c7ff;
+      --accent-dim: #2a6f9e;
+      --text: #dfe9f5;
+      --text-dim: #8fa3b8;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #05070c; }
+    body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--text); }
+    #app { position: fixed; inset: 0; }
+    canvas { display: block; }
+
+    .ui { position: fixed; z-index: 10; }
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* ---------- top-left: title + status ---------- */
+    #hud { top: 18px; left: 18px; padding: 14px 18px; min-width: 250px; }
+    #hud h1 {
+      font-size: 15px; font-weight: 600; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--text);
+    }
+    #hud h1 span { color: var(--accent); }
+    #hud .sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; letter-spacing: 0.05em; }
+    #statusRow { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+    #led {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #39424e; box-shadow: 0 0 0 2px rgba(255,255,255,0.06) inset;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    #led.idle { background: #39424e; }
+    #led.calling { background: #ffb84d; box-shadow: 0 0 10px 2px rgba(255,184,77,0.55); }
+    #led.moving { background: #57c7ff; box-shadow: 0 0 12px 3px rgba(87,199,255,0.6); animation: pulse 0.9s infinite alternate; }
+    #led.arrived { background: #5dff9a; box-shadow: 0 0 12px 3px rgba(93,255,154,0.6); }
+    @keyframes pulse { from { opacity: 0.55; } to { opacity: 1; } }
+    #stateText { font-size: 13px; font-weight: 600; letter-spacing: 0.03em; }
+    #floorReadout { margin-top: 10px; display: flex; align-items: baseline; gap: 8px; }
+    #floorNum {
+      font-family: "Consolas", "SF Mono", monospace; font-size: 34px; font-weight: 700;
+      color: var(--accent); line-height: 1;
+      text-shadow: 0 0 14px rgba(87,199,255,0.45);
+      min-width: 44px; text-align: center;
+    }
+    #floorName { font-size: 12px; color: var(--text-dim); letter-spacing: 0.08em; text-transform: uppercase; }
+
+    /* ---------- right: floor buttons ---------- */
+    #panel { top: 18px; right: 18px; width: 218px; padding: 14px; }
+    #panel h2 {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--text-dim); text-align: center; margin-bottom: 12px;
+    }
+    #floorButtons { display: flex; flex-direction: column; gap: 7px; }
+    .fbtn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 12px; border-radius: 9px; cursor: pointer;
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.09);
+      color: var(--text); font-family: inherit; font-size: 13px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      user-select: none;
+    }
+    .fbtn:hover { background: rgba(87,199,255,0.12); border-color: rgba(87,199,255,0.4); }
+    .fbtn:active { transform: scale(0.97); }
+    .fbtn .num {
+      font-family: "Consolas", monospace; font-weight: 700; font-size: 15px;
+      width: 22px; text-align: center; color: var(--text);
+    }
+    .fbtn .lbl { flex: 1; text-align: left; font-size: 12px; color: var(--text-dim); letter-spacing: 0.04em; }
+    .fbtn .dot { width: 8px; height: 8px; border-radius: 50%; background: #2c3540; transition: all 0.15s; }
+    .fbtn.selected { background: rgba(87,199,255,0.16); border-color: rgba(87,199,255,0.55); }
+    .fbtn.selected .num { color: var(--accent); }
+    .fbtn.selected .lbl { color: var(--text); }
+    .fbtn.selected .dot { background: var(--accent); box-shadow: 0 0 8px 2px rgba(87,199,255,0.7); }
+    .fbtn.here .dot { background: #5dff9a; box-shadow: 0 0 8px 2px rgba(93,255,154,0.7); }
+    .fbtn:disabled { opacity: 0.45; cursor: default; }
+    .fbtn:disabled:hover { background: rgba(255,255,255,0.045); border-color: rgba(255,255,255,0.09); }
+
+    /* ---------- bottom-left: controls ---------- */
+    #controls { bottom: 18px; left: 18px; padding: 12px 14px; max-width: 300px; }
+    #controls .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    #controls .row:last-child { margin-bottom: 0; }
+    #controls label { font-size: 11px; color: var(--text-dim); letter-spacing: 0.06em; text-transform: uppercase; width: 86px; }
+    #controls input[type="range"] { flex: 1; accent-color: var(--accent); height: 4px; }
+    #controls .val { font-family: "Consolas", monospace; font-size: 11px; color: var(--text); width: 34px; text-align: right; }
+    .tbtn {
+      font-family: inherit; font-size: 11px; letter-spacing: 0.05em;
+      padding: 5px 10px; border-radius: 7px; cursor: pointer;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text); transition: all 0.15s;
+    }
+    .tbtn:hover { background: rgba(87,199,255,0.14); border-color: rgba(87,199,255,0.45); }
+    .tbtn.on { background: rgba(87,199,255,0.2); border-color: var(--accent); color: var(--accent); }
+
+    /* ---------- bottom-right: hints ---------- */
+    #hints { bottom: 18px; right: 18px; padding: 10px 14px; font-size: 11px; color: var(--text-dim); line-height: 1.7; letter-spacing: 0.03em; }
+    #hints b { color: var(--text); font-weight: 600; }
+
+    /* ---------- loading ---------- */
+    #loading {
+      position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: #05070c; transition: opacity 0.6s;
+    }
+    #loading.done { opacity: 0; pointer-events: none; }
+    #loading .ring {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 3px solid rgba(87,199,255,0.15); border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loading p { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
+
+    @media (max-width: 760px) {
+      #hud { min-width: 0; padding: 10px 12px; }
+      #panel { width: 168px; }
+      #hints { display: none; }
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/index-D5bulg4M.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="loading" class="ui">
+    <div class="ring"></div>
+    <p>Assembling elevator shaft</p>
+  </div>
+
+  <div id="hud" class="ui panel">
+    <h1>Glass <span>Elevator</span></h1>
+    <div class="sub">Atrium Residence · 6 storeys</div>
+    <div id="statusRow">
+      <div id="led" class="idle"></div>
+      <div id="stateText">Standby</div>
+    </div>
+    <div id="floorReadout">
+      <div id="floorNum">1</div>
+      <div id="floorName">Ground Floor</div>
+    </div>
+  </div>
+
+  <div id="panel" class="ui panel">
+    <h2>Select Floor</h2>
+    <div id="floorButtons"></div>
+  </div>
+
+  <div id="controls" class="ui panel">
+    <div class="row">
+      <label>Speed</label>
+      <input id="speed" type="range" min="1" max="10" value="5" />
+      <span class="val" id="speedVal">5</span>
+    </div>
+    <div class="row">
+      <button class="tbtn" id="viewAtrium">Atrium View</button>
+      <button class="tbtn" id="viewCabin">Ride Along</button>
+      <button class="tbtn" id="viewTop">Overhead</button>
+    </div>
+  </div>
+
+  <div id="hints" class="ui panel">
+    <b>Drag</b> orbit &nbsp;·&nbsp; <b>Scroll</b> zoom &nbsp;·&nbsp; <b>Right-drag</b> pan<br/>
+    Pick a floor to call the cab. Watch the traction machine, counterweight and guide rails work.
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>STELLAR DRIFT — 3D Pinball</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#05060d;
+               font-family:"Segoe UI", Arial, Helvetica, sans-serif; color:#dfe7ff; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; }
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; inset:0; pointer-events:none; user-select:none; }
+  .panel {
+     position:absolute; background:rgba(8,12,26,0.55); border:1px solid rgba(120,180,255,0.25);
+     border-radius:10px; padding:10px 14px; /*backdrop-filter: blur(4px);*/
+     box-shadow:0 0 18px rgba(0,0,0,0.5) inset, 0 0 22px rgba(60,120,255,0.10);
+  }
+  #scorePanel { left:16px; top:14px; min-width:230px; }
+  #scoreLabel { font-size:11px; letter-spacing:3px; color:#7fb1ff; opacity:0.85; }
+  #scoreValue { font-size:34px; font-weight:700; letter-spacing:2px; color:#fff;
+                text-shadow:0 0 14px rgba(110,180,255,0.85); font-variant-numeric:tabular-nums; }
+  #ballPanel { left:16px; top:118px; min-width:230px; }
+  .krow { display:flex; justify-content:space-between; gap:12px; font-size:13px; line-height:1.6; }
+  .krow b { color:#fff; font-weight:600; }
+  .muted { color:#8ea6d8; }
+  #ballDots { display:flex; gap:6px; margin-top:6px; }
+  .dot { width:13px; height:13px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff, #7788aa 60%, #2b3242);
+         box-shadow:0 0 8px rgba(160,200,255,0.5); }
+  .dot.used { background:rgba(255,255,255,0.07); box-shadow:none; }
+  #multPanel { right:16px; top:14px; text-align:right; min-width:120px; }
+  #multValue { font-size:26px; font-weight:700; color:#ffd76a; text-shadow:0 0 14px rgba(255,190,60,0.8); }
+  #comboPanel { right:16px; top:104px; text-align:right; }
+  #eventPanel {
+     position:absolute; left:50%; top:12px; transform:translateX(-50%);
+     display:flex; flex-direction:column; align-items:center; gap:6px; width:520px; max-width:60vw;
+  }
+  .evt {
+     padding:5px 16px; border-radius:999px; font-size:15px; font-weight:600; letter-spacing:1px;
+     background:linear-gradient(180deg, rgba(30,60,130,0.85), rgba(12,22,50,0.85));
+     border:1px solid rgba(140,190,255,0.45); color:#eaf2ff;
+     text-shadow:0 0 10px rgba(120,190,255,0.9); animation:evtIn .28s ease-out; white-space:nowrap;
+  }
+  .evt.big { font-size:20px; border-color:rgba(255,210,110,0.6); color:#ffe9b0;
+             background:linear-gradient(180deg, rgba(120,80,20,0.85), rgba(60,40,10,0.85));
+             text-shadow:0 0 14px rgba(255,200,90,0.95); }
+  @keyframes evtIn { from { transform:translateY(-14px) scale(0.9); opacity:0; }
+                     to   { transform:translateY(0)    scale(1);   opacity:1; } }
+  .evt.out { animation:evtOut .4s ease-in forwards; }
+  @keyframes evtOut { to { opacity:0; transform:translateY(-16px) scale(0.92); } }
+
+  #bottomBar {
+     position:absolute; left:50%; bottom:12px; transform:translateX(-50%);
+     display:flex; gap:18px; align-items:center; padding:8px 16px;
+     background:rgba(8,12,26,0.6); border:1px solid rgba(120,180,255,0.22); border-radius:999px;
+  }
+  .kbd { display:inline-block; min-width:22px; padding:2px 7px; border-radius:6px; font-size:12px; font-weight:700;
+         background:#1b2540; border:1px solid #3d5488; color:#cfe0ff; box-shadow:0 2px 0 #0a1020; }
+  .hint { font-size:12.5px; color:#9fb4de; }
+  #focusHint { position:absolute; left:50%; bottom:64px; transform:translateX(-50%);
+               font-size:13px; color:#9fd3ff; background:rgba(6,12,28,0.75);
+               border:1px solid rgba(120,190,255,0.35); padding:6px 14px; border-radius:999px;
+               animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:0.75; } 50% { opacity:1; } }
+  #loading { position:fixed; inset:0; display:flex; flex-direction:column; gap:14px;
+             align-items:center; justify-content:center; background:#05060d; z-index:50;
+             transition:opacity .5s; font-size:15px; color:#9fc4ff; letter-spacing:2px; }
+  #loading .bar { width:280px; height:5px; border-radius:4px; background:#101830; overflow:hidden; }
+  #loading .bar i { display:block; height:100%; width:35%; background:linear-gradient(90deg,#3f7cff,#8fd0ff);
+                    animation:load 1.1s ease-in-out infinite; }
+  @keyframes load { 0%{margin-left:-35%;} 100%{margin-left:100%;} }
+  #loading.hidden { opacity:0; pointer-events:none; }
+  .title { font-size:13px; letter-spacing:6px; color:#bcd8ff; }
+  .sub { font-size:11px; color:#5f739c; letter-spacing:2px; }
+  #camTip { position:absolute; right:16px; bottom:12px; font-size:11.5px; color:#7f97c4; text-align:right;
+            background:rgba(8,12,26,0.5); padding:6px 10px; border-radius:8px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud">
+  <div class="panel" id="scorePanel">
+    <div id="scoreLabel">SCORE</div>
+    <div id="scoreValue">0</div>
+    <div class="krow"><span class="muted">HIGH</span><b id="highValue">0</b></div>
+  </div>
+  <div class="panel" id="ballPanel">
+    <div class="krow"><span class="muted">BALL</span><b id="ballValue">1 / 3</b></div>
+    <div class="krow"><span class="muted">REMAINING</span><b id="ballsLeftValue">2</b></div>
+    <div id="ballDots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+  </div>
+  <div class="panel" id="multPanel">
+    <div id="scoreLabel" style="font-size:11px;letter-spacing:3px;color:#ffd76a;opacity:.85">MULTIPLIER</div>
+    <div id="multValue">x1</div>
+  </div>
+  <div class="panel" id="comboPanel">
+    <div class="krow"><span class="muted">TARGETS</span><b id="targetValue">0 / 2</b></div>
+    <div class="krow"><span class="muted">BUMPER RUN</span><b id="runValue">0</b></div>
+    <div class="krow"><span class="muted">LIGHTS</span><b id="lightsValue">0 / 6</b></div>
+  </div>
+  <div id="eventPanel"></div>
+  <div id="bottomBar">
+    <span class="hint"><span class="kbd">A</span>/<span class="kbd">←</span> left flipper</span>
+    <span class="hint"><span class="kbd">D</span>/<span class="kbd">→</span> right flipper</span>
+    <span class="hint"><span class="kbd">SPACE</span> hold to charge, release to launch</span>
+    <span class="hint"><span class="kbd">C</span> camera</span>
+    <span class="hint"><span class="kbd">R</span> restart</span>
+  </div>
+  <div id="focusHint" style="display:none">Click the page to take control</div>
+  <div id="camTip">drag / wheel — inspect table &nbsp;•&nbsp; C — camera views</div>
+</div>
+<div id="loading">
+  <div class="title">STELLAR DRIFT</div>
+  <div class="sub">3D PINBALL</div>
+  <div class="bar"><i></i></div>
+  <div id="loadText">warming up the flippers…</div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { mergeGeometries as mergeBufferGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import RAPIER from '@dimforge/rapier3d-compat';
+
+// ===== table.js (inlined) =====
+// =============================================================================
+// STELLAR DRIFT — 3D pinball
+// Physics: Rapier (vendored). Rendering: three.js.
+// Table space: X across (0..TW), Y up, Z down-table (0 = top / shooter lane
+// top, TD = drain). The playfield plane is tilted about the X axis.
+// =============================================================================
+
+const TW = 5.4;      // playfield width between wall inner faces
+const TD = 9.2;      // playfield depth (top to drain)
+const WALL_H = 1.62; // wall height above playfield
+const TILT_DEG = 6.5;
+const TILT = THREE_TILT();
+function THREE_TILT(){ return TILT_DEG * Math.PI / 180; }
+
+const BALL_R = 0.17;
+
+// ---- playfield helpers ------------------------------------------------------
+// Local playfield coords (x, z) with height h above the surface.
+// world = Q_tilt * (x, h, z)  + origin
+function makeFieldFrame() {
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  return q;
+}
+// to world:  y_world = h*cos(t) - z*sin(t) ; z_world = h*sin(t) + z*cos(t)
+function fieldToWorld(x, h, z, out = new THREE.Vector3()) {
+  const c = Math.cos(TILT), s = Math.sin(TILT);
+  out.set(x, h * c - z * s, h * s + z * c);
+  return out;
+}
+function worldToField(p, out = { x:0, h:0, z:0 }) {
+  const c = Math.cos(TILT), s = Math.sin(TILT);
+  out.x = p.x;
+  out.h = p.y * c + p.z * s;
+  out.z = -p.y * s + p.z * c;
+  return out;
+}
+// normal of the playfield in world space
+const FIELD_NORMAL = new THREE.Vector3(0, Math.cos(TILT), -Math.sin(TILT));
+
+// ---- geometry layout -------------------------------------------------------
+// Shooter lane on the right, width SW, separated by a wall from x = TW-SW.
+const SW = 0.95;                       // shooter lane width
+const LANE_X0 = TW - SW;               // left edge of shooter lane
+const LANE_XC = LANE_X0 + SW / 2;      // centre line of the lane
+
+// Flipper geometry
+const FLIP_LEN = 1.18;                 // from pivot to tip
+const FLIP_RAD = 0.17;                 // base radius
+const FLIP_TIPRAD = 0.10;
+const FLIP_GAP = 0.30;                 // gap between flipper tips
+const FLIP_Z = 7.55;                   // z of flipper pivot line
+
+// pivot positions
+const FLIP_L = { x: TW/2 - FLIP_GAP/2 - FLIP_LEN, z: FLIP_Z };
+const FLIP_R = { x: TW/2 + FLIP_GAP/2 + FLIP_LEN, z: FLIP_Z };
+
+// Drain / outlanes
+const DRAIN_Z = TD - 0.05;
+
+// Bumpers (3) top-centre cluster
+const BUMPERS = [
+  { x: TW*0.36, z: 2.55, r: 0.42, color: 0x3ba0ff },
+  { x: TW*0.62, z: 2.30, r: 0.42, color: 0xff5bd0 },
+  { x: TW*0.48, z: 3.65, r: 0.42, color: 0x63ffb0 },
+];
+
+// Drop targets (2) on the left mid-field, facing right
+const DROP_TARGETS = [
+  { x: 0.66, z: 4.35, ang: -0.50 },
+  { x: 0.92, z: 5.00, ang: -0.50 },
+];
+
+// Ramp: enters from the right side above the shooter lane, sweeps across the
+// top and returns down the left. Represented by a polyline of waypoints in
+// field space (x,z), plus a raised height.
+const RAMP_W = 1.0;     // ramp width
+const RAMP_WAYPOINTS = buildRampWaypoints();
+
+function buildRampWaypoints() {
+  // Centre-line waypoints (x, z, height above the playfield).
+  // The ramp begins right where the top arch releases the ball, sweeps around
+  // the upper-left corner, runs down the left side and returns to the middle.
+  const pts = [];
+  const push = (x, z, h) => pts.push(new THREE.Vector3(x, h, z));
+  push(3.35, 0.55, 0.30);
+  push(2.70, 0.45, 0.45);
+  push(2.05, 0.50, 0.62);
+  push(1.45, 0.75, 0.78);
+  push(1.00, 1.20, 0.90);
+  push(0.72, 1.80, 0.96);
+  push(0.62, 2.50, 0.98);
+  push(0.66, 3.25, 0.94);
+  push(0.82, 4.00, 0.84);
+  push(1.15, 4.70, 0.68);
+  push(1.65, 5.15, 0.48);
+  push(2.25, 5.40, 0.28);
+  push(2.85, 5.45, 0.12);
+  push(3.30, 5.42, 0.04);
+  return pts;
+}
+
+// ---- sensor list -----------------------------------------------------------
+const SENSORS = {
+  rampEntry:  { x: 2.70, z: 0.46, r: 0.45 },
+  rampExit:   { x: 3.30, z: 5.42, r: 0.45 },
+};
+
+// ===== audio.js (inlined) =====
+// Tiny WebAudio synth for pinball sounds. Created on first user gesture.
+class Sfx {
+  constructor() { this.ctx = null; this.master = null; this.enabled = true; }
+  ensure() {
+    if (this.ctx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.32;
+      this.master.connect(this.ctx.destination);
+    } catch (e) { this.enabled = false; }
+  }
+  blip(freq = 440, dur = 0.08, type = 'square', gain = 0.5, slide = 0) {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  noise(dur = 0.12, gain = 0.3, hp = 600) {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const f = this.ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp;
+    const g = this.ctx.createGain(); g.gain.value = gain;
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t);
+  }
+  bumper()   { this.blip(660 + Math.random() * 90, 0.10, 'square', 0.5, 320); this.noise(0.05, 0.12, 1800); }
+  sling()    { this.blip(340, 0.09, 'sawtooth', 0.42, 160); }
+  flipper()  { this.noise(0.05, 0.22, 900); this.blip(180, 0.05, 'triangle', 0.28); }
+  target()   { this.blip(880, 0.14, 'square', 0.42, 240); }
+  rampGo()   { this.blip(300, 0.10, 'sine', 0.4, 500); }
+  drain()    { this.blip(220, 0.30, 'sawtooth', 0.4, -150); }
+  launch()   { this.blip(150, 0.22, 'sawtooth', 0.45, 520); }
+  jackpot()  { [0,0.09,0.18,0.30].forEach((d,i)=>setTimeout(()=>this.blip(520*(1+i*0.26),0.16,'square',0.45,90), d*1000)); }
+}
+
+// ===== main.js (inlined) =====
+// =============================================================================
+//  STELLAR DRIFT — a 3-D pinball table
+//  three.js rendering + Rapier physics, all built procedurally.
+// =============================================================================
+
+
+
+
+// ============================================================================
+// 0.  Globals
+// ============================================================================
+let renderer, scene, camera, controls, composer, bloomPass;
+let physicsWorld, eventQueue;
+let ballBody = null, ballMesh = null;
+const clock = new THREE.Clock();
+
+const state = {
+  mode: 'attract',        // 'attract' | 'player'
+  score: 0, high: 0,
+  ball: 1, ballsLeft: 2, inPlay: false,
+  multiplier: 1, multTimer: 0,
+  bumperRun: 0, bumperRunTimer: 0,
+  lights: [false,false,false,false,false,false],
+  targetsDown: [false,false],
+  rampLit: false,
+  ballSaveTimer: 0,
+  plunger: { charge: 0, charging: false, maxCharge: 1.0 },
+  nudges: 0,
+  lastEvents: [],
+  attractStage: 0, attractTimer: 0,
+  launchArmed: false,
+  gameOver: false,
+};
+
+const sfx = new Sfx();
+
+// ============================================================================
+// 1.  Renderer / scene
+// ============================================================================
+async function init() {
+  const app = document.getElementById('app');
+  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1.0);
+  renderer.setSize(Math.max(320, Math.floor(window.innerWidth * RENDER_SCALE)),
+                   Math.max(180, Math.floor(window.innerHeight * RENDER_SCALE)), true);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  app.appendChild(renderer.domElement);
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x05060d);
+  scene.fog = new THREE.Fog(0x05060d, 26, 64);
+
+  camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.05, 200);
+  camera.position.set(0, 11.4, 14.6);
+
+  await RAPIER.init();
+
+  setupLights();
+  await loadEnvironment();
+  buildTable();
+  buildBall();
+  setupPost();
+  setupControls();
+  setupInput();
+
+  window.addEventListener('resize', onResize);
+  document.getElementById('loading').classList.add('hidden');
+  animate();
+}
+
+// ---------------------------------------------------------------------------
+function setupLights() {
+  const key = new THREE.DirectionalLight(0xdfe9ff, 1.55);
+  key.position.set(6, 16, 8);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.radius = 2;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 50;
+  const s = 12;
+  key.shadow.camera.left = -s; key.shadow.camera.right = s;
+  key.shadow.camera.top = s; key.shadow.camera.bottom = -s;
+  key.shadow.bias = -0.0008;
+  scene.add(key);
+  scene.add(key.target);
+
+  const fill = new THREE.DirectionalLight(0x6f8dff, 0.5);
+  fill.position.set(-8, 8, -6);
+  scene.add(fill);
+
+  const rim = new THREE.PointLight(0x3a6cff, 55, 30, 2);
+  rim.position.set(0, 6, -4);
+  scene.add(rim);
+
+  scene.add(new THREE.AmbientLight(0x2a3355, 0.9));
+  scene.add(new THREE.HemisphereLight(0x6d8cff, 0x0a0d18, 0.55));
+}
+
+async function loadEnvironment() {
+  try {
+    const hdr = await new HDRLoader().loadAsync('./assets/env.hdr');
+    // shrink the source: render it to a tiny render target first
+    const small = new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType });
+    const tmpScene = new THREE.Scene();
+    const tmpCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    tmpScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2),
+      new THREE.MeshBasicMaterial({ map: hdr })));
+    renderer.setRenderTarget(small); renderer.render(tmpScene, tmpCam); renderer.setRenderTarget(null);
+    const envTex = small.texture;
+    envTex.mapping = THREE.EquirectangularReflectionMapping;
+    // Downsample through a small PMREM so reflections are cheap.
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+    const rt = pmrem.fromEquirectangular(envTex);
+    scene.environment = rt.texture;
+    scene.environmentIntensity = 0.42;
+    hdr.dispose();
+    pmrem.dispose();
+  } catch (e) { console.warn('env failed', e); }
+}
+
+// ============================================================================
+// 2.  Table construction
+// ============================================================================
+const tableGroup = new THREE.Group();
+const emissiveParts = [];   // { mat, base, glow }
+const lightBulbs = [];
+
+// materials created once and shared
+const MATS = {};
+function makeMats() {
+  const texLoader = new THREE.TextureLoader();
+  const metalMap = texLoader.load('./assets/metal_color.jpg');
+  metalMap.colorSpace = THREE.SRGBColorSpace;
+  metalMap.wrapS = metalMap.wrapT = THREE.RepeatWrapping;
+  const metalNrm = texLoader.load('./assets/metal_normal.jpg');
+  metalNrm.wrapS = metalNrm.wrapT = THREE.RepeatWrapping;
+  const metalRgh = texLoader.load('./assets/metal_rough.jpg');
+  metalRgh.wrapS = metalRgh.wrapT = THREE.RepeatWrapping;
+
+  MATS.field = new THREE.MeshPhongMaterial({ color: 0x11182c, shininess: 42, specular: 0x505a80 });
+  MATS.wall  = new THREE.MeshPhongMaterial({ color: 0x1e2338, shininess: 34, specular: 0x404a6a });
+  MATS.wallCap = new THREE.MeshPhongMaterial({ color: 0x8fa6ff, shininess: 60,
+                                               emissive: 0x223377, emissiveIntensity: 0.7 });
+  MATS.metal = new THREE.MeshPhongMaterial({ color: 0xdfe6f5, map: metalMap, normalMap: metalNrm,
+                                              shininess: 90, specular: 0x99a8cc });
+  MATS.ramp  = new THREE.MeshPhongMaterial({ color: 0x9fb4e0, shininess: 110,
+                                             specular: 0xaac0e8, side: THREE.DoubleSide });
+  MATS.flipper = new THREE.MeshPhongMaterial({ color: 0xe8513f, shininess: 55, specular: 0x664a44 });
+  MATS.flipperRubber = new THREE.MeshPhongMaterial({ color: 0xf0f4ff, shininess: 18 });
+  MATS.glass = new THREE.MeshPhongMaterial({ color: 0x9fc4ff, shininess: 90,
+                                             transparent: true, opacity: 0.09, side: THREE.DoubleSide,
+                                             depthWrite: false });
+  MATS.ball = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 200, specular: 0xffffff,
+                                            reflectivity: 1 });
+  MATS.cabinet = new THREE.MeshPhongMaterial({ color: 0x0d1226, shininess: 24 });
+  MATS.leg = new THREE.MeshPhongMaterial({ color: 0x2a2f45, shininess: 80 });
+}
+
+
+// Merge all static meshes sharing a material into one draw call each.
+function mergeStatics() {
+  const groups = new Map();
+  const tops = [...tableGroup.children];
+  for (const o of tops) {
+    if (!o.isMesh) continue;
+    if (o.userData.dynamic) continue;
+    const mat = o.material;
+    if (!groups.has(mat)) groups.set(mat, []);
+    groups.get(mat).push(o);
+  }
+  for (const [mat, list] of groups) {
+    if (list.length < 2) continue;
+    const geoms = [];
+    for (const o of list) {
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      o.updateMatrixWorld(true);
+      g.applyMatrix4(o.matrixWorld);
+      for (const name of ['normal', 'uv']) {
+        if (!g.attributes[name]) {
+          const n = g.attributes.position.count;
+          g.setAttribute(name, new THREE.BufferAttribute(
+            new Float32Array(n * (name === 'uv' ? 2 : 3)), name === 'uv' ? 2 : 3));
+        }
+      }
+      geoms.push(g);
+    }
+    const merged = mergeBufferGeometries(geoms, false);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = list.some(o => o.castShadow);
+    mesh.receiveShadow = list.some(o => o.receiveShadow);
+    tableGroup.add(mesh);
+    list.forEach(o => { tableGroup.remove(o); o.geometry.dispose(); });
+  }
+  tableGroup.updateMatrixWorld(true);
+}
+
+// --- helper: create a physics box in field space + matching mesh -------------
+function fieldBox(x, h, z, sx, sh, sz, material, opts = {}) {
+  // physics
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  if (opts.rotY) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), opts.rotY));
+  const c = fieldToWorld(x, h, z);
+  const rb = physicsWorld.world.createRigidBody(
+    RAPIER.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z)
+      .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
+  const cd = RAPIER.ColliderDesc.cuboid(sx/2, sh/2, sz/2)
+    .setFriction(opts.friction ?? 0.10)
+    .setRestitution(opts.restitution ?? 0.22);
+  if (opts.events) cd.setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS);
+  physicsWorld.world.createCollider(cd, rb);
+
+  // mesh
+  if (material) {
+    const g = new THREE.BoxGeometry(sx, sh, sz);
+    const m = new THREE.Mesh(g, material);
+    m.position.copy(c);
+    m.quaternion.copy(q);
+    if (opts.rotY) m.rotateY(opts.rotY);
+    m.castShadow = !!opts.shadow;
+    m.receiveShadow = false;
+    tableGroup.add(m);
+    return { body: rb, mesh: m };
+  }
+  return { body: rb, mesh: null };
+}
+
+function fieldCyl(x, h, z, rTop, rBot, height, material, opts = {}) {
+  const c = fieldToWorld(x, h, z);
+  const g = new THREE.CylinderGeometry(rTop, rBot, height, opts.seg || 24, 1, opts.open);
+  const m = new THREE.Mesh(g, material);
+  m.position.copy(c);
+  m.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  m.castShadow = opts.shadow !== false; m.receiveShadow = true;
+  tableGroup.add(m);
+  return m;
+}
+
+// emitter helper: a material whose emissive pulses
+function glowMat(color, intensity = 1.0, base = 0x101426) {
+  const m = new THREE.MeshPhongMaterial({
+    color: base, emissive: color, emissiveIntensity: intensity, shininess: 30,
+  });
+  return m;
+}
+
+// ---------------------------------------------------------------------------
+// 2a.  Playfield surface (the big tilted plane)
+// ---------------------------------------------------------------------------
+let playfieldMesh, playfieldTex;
+function buildPlayfield() {
+  const g = new THREE.PlaneGeometry(TW, TD, 1, 1);
+  g.rotateX(-Math.PI / 2);           // plane in XZ
+  const mesh = new THREE.Mesh(g, MATS.field);
+  mesh.rotation.x = TILT;
+  mesh.position.copy(fieldToWorld(TW / 2, 0, TD / 2));
+  mesh.receiveShadow = true;
+  tableGroup.add(mesh);
+  playfieldMesh = mesh;
+
+  // physics: big cuboid under the plane
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  const c = fieldToWorld(TW / 2, -0.5, TD / 2);
+  const rb = physicsWorld.world.createRigidBody(
+    RAPIER.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z)
+      .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
+  physicsWorld.world.createCollider(
+    RAPIER.ColliderDesc.cuboid(TW/2 + 2, 0.5, TD/2 + 2).setFriction(0.055).setRestitution(0.26), rb);
+
+  // decorative apron / cabinet under the field
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.9, 0.55, TD + 1.3), MATS.cabinet);
+  cab.position.copy(fieldToWorld(TW/2, -0.30, TD/2));
+  cab.rotation.x = TILT;
+  cab.receiveShadow = true; cab.castShadow = true;
+  tableGroup.add(cab);
+
+  // cabinet side rails (cosmetic, outside walls)
+  for (const s of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.75, TD + 1.3), MATS.cabinet);
+    rail.position.copy(fieldToWorld(TW/2 + s * (TW/2 + 0.48), 0.05, TD/2));
+    rail.rotation.x = TILT;
+    rail.castShadow = true; rail.receiveShadow = true;
+    tableGroup.add(rail);
+  }
+  // legs
+  for (const [sx, sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.34, 5.4, 0.34), MATS.leg);
+    const p = fieldToWorld(TW/2 + sx*(TW/2 + 0.30), -2.9, TD/2 + sz*(TD/2 + 0.45));
+    leg.position.copy(p);
+    leg.rotation.x = TILT;
+    leg.castShadow = true;
+    tableGroup.add(leg);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2b.  Outer walls + top arch
+// ---------------------------------------------------------------------------
+function buildWalls() {
+  const t = 0.16;  // wall thickness
+  const h = WALL_H;
+  // left wall
+  fieldBox(-t/2, h/2, TD/2, t, h, TD, MATS.wall);
+  // right wall (outside shooter lane)
+  fieldBox(TW + t/2, h/2, TD/2, t, h, TD, MATS.wall);
+  // top wall
+  fieldBox(TW/2, h/2, -t/2, TW + 2*t, h, t, MATS.wall);
+  // bottom-left / bottom-right walls beyond the outlanes
+  fieldBox(-t/2, h/2, TD + t/2, t, h, 0.0, MATS.wall);
+
+  // shooter-lane divider wall; starts below the arch so the ball can pass
+  const divTop = 2.3;
+  fieldBox(LANE_X0 - t/2, h/2, (divTop + 6.95)/2, t, h, 6.95 - divTop, MATS.wall);
+
+  // wall caps (glowing trim)
+  const capH = 0.075;
+  const capM = MATS.wallCap;
+  fieldBox(-t/2, h + capH/2, TD/2, t*1.5, capH, TD, capM, { shadow: false });
+  fieldBox(TW + t/2, h + capH/2, TD/2, t*1.5, capH, TD, capM, { shadow: false });
+  fieldBox(TW/2, h + capH/2, -t/2, TW + 2*t, capH, t*1.5, capM, { shadow: false });
+  fieldBox(LANE_X0 - t/2, h + capH/2, (divTop + 6.95)/2, t*1.5, capH, 6.95 - divTop, capM, { shadow: false });
+
+  // curved top-left / top-right guide (visual + physics arc of small boxes)
+  buildTopArch();
+
+  // Long left guide wall running down the left side, angled so a ball rolling
+  // down the left wall is funnelled toward the flippers instead of the outlane.
+  {
+    const n = 10;
+    const x0 = 0.62, z0 = 5.6, x1 = 1.28, z1 = 6.35;
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n;
+      const ax = x0 + (x1 - x0) * t0, az = z0 + (z1 - z0) * t0;
+      const bx = x0 + (x1 - x0) * t1, bz = z0 + (z1 - z0) * t1;
+      const cx = (ax + bx) / 2, cz = (az + bz) / 2;
+      const len = Math.hypot(bx - ax, bz - az) + 0.10;
+      const ang = Math.atan2(bx - ax, bz - az) + Math.PI / 2;
+      fieldBox(cx, WALL_H / 2, cz, 0.15, WALL_H, len, MATS.wall, { rotY: ang });
+    }
+  }
+  // left guide: a curved deflector at the top-left corner so a ball coming
+  // around the arch is steered toward the bumpers instead of the left wall.
+  {
+    const n = 14;
+    const c = { x: 0.95, z: 1.15 };      // arc centre
+    const rad = 0.95;
+    for (let i = 0; i <= n; i++) {
+      const a = Math.PI * 0.5 + (Math.PI * 0.5) * (i / n);   // 90 -> 180 deg
+      const x = c.x + rad * Math.cos(a);
+      const z = c.z - rad * Math.sin(a);
+      const ang = Math.atan2(-Math.sin(a), -Math.cos(a)) + Math.PI / 2;
+      const segLen = (Math.PI * 0.5) * rad / n + 0.14;
+      fieldBox(x, WALL_H / 2, z, 0.15, WALL_H, segLen, MATS.wall, { rotY: ang });
+    }
+  }
+}
+
+function buildTopArch() {
+  // A quarter-circle that joins the right wall to the top wall, deflecting a
+  // launched ball from the shooter lane into the main playfield.
+  const R = 2.35;
+  const C = { x: TW - R, z: R };
+  const n = 34;
+  const archArc = (rad) => {
+    for (let i = 0; i <= n; i++) {
+      const a = (Math.PI / 2) * (i / n);
+      const x = C.x + rad * Math.cos(a);
+      const z = C.z - rad * Math.sin(a);
+      // tangent of the circle at angle a is (-sin a, -cos a); box yaw aligns
+      // its length along the tangent.
+      const ang = Math.atan2(-Math.sin(a), -Math.cos(a)) + Math.PI / 2;
+      const segLen = (Math.PI / 2) * rad / n + 0.14;
+      fieldBox(x, WALL_H / 2, z, 0.14, WALL_H, segLen, MATS.wall, { rotY: ang, restitution: 0.12 });
+    }
+  };
+  archArc(R);
+  archArc(R + 0.17);
+  // Cap the very top of the shooter lane so the ball cannot fly out.
+  fieldBox(LANE_XC, WALL_H / 2, -0.10, SW, WALL_H, 0.16, MATS.wall);
+}
+
+// ---------------------------------------------------------------------------
+// 2c.  Slingshots (triangular kickers above the flippers)
+// ---------------------------------------------------------------------------
+const slingshots = [];
+function buildSlingshots() {
+  const mk = (x0, z0, w, d, dir) => {
+    // dir = +1 pushes right, -1 pushes left
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0); shape.lineTo(0, -d); shape.lineTo(w, -d * 0.45); shape.closePath();
+    const g = new THREE.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, MATS.wall);
+    const c = fieldToWorld(x0, 0.45, z0);
+    m.position.copy(c);
+    m.rotation.x = TILT;
+    if (dir < 0) { m.scale.x = -1; }
+    m.castShadow = true; m.receiveShadow = true;
+    tableGroup.add(m);
+
+    // physics: 3 boxes along the hypotenuse
+    const steps = 5;
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps, t1 = (i + 1) / steps;
+      const p0 = { x: x0, z: z0 - d * t0 };
+      const p1 = { x: x0 + w * (1 - Math.abs(t0 * 2 - 1) * 0.5), z: z0 - d * t1 };
+      const cx = (p0.x + p1.x) / 2, cz = (p0.z + p1.z) / 2;
+      const len = Math.hypot(p1.x - p0.x, p1.z - p0.z) + 0.16;
+      const ang = Math.atan2(p1.x - p0.x, p1.z - p0.z) + Math.PI / 2;
+      fieldBox(cx, 0.45, cz, len, 0.9, 0.2, null, { rotY: ang, restitution: 0.75, friction: 0.05 });
+    }
+    slingshots.push({ x0, z0, w, d, dir, mesh: m, cool: 0 });
+  };
+  // left slingshot
+  mk(FLIP_L.x - 0.22, 6.45, 1.02, 1.02, +1);
+  // right slingshot
+  mk(FLIP_R.x - 0.80, 6.45, 1.02, 1.02, -1);
+}
+
+// ---------------------------------------------------------------------------
+// 2d.  Flippers
+// ---------------------------------------------------------------------------
+const flippers = [];
+function buildFlippers() {
+  for (const side of ['L', 'R']) {
+    const pivot = side === 'L' ? FLIP_L : FLIP_R;
+    const sign = side === 'L' ? 1 : -1;
+    const restAngle = -0.42 * sign;      // hanging down toward the drain
+    const upAngle    = 0.55 * sign;
+
+    // ---- physics ----
+    const world0 = fieldToWorld(pivot.x, BALL_R, pivot.z);
+    const q0 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+    // the flipper is a cuboid that extends along its local +Z axis after a yaw;
+    // easiest: build body at pivot with rotation = tilt * yaw(restAngle)
+    const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), restAngle);
+    const qFull = q0.clone().multiply(qYaw);
+
+    const rb = physicsWorld.world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(world0.x, world0.y, world0.z)
+        .setRotation({ x: qFull.x, y: qFull.y, z: qFull.z, w: qFull.w })
+        .setLinearDamping(0.0).setAngularDamping(0.6)
+        .setCcdEnabled(true)
+    );
+    rb.setAdditionalSolverIterations(6);
+    // collider: capsule along local Z, offset by half length
+    const col = RAPIER.ColliderDesc.capsule(FLIP_LEN / 2, FLIP_RAD)
+      .setTranslation(0, 0, 0)
+      .setFriction(0.42)
+      .setRestitution(0.16)
+      .setDensity(9.0);
+    // shift the capsule so it spans from pivot to tip: use rotation so the
+    // capsule axis (local Y) points along the flipper length
+    col.setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 });
+    col.setTranslation(0, FLIP_LEN / 2, 0);
+    physicsWorld.world.createCollider(col, rb);
+
+    // motor joint to the world
+    const anchorBody = physicsWorld.world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(world0.x, world0.y, world0.z)
+        .setRotation({ x: q0.x, y: q0.y, z: q0.z, w: q0.w }));
+    const jd = RAPIER.JointData.revolute(
+      new RAPIER.Vector3(0,0,0),
+      new RAPIER.Vector3(0,0,0),
+      new RAPIER.Vector3(0,1,0));       // axis in anchor local space = world Y
+    const joint = physicsWorld.world.createImpulseJoint(jd, anchorBody, rb, true);
+    joint.setMotorMaxForce(1e9);
+    joint.configureMotorModel(RAPIER.MotorModel.ForceBased);
+
+    // ---- visuals ----
+    const grp = new THREE.Group();
+    const bat = new THREE.Mesh(flipperGeometry(), MATS.flipper);
+    bat.castShadow = true; bat.receiveShadow = true;
+    grp.add(bat);
+    const rubber = new THREE.Mesh(flipperRubberGeometry(), MATS.flipperRubber);
+    grp.add(rubber);
+    // pivot cap
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(FLIP_RAD*1.05, FLIP_RAD*1.05, 0.30, 16),
+                               MATS.metal);
+    cap.rotation.x = Math.PI/2;
+    grp.add(cap);
+    tableGroup.add(grp);
+
+    grp.userData.dynamic = true;
+    flippers.push({
+      side, sign, rb, joint, mesh: grp, bat, rubber,
+      pivot, restAngle, upAngle, angle: restAngle,
+      targetAngle: restAngle, pressed: false, anchor: anchorBody,
+    });
+  }
+}
+
+function flipperGeometry() {
+  // A tapered bat along +Z, pivot at origin.
+  const shape = new THREE.Shape();
+  const r0 = FLIP_RAD, r1 = FLIP_TIPRAD, L = FLIP_LEN;
+  shape.moveTo(0, -r0 * 1.15);
+  shape.lineTo(L * 0.98, -r1 * 1.05);
+  shape.quadraticCurveTo(L, 0, L * 0.98, r1 * 1.05);
+  shape.lineTo(0, r0 * 1.15);
+  shape.absarc(0, 0, r0 * 1.15, Math.PI/2, Math.PI*1.5, false);
+  shape.closePath();
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.26, bevelEnabled: true,
+    bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 14 });
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0.13, 0);
+  return g;
+}
+function flipperRubberGeometry() {
+  const pts = [];
+  const L = FLIP_LEN, r0 = FLIP_RAD, r1 = FLIP_TIPRAD;
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const r = r0 + (r1 - r0) * t;
+    pts.push(new THREE.Vector2(t * L, r * 1.18));
+  }
+  const g = new THREE.LatheGeometry(pts, 14);
+  g.rotateZ(-Math.PI/2);
+  return g;
+}
+
+// ---------------------------------------------------------------------------
+// 2e.  Bumpers
+// ---------------------------------------------------------------------------
+const bumpers = [];
+function buildBumpers() {
+  for (const b of BUMPERS) {
+    // physics: cylinder body (approximated by a cuboid stack) + a sensor ring
+    const bodyMat = glowMat(b.color, 0.55);
+    const mesh = fieldCyl(b.x, 0.42, b.z, b.r, b.r, 0.84, bodyMat, { seg: 28 });
+    const capMat = glowMat(0xffffff, 1.4, b.color);
+    fieldCyl(b.x, 0.92, b.z, b.r*0.78, b.r*0.92, 0.22, capMat, { seg: 28, shadow: false });
+    // base ring
+    const ring = fieldCyl(b.x, 0.055, b.z, b.r*1.28, b.r*1.22, 0.09, glowMat(b.color, 0.9, 0x0a0e1c), { seg: 32, shadow: false });
+    // skirt
+    const skirt = fieldCyl(b.x, 0.14, b.z, b.r*1.18, b.r*1.30, 0.12, MATS.wall, { seg: 32 });
+
+    // physics cylinder approximated by a convex-ish stack of cuboids
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.PI / n;
+      const px = b.x + Math.cos(a) * b.r * 0.82;
+      const pz = b.z + Math.sin(a) * b.r * 0.82;
+      const w = 2 * b.r * 0.82 * Math.tan(Math.PI / n) * 1.02;
+      fieldBox(px, 0.42, pz, w, 0.84, 0.26, null, { rotY: -a + Math.PI/2, restitution: 0.62, friction: 0.03, events: true });
+    }
+    // top cap collider (bounced off even when flying a bit)
+    fieldBox(b.x, 1.02, b.z, b.r*1.5, 0.1, b.r*1.5, null, { restitution: 0.5, events: true });
+
+    bumpers.push({ ...b, mesh, capMat, bodyMat, ring, cool: 0, flash: 0 });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2f.  Drop targets
+// ---------------------------------------------------------------------------
+const dropTargets = [];
+function buildDropTargets() {
+  DROP_TARGETS.forEach((d, i) => {
+    const ang = d.ang;
+    const mat = glowMat(0xffc93c, 0.75, 0x2a1e08);
+    // standing plate
+    const g = new THREE.BoxGeometry(0.16, 0.72, 0.60);
+    const mesh = new THREE.Mesh(g, mat);
+    const c = fieldToWorld(d.x, 0.36, d.z);
+    mesh.position.copy(c);
+    mesh.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+    mesh.rotateY(ang);
+    mesh.castShadow = true;
+    tableGroup.add(mesh);
+
+    // physics box
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+    q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), ang));
+    const rb = physicsWorld.world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z)
+        .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
+    const col = physicsWorld.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(0.08, 0.36, 0.30).setRestitution(0.22).setFriction(0.12)
+        .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), rb);
+
+    // backing plate / socket
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.80, 0.70), MATS.wall);
+    const bc = fieldToWorld(d.x - 0.14, 0.40, d.z - 0.02);
+    back.position.copy(bc);
+    back.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+    back.rotateY(ang);
+    tableGroup.add(back);
+
+    dropTargets.push({ ...d, idx: i, mesh, rb, col, mat, down: false, restoreT: 0, flash: 0 });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 2g.  Ramp — a raised U-shaped wire/steel habitrail the ball can enter,
+//      travel around the top of the table and exit on the left.
+// ---------------------------------------------------------------------------
+const rampFrames = [];    // for visual animation of the ramp lights
+function buildRamp() {
+  const pts = RAMP_WAYPOINTS;
+  const N = pts.length;
+
+  // --- centre line tangents
+  const tangents = [];
+  for (let i = 0; i < N; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)];
+    tangents.push(new THREE.Vector3().subVectors(b, a).normalize());
+  }
+
+  // --- deck mesh (extruded ribbon)
+  const verts = [], idx = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < N; i++) {
+    const p = pts[i], t = tangents[i];
+    const side = new THREE.Vector3().crossVectors(up, t).normalize().multiplyScalar(RAMP_W / 2);
+    const a = new THREE.Vector3().subVectors(p, side);
+    const b = new THREE.Vector3().addVectors(p, side);
+    verts.push(a, b);
+  }
+  for (let i = 0; i < N - 1; i++) {
+    const o = i * 2;
+    idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts.flatMap(v => {
+    const w = fieldToWorld(v.x, v.y, v.z);
+    return [w.x, w.y, w.z];
+  }), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const deck = new THREE.Mesh(g, MATS.ramp);
+  deck.castShadow = true; deck.receiveShadow = true;
+  tableGroup.add(deck);
+
+  // --- side rails (visual + physical)
+  const railMat = MATS.metal;
+  for (const s of [-1, 1]) {
+    const rv = [], ri = [];
+    for (let i = 0; i < N; i++) {
+      const p = pts[i], t = tangents[i];
+      const side = new THREE.Vector3().crossVectors(up, t).normalize().multiplyScalar(RAMP_W / 2 * s);
+      const base = new THREE.Vector3().addVectors(p, side);
+      const lo = base.clone(); lo.y -= 0.30;
+      rv.push(base, lo);
+    }
+    for (let i = 0; i < N - 1; i++) {
+      const o = i * 2;
+      ri.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+    }
+    const rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.Float32BufferAttribute(rv.flatMap(v => {
+      const w = fieldToWorld(v.x, v.y, v.z);
+      return [w.x, w.y, w.z];
+    }), 3));
+    rg.setIndex(ri);
+    rg.computeVertexNormals();
+    const rail = new THREE.Mesh(rg, railMat);
+    rail.castShadow = true;
+    tableGroup.add(rail);
+  }
+
+  // --- physics: build small tilted boxes along the deck, plus side walls.
+  //     Boxes follow the ribbon; each is a thin slab spanning the ramp width.
+  const SUB = 3;      // subdivisions between waypoints
+  for (let i = 0; i < N - 1; i++) {
+    for (let s = 0; s < SUB; s++) {
+      const t0 = s / SUB, t1 = (s + 1) / SUB;
+      const p0 = lerpV(pts[i], pts[i + 1], t0);
+      const p1 = lerpV(pts[i], pts[i + 1], t1);
+      const mid = lerpV(p0, p1, 0.5);
+      const dir = new THREE.Vector3().subVectors(p1, p0);
+      const len = dir.length();
+      const ang = Math.atan2(dir.x, dir.z);
+      // deck slab (thin, aligned to the local ramp slope)
+      const slopeAng = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+      rampBox(mid.x, mid.y - 0.035, mid.z, RAMP_W, 0.07, len + 0.03, ang, slopeAng);
+      // outer walls
+      const off = (s === 0 || s === SUB - 1) ? 0 : 0;
+      for (const sgn of [-1, 1]) {
+        const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(RAMP_W/2 * sgn);
+        rampBox(mid.x + side.x, mid.y + 0.16, mid.z + side.z, 0.07, 0.42, len + 0.03, ang, 0);
+      }
+    }
+  }
+
+  // --- entry guide: a curved funnel at the ramp mouth so a ball rolling up
+  //     the right wall is guided in.
+  buildRampEntry();
+
+  // --- exit: a small chute that drops the ball onto the left flipper area
+  buildRampExit(pts[pts.length - 1]);
+
+  // decorative neon strip along the ramp
+  const neon = [];
+  for (let i = 0; i < N; i += 1) {
+    const p = pts[i], t = tangents[i];
+    const side = new THREE.Vector3().crossVectors(up, t).normalize().multiplyScalar(RAMP_W / 2 + 0.05);
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 8, 6),
+      glowMat(0x8fd6ff, 2.4, 0x0a1226));
+    const w = fieldToWorld(p.x + side.x, p.y + 0.24, p.z + side.z);
+    bulb.position.copy(w);
+    tableGroup.add(bulb);
+    neon.push(bulb);
+  }
+  rampFrames.push(...neon.map(b => b.material));
+}
+
+function lerpV(a, b, t) { return new THREE.Vector3().lerpVectors(a, b, t); }
+
+function rampBox(x, h, z, sx, sh, sz, yaw, pitch) {
+  const c = fieldToWorld(x, h, z);
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), yaw));
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), pitch));
+  const rb = physicsWorld.world.createRigidBody(
+    RAPIER.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z)
+      .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
+  physicsWorld.world.createCollider(
+    RAPIER.ColliderDesc.cuboid(sx/2, sh/2, sz/2).setFriction(0.035).setRestitution(0.20), rb);
+}
+
+function buildRampEntry() {
+  // The ramp mouth continues directly from the top arch, so a ball leaving the
+  // arch rolls straight onto the ramp deck. A short lip on the outside stops
+  // the ball from flying off the deck on the outside of the curve.
+  const e = RAMP_WAYPOINTS[0];
+  rampBox(e.x + 0.54, e.y + 0.34, e.z - 0.10, 0.12, 0.90, 1.30,
+          Math.atan2(-0.95, 0.32), 0);
+}
+
+function buildRampExit(p) {
+  // a short landing ramp that returns the ball to the playfield near the left
+  // flipper, angled down towards the flippers
+  const c = fieldToWorld(p.x, p.y, p.z);
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  const rb = physicsWorld.world.createRigidBody(
+    RAPIER.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z)
+      .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
+  // visual slide
+  const g = new THREE.PlaneGeometry(1.1, 1.5);
+  g.rotateX(-Math.PI/2);
+  const m = new THREE.Mesh(g, MATS.ramp);
+  m.position.copy(fieldToWorld(p.x + 0.42, p.y - 0.30, p.z + 0.75));
+  m.rotation.x = TILT + 0.34;
+  m.castShadow = true;
+  tableGroup.add(m);
+}
+
+// ---------------------------------------------------------------------------
+// 2h.  Plunger lane + plunger
+// ---------------------------------------------------------------------------
+let plungerBody, plungerMesh;
+const PLUNGER_Z = 8.05;      // resting position of the plunger face
+function buildPlunger() {
+  // lane floor is the playfield itself; walls are the table walls.
+  // plunger: kinematic box that moves along the lane when charged
+  const c = fieldToWorld(LANE_XC, BALL_R + 0.02, PLUNGER_Z + 0.30);
+  plungerBody = physicsWorld.world.createRigidBody(
+    RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(c.x, c.y, c.z)
+      .setRotation((() => { const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+                            return { x: q.x, y: q.y, z: q.z, w: q.w }; })()));
+  // Collider offset in the body's local frame. The body is rotated by TILT about
+  // X, so its local -Z axis points up the lane in world space. Offset along
+  // local Z keeps the plunger face aligned with the lane.
+  physicsWorld.world.createCollider(
+    RAPIER.ColliderDesc.cuboid(SW * 0.42, BALL_R * 1.4, 0.10).setFriction(0.2).setRestitution(0.35)
+      .setTranslation(0, 0, -0.34), plungerBody);
+
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 1.4, 14), MATS.metal);
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(SW*0.40, SW*0.40, 0.16, 20), glowMat(0xff9a3c, 1.2, 0x33200c));
+  plungerMesh = new THREE.Group();
+  rod.rotation.x = Math.PI / 2;
+  rod.position.z = 0.75;
+  tip.rotation.x = Math.PI / 2;
+  tip.position.z = -0.28;
+  plungerMesh.add(rod, tip);
+  plungerMesh.position.copy(c);
+  plungerMesh.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  tableGroup.add(plungerMesh);
+
+  // lane markings (visual only)
+  const chevrons = new THREE.Group();
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.14),
+      glowMat(0x88bbff, 0.8, 0x0a0e1c));
+    const p = fieldToWorld(LANE_XC, 0.012, 7.0 - i * 0.42);
+    m.position.copy(p);
+    m.rotation.x = -Math.PI/2 + TILT;
+    chevrons.add(m);
+  }
+  tableGroup.add(chevrons);
+}
+
+// ---------------------------------------------------------------------------
+// 2i.  Drain + outlane dividers + kickback walls
+// ---------------------------------------------------------------------------
+let drainSensor;
+function buildDrain() {
+  // The floor simply ends; the drain is a sensor plane at the bottom.
+  const c = fieldToWorld(TW/2, 0.10, TD + 0.35);
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  const rb = physicsWorld.world.createRigidBody(
+    RAPIER.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z)
+      .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
+  drainSensor = physicsWorld.world.createCollider(
+    RAPIER.ColliderDesc.cuboid(TW/2, 1.2, 1.4).setSensor(true)
+      .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), rb);
+
+  // visual: dark pit
+  const pit = new THREE.Mesh(new THREE.PlaneGeometry(TW, 1.3),
+    new THREE.MeshBasicMaterial({ color: 0x05060c }));
+  pit.position.copy(fieldToWorld(TW/2, -0.02, TD + 0.35));
+  pit.rotation.x = -Math.PI/2 + TILT;
+  tableGroup.add(pit);
+
+  // outlane dividers — thin posts separating the inlanes from the outlanes
+  const divZ = 6.30, divLen = 1.15;
+  for (const x of [FLIP_L.x - 0.30, FLIP_R.x + 0.30]) {
+    fieldBox(x, 0.55, divZ, 0.14, 1.10, divLen, MATS.wall);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), glowMat(0x66ffcc, 1.6, 0x062018));
+    const p = fieldToWorld(x, 1.14, divZ - divLen/2);
+    cap.position.copy(p);
+    tableGroup.add(cap);
+  }
+
+  // posts above the slingshots
+  for (const [x, z] of [[FLIP_L.x + 0.05, 5.95], [FLIP_R.x - 0.05, 5.95]]) {
+    fieldBox(x, 0.5, z, 0.16, 1.0, 0.16, MATS.wall);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), glowMat(0xff66aa, 1.6, 0x200616));
+    const p = fieldToWorld(x, 1.02, z);
+    cap.position.copy(p);
+    tableGroup.add(cap);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2j.  Scoring sensors
+// ---------------------------------------------------------------------------
+const sensors = {};
+function buildSensors() {
+  const mk = (name, x, h, z, sx, sh, sz) => {
+    const c = fieldToWorld(x, h, z);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+    const rb = physicsWorld.world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z)
+        .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
+    const col = physicsWorld.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(sx/2, sh/2, sz/2).setSensor(true)
+      .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), rb);
+    col.__name = name;
+    sensors[name] = { col, rb };
+    return col;
+  };
+  mk('rampEntry', SENSORS.rampEntry.x, 0.62, SENSORS.rampEntry.z, 0.7, 0.7, 0.7);
+  mk('rampExit',  SENSORS.rampExit.x,  0.40, SENSORS.rampExit.z, 0.8, 0.7, 0.8);
+  mk('shooterTop', LANE_XC, 0.35, 1.35, SW * 0.9, 0.7, 0.5);
+  mk('leftLoop', 0.36, 0.35, 2.55, 0.5, 0.7, 1.4);
+}
+
+// ---------------------------------------------------------------------------
+// 2k.  rollover lanes at the top (visual + sensor) — "lights"
+// ---------------------------------------------------------------------------
+const laneLights = [];
+function buildLaneLights() {
+  const xs = [1.15, 1.95, 2.75, 3.55];  // wait, TW/2 = 2.7; place around centre
+  const centres = [TW*0.30, TW*0.42, TW*0.54, TW*0.66];
+  const z = 4.05;
+  centres.forEach((x, i) => {
+    // two posts + a top bar forming a lane
+    for (const s of [-1, 1]) {
+      fieldBox(x + s * 0.30, 0.35, z, 0.10, 0.70, 0.10, MATS.wall);
+    }
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10),
+                                 glowMat(0xfff2a0, 0.35, 0x201a06));
+    const p = fieldToWorld(x, 0.05, z);
+    bulb.position.copy(p);
+    tableGroup.add(bulb);
+    const c = fieldToWorld(x, 0.35, z);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+    const rb = physicsWorld.world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(c.x, c.y, c.z)
+        .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }));
+    const col = physicsWorld.world.createCollider(
+      RAPIER.ColliderDesc.cuboid(0.26, 0.35, 0.30).setSensor(true)
+        .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), rb);
+    col.__name = 'lane' + i;
+    laneLights.push({ bulb, col, idx: i, lit: false, cool: 0 });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 2l.  glass + surroundings
+// ---------------------------------------------------------------------------
+function buildGlass() {
+  const g = new THREE.PlaneGeometry(TW + 0.4, TD + 0.9);
+  const m = new THREE.Mesh(g, MATS.glass);
+  m.position.copy(fieldToWorld(TW/2, WALL_H + 0.55, TD/2));
+  m.rotation.x = -Math.PI/2 + TILT;
+  tableGroup.add(m);
+}
+
+function buildRoom() {
+  // a dark arcade floor beneath and a subtle back wall so the table is not
+  // floating in a void
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(38, 48),
+    new THREE.MeshPhongMaterial({ color: 0x0a0c16, shininess: 8 }));
+  floor.rotation.x = -Math.PI/2;
+  floor.position.y = -6.2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  // carpet grid pattern via emissive strips
+  const grid = new THREE.GridHelper(60, 30, 0x16203c, 0x0d1428);
+  grid.position.y = -6.15;
+  scene.add(grid);
+}
+
+// ============================================================================
+// 3.  Ball
+// ============================================================================
+let ballTrail = [];
+function buildBall() {
+  const geo = new THREE.SphereGeometry(BALL_R, 28, 20);
+  ballMesh = new THREE.Mesh(geo, MATS.ball);
+  ballMesh.castShadow = true;
+  scene.add(ballMesh);
+
+  // a soft glow underneath
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(BALL_R * 1.5, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0x2244ff, transparent: true, opacity: 0.20 }));
+  ballMesh.add(glow);
+  ballMesh.userData.glow = glow;
+
+  spawnBallToLane();
+}
+
+function laneParked() {
+  if (!ballBody) return false;
+  const t = ballBody.translation();
+  const f = worldToField(t);
+  const lv = ballBody.linvel();
+  return f.z > 7.3 && Math.hypot(lv.x, lv.y, lv.z) < 0.6;
+}
+
+function spawnBallToLane() {
+  const p = fieldToWorld(LANE_XC, BALL_R + 0.004, 7.75);
+  if (!ballBody) {
+    ballBody = physicsWorld.world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic()
+        .setTranslation(p.x, p.y, p.z)
+        .setCcdEnabled(true)
+        .setLinearDamping(0.0).setAngularDamping(0.02));
+    ballBody.setEnabledRotations(true, true, true, true);
+    ballBody.setAdditionalSolverIterations(6);
+    physicsWorld.world.createCollider(
+      RAPIER.ColliderDesc.ball(BALL_R).setRestitution(0.42).setFriction(0.055).setDensity(2.4)
+        .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS),
+      ballBody);
+  } else {
+    ballBody.setTranslation(p, true);
+    ballBody.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    ballBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  }
+  state.launchArmed = true;
+  state.plunger.charge = 0;
+}
+
+// ============================================================================
+// 4.  Post-processing
+// ============================================================================
+function setupPost() {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  {
+    bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight), 0.85, 0.62, 0.62);
+    composer.addPass(bloomPass);
+  }
+  composer.addPass(new OutputPass());
+}
+
+// ============================================================================
+// 5.  Camera / controls
+// ============================================================================
+const CAM_VIEWS = [
+  { name: 'player', pos: [0, 11.4, 14.6], look: [0, -0.4, 4.2] },
+  { name: 'low',    pos: [0, 5.6, 12.4],  look: [0, -0.2, 5.0] },
+  { name: 'top',    pos: [0, 16.0, 3.4],  look: [0, -0.8, 4.4] },
+  { name: 'orbit',  pos: null,            look: null },
+];
+let camView = 0;
+let orbitMode = false;
+
+function setupControls() {
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.10;
+  controls.minDistance = 3;
+  controls.maxDistance = 46;
+  controls.maxPolarAngle = Math.PI * 0.52;
+  controls.enabled = false;      // start in scripted camera
+  applyView(0);
+}
+
+function applyView(i) {
+  camView = i;
+  const v = CAM_VIEWS[i];
+  if (v.pos) {
+    camera.position.set(...v.pos);
+    controls.target.set(...v.look);
+    controls.enabled = false;
+    orbitMode = false;
+  } else {
+    orbitMode = true;
+    controls.enabled = true;
+  }
+}
+
+function cycleView() {
+  applyView((camView + 1) % CAM_VIEWS.length);
+}
+
+// ============================================================================
+// 6.  Input
+// ============================================================================
+const keys = {};
+function setupInput() {
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (['arrowleft','arrowright','arrowup','arrowdown',' '].includes(k)) e.preventDefault();
+    if (k === 'c') cycleView();
+    if (k === 'r') restartGame();
+    if (k === ' ') {
+      if (state.mode === 'attract') startPlayerMode();
+      else if (state.launchArmed) state.plunger.charging = true;
+    }
+    if (k === 'a' || k === 'arrowleft') setFlipper('L', true);
+    if (k === 'd' || k === 'arrowright') setFlipper('R', true);
+    sfx.ensure();
+    focusPage();
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    keys[k] = false;
+    if (k === ' ' && state.plunger.charging) releasePlunger();
+    if (k === 'a' || k === 'arrowleft') setFlipper('L', false);
+    if (k === 'd' || k === 'arrowright') setFlipper('R', false);
+  });
+  renderer.domElement.addEventListener('pointerdown', () => { focusPage(); sfx.ensure(); });
+}
+
+function focusPage() {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  window.focus();
+}
+
+function setFlipper(side, down) {
+  const f = flippers.find(x => x.side === side);
+  if (!f) return;
+  if (state.mode === 'attract' && down) startPlayerMode();
+  f.pressed = down;
+  if (down) sfx.flipper();
+}
+
+function releasePlunger() {
+  state.plunger.charging = false;
+  if (!state.launchArmed) { state.plunger.charge = 0; return; }
+  const power = 0.35 + state.plunger.charge * 1.0;
+  state.plunger.charge = 0;
+  state.launchArmed = false;
+  state.inPlay = true;
+  sfx.launch();
+  // kick the ball up the lane
+  const dir = new THREE.Vector3(0, Math.sin(TILT), -Math.cos(TILT)).normalize();
+  const speed = 9.0 + 12.0 * power;
+  ballBody.setLinvel({ x: dir.x * speed, y: dir.y * speed, z: dir.z * speed }, true);
+  ballBody.setAngvel({ x: 0, y: 0, z: 0 }, true);
+  showEvent('LAUNCH', false);
+}
+
+// ============================================================================
+// 7.  Game logic
+// ============================================================================
+function buildTable() {
+  makeMats();
+  tableGroup.position.x = -TW / 2;   // centre the table on x = 0
+  scene.add(tableGroup);
+  const GRAV = 34.0;
+  physicsWorld = { world: new RAPIER.World({ x: 0, y: -GRAV * Math.cos(TILT), z: GRAV * Math.sin(TILT) }) };
+  physicsWorld.world.timestep = 1 / 240;
+  physicsWorld.world.numSolverIterations = 6;
+  eventQueue = new RAPIER.EventQueue(true);
+  buildPlayfield();
+  buildWalls();
+  buildSlingshots();
+  buildFlippers();
+  buildBumpers();
+  buildDropTargets();
+  buildRamp();
+  buildPlunger();
+  buildDrain();
+  buildSensors();
+  buildLaneLights();
+  buildGlass();
+  buildRoom();
+  buildBackglass();
+  mergeStatics();
+  updateHudStatic();
+}
+
+function addScore(n, label = null, big = false) {
+  const v = Math.round(n * state.multiplier);
+  state.score += v;
+  if (label) showEvent(label + '  +' + v.toLocaleString(), big);
+  updateHudStatic();
+}
+
+function showEvent(text, big = false) {
+  const panel = document.getElementById('eventPanel');
+  const el = document.createElement('div');
+  el.className = 'evt' + (big ? ' big' : '');
+  el.textContent = text;
+  panel.appendChild(el);
+  while (panel.children.length > 4) panel.removeChild(panel.firstChild);
+  setTimeout(() => { el.classList.add('out'); }, 1400);
+  setTimeout(() => { el.remove(); }, 1900);
+}
+
+function lightLane(i) {
+  const L = laneLights[i];
+  if (!L || L.lit) return;
+  L.lit = true;
+  L.bulb.material.emissiveIntensity = 3.0;
+  state.lights[i] = true;
+  addScore(500, 'LANE ' + (i + 1));
+  sfx.target();
+  const allLit = laneLights.every(l => l.lit);
+  if (allLit) {
+    state.multiplier = Math.min(state.multiplier + 1, 10);
+    showEvent('MULTIPLIER x' + state.multiplier, true);
+    sfx.jackpot();
+    setTimeout(() => laneLights.forEach(l => { l.lit = false; state.lights[l.idx] = false;
+                                                l.bulb.material.emissiveIntensity = 0.35; }), 420);
+  }
+}
+
+function hitBumper(i) {
+  const b = bumpers[i];
+  if (b.cool > 0) return;
+  b.cool = 0.08; b.flash = 1.0;
+  state.bumperRun++;
+  state.bumperRunTimer = 1.4;
+  addScore(150);
+  sfx.bumper();
+  // kick the ball away from the bumper
+  kickFromBumper(b);
+  if (state.bumperRun > 0 && state.bumperRun % 10 === 0) {
+    state.multiplier = Math.min(state.multiplier + 1, 10);
+    showEvent('BUMPER RUN x' + state.multiplier, true);
+    sfx.jackpot();
+  }
+}
+
+function kickFromBumper(b) {
+  const t = ballBody.translation();
+  const f = worldToField(t);
+  const dx = f.x - b.x, dz = f.z - b.z;
+  const len = Math.hypot(dx, dz) || 1;
+  const nx = dx / len, nz = dz / len;
+  const speed = 6.2;
+  const dirW = fieldToWorld(nx, 0.28, nz).sub(fieldToWorld(0, 0, 0));
+  dirW.normalize();
+  const lv = ballBody.linvel();
+  // add the kick on top of existing velocity
+  ballBody.setLinvel({ x: lv.x + dirW.x * speed, y: lv.y + dirW.y * speed + 1.2,
+                       z: lv.z + dirW.z * speed }, true);
+}
+
+function hitDropTarget(i) {
+  const dt = dropTargets[i];
+  if (dt.down) return;
+  dt.down = true;
+  dt.flash = 1.0;
+  // remove collider & drop the mesh
+  physicsWorld.world.removeCollider(dt.col, false);
+  dt.mesh.visible = false;
+  addScore(1000, 'TARGET DOWN', true);
+  sfx.target();
+  const all = dropTargets.every(d => d.down);
+  if (all) {
+    addScore(5000, 'BANK BONUS', true);
+    state.multiplier = Math.min(state.multiplier + 1, 10);
+    showEvent('MULTIPLIER x' + state.multiplier, true);
+    sfx.jackpot();
+    dropTargets.forEach(d => { d.restoreT = 2.2; });
+  } else {
+    dt.restoreT = 6.0;
+  }
+  updateHudStatic();
+}
+
+function restoreDropTarget(d) {
+  d.down = false;
+  d.restoreT = 0;
+  const c = fieldToWorld(d.x, 0.36, d.z);
+  d.rb.setTranslation(c, true);
+  d.mesh.visible = true;
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), TILT);
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), d.ang));
+  d.rb.setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }, true);
+  d.col = physicsWorld.world.createCollider(
+    RAPIER.ColliderDesc.cuboid(0.08, 0.36, 0.30).setRestitution(0.22).setFriction(0.12), d.rb);
+  updateHudStatic();
+}
+
+function ballDrained() {
+  if (state.gameOver) return;
+  if (state.ballDrainedThisBall) return;          // only once per ball
+  state.ballDrainedThisBall = true;
+  state.inPlay = false;
+  sfx.drain();
+  if (state.ball >= 3) {
+    state.gameOver = true;
+    state.high = Math.max(state.high, state.score);
+    showEvent('GAME OVER', true);
+    setTimeout(() => showEvent('FINAL SCORE ' + state.score.toLocaleString(), true), 900);
+    setTimeout(() => showEvent('PRESS R TO RESTART', false), 1800);
+  } else {
+    state.ball++;
+    state.ballsLeft = Math.max(0, 3 - state.ball);
+    showEvent('BALL ' + state.ball, true);
+    setTimeout(() => { resetForNewBall(); }, 1200);
+  }
+  updateHudStatic();
+}
+
+function resetForNewBall() {
+  state.ballDrainedThisBall = false;
+  // reset multiplier partly, restore targets
+  state.multiplier = Math.max(1, Math.floor(state.multiplier / 2));
+  state.bumperRun = 0;
+  laneLights.forEach(l => { l.lit = false; state.lights[l.idx] = false;
+                             l.bulb.material.emissiveIntensity = 0.35; });
+  dropTargets.forEach(d => { if (d.down) restoreDropTarget(d); });
+  spawnBallToLane();
+  updateHudStatic();
+}
+
+function restartGame() {
+  state.score = 0;
+  state.ball = 1;
+  state.ballsLeft = 2;
+  state.multiplier = 1;
+  state.bumperRun = 0;
+  state.gameOver = false;
+  state.inPlay = false;
+  laneLights.forEach(l => { l.lit = false; state.lights[l.idx] = false;
+                             l.bulb.material.emissiveIntensity = 0.35; });
+  dropTargets.forEach(d => { if (d.down) restoreDropTarget(d); });
+  if (state.mode === 'attract') startPlayerMode();
+  spawnBallToLane();
+  showEvent('NEW GAME', true);
+  updateHudStatic();
+}
+
+function startPlayerMode() {
+  state.mode = 'player';
+  state.attractTimer = 0;
+  hideFocusHint();
+  showEvent('YOUR GAME — GOOD LUCK', true);
+}
+
+// ============================================================================
+// 8.  HUD
+// ============================================================================
+function updateHudStatic() {
+  document.getElementById('scoreValue').textContent = state.score.toLocaleString();
+  document.getElementById('highValue').textContent = state.high.toLocaleString();
+  document.getElementById('ballValue').textContent = state.ball + ' / 3';
+  document.getElementById('ballsLeftValue').textContent = Math.max(0, state.ballsLeft);
+  document.getElementById('multValue').textContent = 'x' + state.multiplier;
+  const down = dropTargets.filter(d => d.down).length;
+  document.getElementById('targetValue').textContent = down + ' / ' + dropTargets.length;
+  document.getElementById('runValue').textContent = state.bumperRun;
+  document.getElementById('lightsValue').textContent =
+    laneLights.filter(l => l.lit).length + ' / ' + laneLights.length;
+  const dots = document.querySelectorAll('#ballDots .dot');
+  dots.forEach((d, i) => d.classList.toggle('used', i < state.ball - 1));
+}
+
+let focusHintShown = true;
+function hideFocusHint() {
+  document.getElementById('focusHint').style.display = 'none';
+  focusHintShown = false;
+}
+function showFocusHint() {
+  document.getElementById('focusHint').style.display = 'block';
+  focusHintShown = true;
+}
+
+// ============================================================================
+// 9.  Backglass (decorative, with the table name)
+// ============================================================================
+function buildBackglass() {
+  const grp = new THREE.Group();
+  const panelMat = new THREE.MeshPhongMaterial({ color: 0x0b1024, shininess: 70 });
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(TW + 1.2, 3.2, 0.25), panelMat);
+  grp.add(panel);
+  // neon letters
+  const neonMat = glowMat(0x7fd0ff, 2.6, 0x08122a);
+  const title = makeTextMesh('STELLAR DRIFT', 0.42, neonMat);
+  title.position.set(0, 0.75, 0.16);
+  grp.add(title);
+  const sub = makeTextMesh('3 BALL  ·  MULTIPLIER UP TO x10', 0.2, glowMat(0xffc46a, 1.8, 0x241505));
+  sub.position.set(0, 0.15, 0.16);
+  grp.add(sub);
+  const hint = makeTextMesh('A / D  FLIPPERS   ·   SPACE  LAUNCH   ·   C  CAMERA', 0.16,
+                            glowMat(0x9fe8c0, 1.2, 0x062014));
+  hint.position.set(0, -0.45, 0.16);
+  grp.add(hint);
+  const pos = fieldToWorld(TW/2, WALL_H + 2.6, -1.5);
+  grp.position.copy(pos);
+  grp.rotation.x = TILT - 0.12;
+  tableGroup.add(grp);
+}
+
+// simple canvas-based text sprite
+function makeTextMesh(text, height, material) {
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  const fontPx = 96;
+  ctx.font = `700 ${fontPx}px "Segoe UI", Arial, sans-serif`;
+  const w = Math.ceil(ctx.measureText(text).width) + 40;
+  c.width = w; c.height = fontPx * 1.4;
+  const ctx2 = c.getContext('2d');
+  ctx2.font = `700 ${fontPx}px "Segoe UI", Arial, sans-serif`;
+  ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+  ctx2.fillStyle = '#ffffff';
+  ctx2.shadowColor = material.color.getStyle(); ctx2.shadowBlur = 26;
+  ctx2.fillText(text, c.width / 2, c.height / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
+  const aspect = c.width / c.height;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(height * aspect, height), mat);
+  return plane;
+}
+
+// ============================================================================
+// 10. Attract sequence
+// ============================================================================
+const attract = {
+  t: 0, phase: 0, ballTimer: 0, camTimer: 0, launched: false, flipTimer: 0,
+};
+
+function attractUpdate(dt) {
+  attract.t += dt;
+  // camera slowly orbits the table
+  const a = attract.t * 0.16;
+  const R = 17.5;
+  camera.position.set(Math.sin(a) * R * 0.75, 12.5 + Math.sin(attract.t * 0.3) * 1.5, Math.cos(a) * R);
+  camera.lookAt(0, 0.6, 3.4);
+
+  // scripted ball behaviour: auto-launch, flip flippers occasionally
+  if (state.launchArmed && attract.t > 2.0 && !attract.launched) {
+    attract.launched = true;
+    setTimeout(() => {
+      if (state.mode !== 'attract') return;
+      state.plunger.charge = 0.7;
+      releasePlunger();
+      attract.launched = false;
+      attract.t = 0.6;
+    }, 400);
+    // charge visual
+    state.plunger.charging = true;
+    setTimeout(() => { state.plunger.charging = false; }, 400);
+  }
+  // flippers demo
+  attract.flipTimer -= dt;
+  if (attract.flipTimer < 0 && state.inPlay) {
+    const f = flippers[Math.random() < 0.5 ? 0 : 1];
+    f.pressed = true;
+    setTimeout(() => { if (state.mode === 'attract') f.pressed = false; }, 120 + Math.random() * 180);
+    attract.flipTimer = 0.5 + Math.random() * 0.9;
+  }
+}
+
+// ============================================================================
+// 11. Simulation loop
+// ============================================================================
+const FIXED_DT = 1 / 240;
+let accumulator = 0;
+let frameCount = 0;
+const startTime = performance.now();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // --- input: plunger charge
+  if (state.plunger.charging) {
+    state.plunger.charge = Math.min(1, state.plunger.charge + dt * 1.15);
+  }
+  // --- attract mode
+  if (state.mode === 'attract') attractUpdate(dt);
+
+  // --- physics substeps
+  accumulator += dt;
+  let steps = 0;
+  while (accumulator >= FIXED_DT && steps < 40) {
+    physicsWorld.world.step(eventQueue);
+    handleEvents();
+    updateFlippersPhysics(FIXED_DT);
+    updatePlungerPhysics();
+    updateGuards(FIXED_DT);
+    accumulator -= FIXED_DT;
+    steps++;
+  }
+  if (steps >= 40) accumulator = 0;
+
+  // --- sync visuals
+  syncVisuals(dt);
+  updateCamera(dt);
+
+  // --- render + state probe
+  composer.render();
+
+  frameCount++;
+  const p = ballBody ? ballBody.translation() : { x: 0, y: 0, z: 0 };
+  const lv = ballBody ? ballBody.linvel() : { x: 0, y: 0, z: 0 };
+  window.__SCENE_STATE__ = {
+    frame: frameCount,
+    t: (performance.now() - startTime) / 1000,
+    game: {
+      score: state.score, ball: state.ball, ballsLeft: state.ballsLeft,
+      inPlay: state.inPlay, mode: state.mode,
+    },
+    ballState: {
+      x: p.x, y: p.y, z: p.z,
+      speed: Math.hypot(lv.x, lv.y, lv.z),
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+function updateFlippersPhysics(dt) {
+  for (const f of flippers) {
+    const target = f.pressed ? f.upAngle : f.restAngle;
+    // A very stiff, well-damped servo: the flipper snaps up in ~40 ms but is
+    // still a real rigid body, so it imparts energy proportional to its speed.
+    f.joint.configureMotorModel(RAPIER.MotorModel.ForceBased);
+    f.joint.configureMotorPosition(target, 5200, 190);
+    f.joint.setMotorMaxForce(1e7);
+  }
+}
+
+function currentFlipperAngle(f) {
+  const qa = f.anchor.rotation();
+  const qb = f.rb.rotation();
+  const a = new THREE.Quaternion(qa.x, qa.y, qa.z, qa.w).invert();
+  const b = new THREE.Quaternion(qb.x, qb.y, qb.z, qb.w);
+  const rel = a.multiply(b);                 // rotation in anchor space
+  // Decompose into axis/angle; the flipper only rotates about local Y.
+  const w = THREE.MathUtils.clamp(rel.w, -1, 1);
+  let ang = 2 * Math.acos(Math.abs(w));
+  const len = Math.hypot(rel.x, rel.y, rel.z);
+  if (len > 1e-9) {
+    const sy = rel.y / len;
+    ang = 2 * Math.atan2(len, Math.abs(w)) * Math.sign(sy || 1);
+  } else {
+    ang = 0;
+  }
+  return ang;
+}
+function flipperAngVel(f) {
+  const av = f.rb.angvel();
+  // project onto anchor's local Y axis
+  const q = f.anchor.rotation();
+  const qa = new THREE.Quaternion(q.x, q.y, q.z, q.w);
+  const axis = new THREE.Vector3(0, 1, 0).applyQuaternion(qa);
+  return av.x * axis.x + av.y * axis.y + av.z * axis.z;
+}
+
+function updatePlungerPhysics() {
+  if (!plungerBody) return;
+  const zRest = PLUNGER_Z + 0.30;
+  const zPull = zRest + 0.85 * state.plunger.charge;
+  const c = fieldToWorld(LANE_XC, BALL_R + 0.02, zPull);
+  plungerBody.setNextKinematicTranslation(c);
+  plungerMesh.position.copy(c);
+}
+
+// keep the ball inside the world no matter what
+function updateGuards(dt) {
+  const t = ballBody.translation();
+  const f = worldToField(t);
+  if (!isFinite(t.x) || !isFinite(t.y) || !isFinite(t.z)) { respawn(); return; }
+  if (f.h < -1.5 || f.h > 6 || f.x < -1 || f.x > TW + 1 || f.z < -1.5 || f.z > TD + 1.6) {
+    respawn();
+  }
+  // clamp crazy velocities
+  const lv = ballBody.linvel();
+  const s = Math.hypot(lv.x, lv.y, lv.z);
+  if (s > 60) ballBody.setLinvel({ x: lv.x * 60 / s, y: lv.y * 60 / s, z: lv.z * 60 / s }, true);
+}
+
+function respawn() {
+  // The ball left the table or got stuck: count it as a drain so the game
+  // keeps progressing, then park a fresh ball in the shooter lane.
+  ballDrained();
+  state.inPlay = false;
+  state.ballDrainedThisBall = false;   // the parked ball is a fresh serve
+  if (!state.gameOver) spawnBallToLane();
+}
+
+// ---------------------------------------------------------------------------
+function handleEvents() {
+  eventQueue.drainCollisionEvents((h1, h2, started) => {
+    if (!started) return;
+    const name = colliderName(h1) || colliderName(h2);
+    if (!name) {
+      // check bumpers / targets / slingshots by handle
+      resolveHandle(h1, h2);
+      return;
+    }
+    switch (name) {
+      case 'drain': ballDrained(); break;
+      case 'rampEntry':
+        addScore(2500, 'RAMP ENTRY', true); sfx.rampGo(); state.rampLit = true; break;
+      case 'rampExit':
+        if (state.rampLit) { addScore(5000, 'RAMP COMPLETE', true); state.rampLit = false;
+                             state.multiplier = Math.min(state.multiplier + 1, 10);
+                             showEvent('MULTIPLIER x' + state.multiplier, true); sfx.jackpot(); }
+        break;
+      case 'shooterTop': break;
+      case 'leftLoop': addScore(300, 'LEFT LOOP'); break;
+      default:
+        if (name.startsWith('lane')) lightLane(parseInt(name.slice(4)));
+        break;
+    }
+  });
+}
+
+function colliderName(handle) {
+  const c = physicsWorld.world.colliders.get(handle);
+  return c ? (c.__name || null) : null;
+}
+
+function resolveHandle(h1, h2) {
+  // map collider handles to game objects
+  for (const b of bumpers) {
+    if (b.colH === h1 || b.colH === h2) { hitBumper(bumpers.indexOf(b)); return; }
+  }
+  for (const d of dropTargets) {
+    if (!d.down && (d.col.handle === h1 || d.col.handle === h2)) { hitDropTarget(dropTargets.indexOf(d)); return; }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 12. Visual sync each frame
+// ---------------------------------------------------------------------------
+function syncVisuals(dt) {
+  // ball
+  if (ballBody) {
+    const t = ballBody.translation();
+    ballMesh.position.set(t.x, t.y, t.z);
+    const q = ballBody.rotation();
+    ballMesh.quaternion.set(q.x, q.y, q.z, q.w);
+    const lv = ballBody.linvel();
+    const speed = Math.hypot(lv.x, lv.y, lv.z);
+    const glow = ballMesh.userData.glow;
+    glow.material.opacity = 0.10 + Math.min(0.35, speed / 40);
+    glow.material.color.setHSL(0.58, 0.9, 0.5 + Math.min(0.4, speed / 60));
+  }
+
+  // flippers: mesh follows body
+  for (const f of flippers) {
+    const t = f.rb.translation(), q = f.rb.rotation();
+    f.mesh.position.set(t.x, t.y, t.z);
+    f.mesh.quaternion.set(q.x, q.y, q.z, q.w);
+  }
+
+  // bumper glow decay
+  for (const b of bumpers) {
+    b.cool = Math.max(0, b.cool - dt);
+    b.flash = Math.max(0, b.flash - dt * 4.0);
+    const pulse = 0.45 + 0.35 * Math.sin(performance.now() * 0.004 + b.x * 3);
+    b.bodyMat.emissiveIntensity = 0.45 + b.flash * 2.6 + pulse * 0.3;
+    b.capMat.emissiveIntensity = 1.1 + b.flash * 3.0;
+  }
+
+  // drop target flash / restore timers
+  for (const d of dropTargets) {
+    d.flash = Math.max(0, d.flash - dt * 3.0);
+    d.mat.emissiveIntensity = 0.7 + d.flash * 2.5;
+    if (d.restoreT > 0) {
+      d.restoreT -= dt;
+      if (d.restoreT <= 0) restoreDropTarget(d);
+    }
+  }
+
+  // lane light pulse
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.003);
+  for (const l of laneLights) {
+    if (!l.lit) l.bulb.material.emissiveIntensity = 0.28 + 0.22 * pulse;
+  }
+
+  // ramp neon chaser
+  const tt = performance.now() * 0.0022;
+  rampFrames.forEach((m, i) => {
+    m.emissiveIntensity = 1.2 + 1.6 * Math.max(0, Math.sin(tt - i * 0.42));
+  });
+
+  // bumper run timer
+  if (state.bumperRunTimer > 0) {
+    state.bumperRunTimer -= dt;
+    if (state.bumperRunTimer <= 0) state.bumperRun = 0;
+  }
+
+  // focus hint while in attract mode
+  if (state.mode === 'attract' && !focusHintShown) showFocusHint();
+
+  // A ball parked in the shooter lane is always launchable.
+  if (state.inPlay && laneParked() && !state.plunger.charging) {
+    state.inPlay = false;
+    state.launchArmed = true;
+  }
+}
+
+function updateCamera(dt) {
+  if (state.mode === 'attract') return;    // attract drives the camera itself
+  if (orbitMode) { controls.update(); return; }
+  const v = CAM_VIEWS[camView];
+  if (v.name === 'follow' || v.name === 'player' || v.name === 'low' || v.name === 'top') {
+    // gentle follow: look slightly towards the ball
+    if (v.pos) {
+      const target = new THREE.Vector3(...v.look);
+      const bp = ballMesh.position;
+      const look = target.clone().lerp(bp, v.name === 'player' ? 0.30 : 0.5);
+      const desired = new THREE.Vector3(...v.pos);
+      camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
+      const cur = new THREE.Vector3();
+      camera.getWorldDirection(cur);
+      const want = look.clone().sub(camera.position).normalize();
+      cur.lerp(want, 1 - Math.pow(0.0001, dt)).normalize();
+      camera.lookAt(camera.position.clone().add(cur));
+    }
+  }
+  controls.update();
+}
+
+const RENDER_SCALE = window.__RSCALE || 1.0;
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(Math.max(320, Math.floor(w * RENDER_SCALE)),
+                   Math.max(180, Math.floor(h * RENDER_SCALE)), true);
+  composer.setSize(w, h);
+  if (bloomPass) bloomPass.setSize(w, h);
+}
+
+// ============================================================================
+// 13. Boot
+// ============================================================================
+init().catch(err => {
+  console.error(err);
+  const el = document.getElementById('loadText');
+  if (el) el.textContent = 'Failed to start: ' + err.message;
+});
+
+
+</script>
+</body>
+</html>

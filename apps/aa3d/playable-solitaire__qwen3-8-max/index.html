@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Klondike Solitaire — 3D Card Table</title>
+<link rel="icon" href="data:," />
+<style>
+  :root {
+    --ink: #eaf2ec;
+    --dim: #9db3a6;
+    --glass: rgba(10, 16, 14, 0.62);
+    --line: rgba(160, 220, 185, 0.22);
+    --accent: #6fe3a5;
+    --red: #e0596a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07090c; }
+  body { font: 13px/1.45 "Liberation Sans", "Segoe UI", Arial, sans-serif; color: var(--ink); }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, rgba(0,0,0,0) 42%, rgba(0,0,0,0.5) 100%); }
+  #hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; gap: 8px; }
+  .row { display: flex; gap: 8px; align-items: stretch; justify-content: space-between; flex-wrap: wrap; }
+  .panel {
+    pointer-events: auto;
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+  }
+  #titlebox { display: flex; align-items: baseline; gap: 8px; }
+  #titlebox b { font-size: 16px; letter-spacing: 0.14em; }
+  #titlebox span { color: var(--dim); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .stats { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .stat { display: flex; flex-direction: column; align-items: center; min-width: 46px; }
+  .stat label { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+  .stat b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .stat em { color: var(--dim); font-style: normal; font-size: 10px; }
+  .foundwrap { min-width: 150px; }
+  .bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; margin: 4px 0 5px; }
+  .bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #3fae74, var(--accent)); transition: width 0.35s ease; }
+  .chips { display: flex; gap: 6px; }
+  .chip { border-radius: 6px; padding: 1px 6px; font-size: 11px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.08); }
+  .chip.red { color: #ff8d99; }
+  .chip.done { background: rgba(111,227,165,0.22); border-color: rgba(111,227,165,0.5); }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button, .btn {
+    pointer-events: auto; cursor: pointer; color: var(--ink);
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 9px; padding: 6px 11px; font: 600 12px/1 "Liberation Sans", Arial, sans-serif;
+    transition: background 0.15s ease, transform 0.05s ease, border-color 0.15s;
+  }
+  button:hover { background: rgba(111,227,165,0.16); border-color: rgba(111,227,165,0.45); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.38; cursor: default; }
+  button.active { background: rgba(111,227,165,0.28); border-color: var(--accent); color: #eafff3; }
+  #seed {
+    pointer-events: auto; width: 108px; background: rgba(0,0,0,0.4); color: var(--ink);
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 9px; padding: 6px 8px;
+    font: 600 12px "Liberation Mono", monospace; letter-spacing: 0.04em;
+  }
+  #seed:focus { outline: 1px solid var(--accent); }
+  .lbl { color: var(--dim); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; align-self: center; }
+  #bottom { display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
+  #hint {
+    pointer-events: none; color: var(--dim); background: rgba(6,10,8,0.5); border-radius: 999px;
+    padding: 6px 16px; font-size: 12px; border: 1px solid rgba(255,255,255,0.07);
+  }
+  #toast {
+    position: fixed; left: 50%; top: 74px; transform: translate(-50%, -8px); opacity: 0;
+    background: rgba(12,20,16,0.9); border: 1px solid var(--line); color: var(--ink);
+    padding: 8px 18px; border-radius: 999px; font-size: 13px; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #attract {
+    position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 64px; pointer-events: none;
+  }
+  #attract .card {
+    background: rgba(8, 14, 11, 0.78); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 26px; text-align: center;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  #attract h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: 0.16em; }
+  #attract p { margin: 0; color: var(--dim); }
+  #attract .go { margin-top: 12px; color: var(--accent); font-weight: 700; letter-spacing: 0.1em; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(111,227,165,0.0);} 50% { box-shadow: 0 0 34px 2px rgba(111,227,165,0.25);} }
+  #inspectbar { position: fixed; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+  #helpbox { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); max-width: 320px; }
+  #helpbox h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  #helpbox ul { margin: 0; padding-left: 16px; }
+  #helpbox li { margin-bottom: 5px; }
+  kbd { background: rgba(255,255,255,0.12); border-radius: 4px; padding: 0 5px; font: 11px "Liberation Mono", monospace; }
+  #winpanel {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  }
+  #winpanel .card {
+    pointer-events: auto; text-align: center; background: rgba(8, 16, 12, 0.82);
+    border: 1px solid rgba(111,227,165,0.5); border-radius: 20px; padding: 30px 46px;
+    box-shadow: 0 0 60px rgba(111,227,165,0.25); backdrop-filter: blur(8px);
+  }
+  #winpanel h1 { margin: 0; font-size: 40px; letter-spacing: 0.2em; color: var(--accent); text-shadow: 0 0 24px rgba(111,227,165,0.6); }
+  #winpanel p { color: var(--dim); margin: 8px 0 18px; }
+  .hidden { display: none !important; }
+  #loading {
+    position: fixed; inset: 0; background: #07090c; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 14px; z-index: 50; transition: opacity 0.5s ease;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  .spin { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(111,227,165,0.2); border-top-color: var(--accent); animation: sp 0.9s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  body.inspect #scene { cursor: grab; }
+  @media (max-width: 860px) {
+    .stats { gap: 10px; } .foundwrap { min-width: 120px; } #titlebox span { display: none; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+
+<div id="hud">
+  <div class="row">
+    <div class="panel" id="titlebox"><b>KLONDIKE</b><span>3D solitaire table</span></div>
+    <div class="panel stats">
+      <div class="stat"><label>Moves</label><b id="moves">0</b></div>
+      <div class="stat"><label>Time</label><b id="time">0:00</b></div>
+      <div class="stat"><label>Stock</label><b id="stock">24</b><em>↻ <span id="recycles">0</span></em></div>
+      <div class="stat"><label>Waste</label><b id="wastecount">0</b></div>
+      <div class="stat foundwrap">
+        <label>Foundations <b id="foundcount">0/52</b></label>
+        <div class="bar"><i id="foundbar"></i></div>
+        <div class="chips">
+          <span class="chip">♠ <b id="fs0">–</b></span>
+          <span class="chip red">♥ <b id="fs1">–</b></span>
+          <span class="chip red">♦ <b id="fs2">–</b></span>
+          <span class="chip">♣ <b id="fs3">–</b></span>
+        </div>
+      </div>
+    </div>
+    <div class="panel controls">
+      <span class="lbl">Seed</span>
+      <input id="seed" value="FORTUNE-2" spellcheck="false" autocomplete="off" />
+      <button id="redeal" title="Deal this seed again">Deal</button>
+      <button id="newgame" title="New random deal (N)">New</button>
+      <button id="undo" title="Undo (U)" disabled>Undo</button>
+      <button id="draw" title="Draw one card (D / Space)">Draw</button>
+      <button id="found" title="Send every eligible card to its foundation (F)">⇧ Found</button>
+      <button id="auto" title="Auto-play (A)">Auto</button>
+      <button id="inspect" title="Inspect the table (I)">Inspect</button>
+      <button id="help" title="Help (H)">?</button>
+    </div>
+  </div>
+  <div id="bottom"><div id="hint">Watch the sample deal — click anywhere to take control</div></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="attract">
+  <div class="card">
+    <h1>KLONDIKE</h1>
+    <p>Sample play in progress on seed <b id="attractseed">FORTUNE-2</b></p>
+    <div class="go">CLICK ANYWHERE TO PLAY</div>
+  </div>
+</div>
+
+<div id="inspectbar" class="panel hidden">
+  <button id="camplay">Play view</button>
+  <button id="camtop">Top view</button>
+  <button id="camlow">Low view</button>
+  <button id="inspectoff">Exit (Esc)</button>
+</div>
+
+<div id="helpbox" class="panel hidden">
+  <h3>How to play</h3>
+  <ul>
+    <li><b>Drag</b> a face-up card (or a valid alternating-colour run) onto a tableau pile one rank higher, or onto a foundation.</li>
+    <li><b>Double-click</b> a top card to send it to its foundation.</li>
+    <li><b>Click the stock</b> (or <kbd>D</kbd>) to draw one card; click again when empty to recycle the waste.</li>
+    <li>Only <b>kings</b> (or king-led runs) may start an empty column.</li>
+    <li>Foundations build <b>ace → king</b> by suit.</li>
+    <li><kbd>U</kbd> undo · <kbd>N</kbd> new game · <kbd>A</kbd> auto-play · <kbd>F</kbd> send to foundations · <kbd>I</kbd> inspect · <kbd>H</kbd> help</li>
+    <li><b>Right-drag</b> orbits the camera, <b>wheel</b> zooms — at any time, without touching the cards.</li>
+  </ul>
+</div>
+
+<div id="winpanel" class="hidden">
+  <div class="card">
+    <h1>YOU WIN</h1>
+    <p>All four foundations complete in <b id="winmoves">0</b> moves · <b id="wintime">0:00</b></p>
+    <button id="again">Play again</button>
+  </div>
+</div>
+
+<div id="loading"><div class="spin"></div><div style="color:#9db3a6">Shuffling the deck…</div></div>
+
+<script type="module" src="./assets/game.js"></script>
+</body>
+</html>

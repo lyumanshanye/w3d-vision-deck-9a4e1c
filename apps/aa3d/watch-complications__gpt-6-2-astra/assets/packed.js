@@ -1,0 +1,2 @@
+// Some static hosts decode gzip transparently. Accept both representations of the kit.
+export async function unpack(response){let buf=await response.arrayBuffer(),bytes=new Uint8Array(buf);if(bytes[0]!==31||bytes[1]!==139)return buf;if(typeof DecompressionStream==='function')return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();const {gunzipSync}=await import('three/addons/libs/fflate.module.js');return gunzipSync(bytes).buffer}

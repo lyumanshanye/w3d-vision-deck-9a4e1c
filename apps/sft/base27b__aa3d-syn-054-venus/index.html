@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Venus Flytrap — Interactive 3D</title>
+<style>
+  :root {
+    --panel-bg: rgba(10, 24, 16, 0.72);
+    --panel-border: rgba(120, 220, 150, 0.25);
+    --accent: #6fe3a1;
+    --accent-dim: #3fa873;
+    --warn: #ffb454;
+    --text: #e8f5ec;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a1410; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--text); }
+  #app { position: fixed; inset: 0; }
+  canvas { display: block; }
+
+  .panel {
+    position: absolute;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 14px 16px;
+    user-select: none;
+  }
+
+  #hud {
+    top: 16px; left: 16px;
+    min-width: 230px;
+  }
+  #hud h1 {
+    font-size: 17px; font-weight: 600; letter-spacing: 0.4px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  #hud .sub { font-size: 11.5px; color: #9fc7ae; margin-bottom: 12px; }
+
+  .status-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  #state-badge {
+    font-size: 12.5px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(111, 227, 161, 0.12);
+    border: 1px solid rgba(111, 227, 161, 0.4);
+    color: var(--accent);
+    transition: all 0.25s;
+  }
+  #state-badge.hunting { background: rgba(255,180,84,0.12); border-color: rgba(255,180,84,0.45); color: var(--warn); }
+  #state-badge.snap { background: rgba(255,120,90,0.14); border-color: rgba(255,120,90,0.5); color: #ff9d7e; }
+  #state-badge.digesting { background: rgba(150,120,255,0.14); border-color: rgba(150,120,255,0.5); color: #c3b1ff; }
+
+  .hair-meter { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #9fc7ae; }
+  .dots { display: flex; gap: 6px; }
+  .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--accent-dim);
+    background: transparent;
+    transition: all 0.2s;
+  }
+  .dot.on { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 10px rgba(111,227,161,0.8); }
+
+  #hint {
+    font-size: 11.5px; line-height: 1.5; color: #9fc7ae;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid rgba(120,220,150,0.15);
+  }
+  #hint b { color: var(--text); font-weight: 600; }
+
+  #controls {
+    bottom: 16px; left: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+    width: 230px;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  button {
+    flex: 1;
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    color: var(--text);
+    background: rgba(111,227,161,0.10);
+    border: 1px solid rgba(111,227,161,0.35);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover { background: rgba(111,227,161,0.22); border-color: var(--accent); }
+  button:active { transform: scale(0.97); }
+  button.active { background: var(--accent); color: #08130c; border-color: var(--accent); }
+
+  .slider-row { display: flex; flex-direction: column; gap: 4px; }
+  .slider-row label { font-size: 11.5px; color: #9fc7ae; display: flex; justify-content: space-between; }
+  .slider-row label span { color: var(--accent); font-weight: 600; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 2px;
+    background: rgba(111,227,161,0.25);
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    border: 2px solid #0a1410;
+    box-shadow: 0 0 6px rgba(111,227,161,0.6);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    border: 2px solid #0a1410;
+  }
+
+  #tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(8, 18, 12, 0.9);
+    border: 1px solid var(--accent-dim);
+    color: var(--text);
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    transform: translate(-50%, -140%);
+    white-space: nowrap;
+    display: none;
+    z-index: 10;
+  }
+
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.45) 100%);
+    z-index: 2;
+  }
+
+  #toast {
+    position: absolute; top: 18px; left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(8,18,12,0.92);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 13px; font-weight: 600;
+    padding: 8px 18px; border-radius: 999px;
+    opacity: 0; transition: all 0.3s;
+    pointer-events: none; z-index: 11;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+  <script type="module" crossorigin src="./assets/index-B5H888bu.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div id="vignette"></div>
+
+<div id="hud" class="panel">
+  <h1>🪴 Venus Flytrap</h1>
+  <div class="sub">Dionaea muscipula — interactive specimen</div>
+  <div class="status-row">
+    <div id="state-badge">READY</div>
+    <div class="hair-meter">
+      <span>Hairs:</span>
+      <div class="dots">
+        <div class="dot" id="dot1"></div>
+        <div class="dot" id="dot2"></div>
+      </div>
+    </div>
+  </div>
+  <div id="hint">
+    <b>Touch the trigger hairs</b> twice (within 15&nbsp;s) to snap the trap shut.<br/>
+    Drag to orbit · scroll to zoom · right-drag to pan.
+  </div>
+</div>
+
+<div id="controls" class="panel">
+  <div class="btn-row">
+    <button id="btn-reset">↺ Reset</button>
+    <button id="btn-insect">🪰 Release insect</button>
+  </div>
+  <div class="slider-row">
+    <label>Animation speed <span id="speed-val">1.0×</span></label>
+    <input type="range" id="speed" min="0.1" max="2" step="0.1" value="1" />
+  </div>
+  <div class="btn-row">
+    <button id="btn-slow" class="">🐢 Slow-mo (0.25×)</button>
+    <button id="btn-orbit">🔄 Auto-orbit</button>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+<div id="toast"></div>
+
+</body>
+</html>

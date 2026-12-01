@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earthquake City Block — Structural Response Lab</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: rgba(16, 22, 30, 0.88);
+    --panel-brd: rgba(120, 150, 190, 0.25);
+    --txt: #dce6f0;
+    --dim: #8fa3b8;
+    --acc: #ffb347;
+    --acc2: #4fc3f7;
+    --warn: #ff5c6c;
+    --ok: #58d68d;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--txt);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #app { position: fixed; inset: 0;
+    background: linear-gradient(#4b6f96 0%, #7d9fbd 34%, #a9c1d4 56%, #cdd8de 64%, #8e9389 66%, #6d7266 100%); }
+  canvas { display: block; }
+  #hud { position: absolute; inset: 0; pointer-events: none; }
+  .panel {
+    position: absolute; background: var(--panel); border: 1px solid var(--panel-brd);
+    border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(8px);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.45); pointer-events: auto;
+  }
+  .panel h3 { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--dim); font-weight: 600; margin-bottom: 7px; }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: #0d1117; z-index: 99; flex-direction: column; gap: 14px; }
+  #loading .bar { width: 220px; height: 3px; background: #223; border-radius: 2px; overflow: hidden; }
+  #loading .bar i { display: block; height: 100%; width: 40%; background: var(--acc);
+    animation: ld 1.1s ease-in-out infinite; }
+  @keyframes ld { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .row label { font-size: 11.5px; color: var(--dim); min-width: 62px; }
+  .val { font-family: var(--mono); font-size: 11.5px; color: var(--acc); min-width: 58px; text-align: right; }
+  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 3px;
+    background: linear-gradient(90deg, #2c3a4a, #4a6076); border-radius: 2px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px;
+    border-radius: 50%; background: var(--acc); cursor: pointer; border: 2px solid #10161e; }
+  input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%;
+    background: var(--acc); cursor: pointer; border: 2px solid #10161e; }
+  button {
+    font: inherit; font-size: 11.5px; color: var(--txt); background: #1b2534;
+    border: 1px solid var(--panel-brd); border-radius: 6px; padding: 6px 11px; cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: #25384e; border-color: rgba(150,190,230,.5); }
+  button.primary { background: #7a4a10; border-color: #b87a25; color: #ffe1b0; font-weight: 600; }
+  button.primary:hover { background: #96601d; }
+  button.on { background: #14532d; border-color: #2f9e5c; color: #c9f7d8; }
+  .btnrow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 11px; }
+  th, td { text-align: right; padding: 2.5px 5px; font-family: var(--mono); }
+  th { color: var(--dim); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+  td:first-child, th:first-child { text-align: left; font-family: inherit; }
+  tr.fail td { color: var(--warn); }
+  tr.sel td { background: rgba(255,179,71,.14); }
+  #toast { position: absolute; left: 50%; top: 16px; transform: translateX(-50%);
+    background: rgba(20,28,38,.94); border: 1px solid var(--panel-brd); color: var(--txt);
+    padding: 8px 16px; border-radius: 20px; font-size: 12.5px; opacity: 0;
+    transition: opacity .35s; pointer-events: none; max-width: 70%; text-align: center; }
+  #toast.show { opacity: 1; }
+  #hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+    font-size: 11px; color: var(--dim); background: rgba(13,17,23,.7); padding: 5px 12px;
+    border-radius: 12px; pointer-events: none; }
+  .charts { display: flex; gap: 8px; }
+  canvas.chart { background: rgba(9,13,19,.6); border-radius: 6px; }
+  .legend { font-size: 10px; color: var(--dim); display: flex; gap: 10px; margin-top: 4px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: middle; }
+  .modal { position: absolute; inset: 0; background: rgba(6,9,13,.82); display: none;
+    align-items: center; justify-content: center; z-index: 60; pointer-events: auto; }
+  .modal.show { display: flex; }
+  .modal .card { max-width: 620px; max-height: 82vh; overflow: auto; background: var(--panel);
+    border: 1px solid var(--panel-brd); border-radius: 12px; padding: 20px 24px; line-height: 1.55;
+    font-size: 12.8px; color: #cdd9e5; }
+  .modal h2 { font-size: 15px; margin-bottom: 10px; color: #fff; }
+  .modal h4 { font-size: 12.5px; margin: 14px 0 5px; color: var(--acc); }
+  .modal ul { margin-left: 18px; }
+  .modal li { margin-bottom: 5px; }
+  .kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; }
+  .kpi div { background: rgba(9,13,19,.6); border-radius: 6px; padding: 6px 8px; }
+  .kpi b { display: block; font-size: 9.5px; color: var(--dim); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+  .kpi span { font-family: var(--mono); font-size: 14px; color: var(--txt); }
+  .tag { display: inline-block; font-size: 9.5px; padding: 1px 6px; border-radius: 8px;
+    background: #233042; color: var(--acc2); margin-left: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud">
+  <div id="toast"></div>
+  <div id="hint">drag to orbit · scroll to zoom · click a building to inspect</div>
+
+  <!-- earthquake controls -->
+  <div class="panel" id="p-event" style="left:12px; top:12px; width:236px;">
+    <h3>Earthquake</h3>
+    <div class="row"><label>Magnitude</label>
+      <input type="range" id="mag" min="5.0" max="8.0" step="0.1" value="7.4">
+      <span class="val" id="magV">M 7.4</span></div>
+    <div class="row"><label>Distance</label>
+      <input type="range" id="dist" min="5" max="80" step="1" value="26">
+      <span class="val" id="distV">26 km</span></div>
+    <div class="btnrow">
+      <button class="primary" id="btnPlay">▶ Shake</button>
+      <button id="btnPause" title="Pause/resume">⏸</button>
+      <button id="btnReset" title="Reset to the same event">↺ Reset</button>
+    </div>
+    <div class="btnrow" style="margin-top:7px;">
+      <button id="btnDamper">TMD: <b id="tmdState">OFF</b></button>
+      <button id="btnCompare">⇄ A/B Compare</button>
+    </div>
+    <div style="margin-top:8px" class="kpi">
+      <div><b>PGA</b><span id="kpga">—</span></div>
+      <div><b>Duration</b><span id="kdur">—</span></div>
+      <div><b>Corner freq</b><span id="kfc">—</span></div>
+      <div><b>Strong motion</b><span id="kari">—</span></div>
+    </div>
+  </div>
+
+  <!-- camera -->
+  <div class="panel" id="p-view" style="left:12px; bottom:12px; width:236px;">
+    <h3>Viewpoint</h3>
+    <div class="btnrow">
+      <button class="vcam on" data-v="block">Block</button>
+      <button class="vcam" data-v="street">Street</button>
+      <button class="vcam" data-v="roof">Roof</button>
+      <button class="vcam" data-v="damper">Damper</button>
+      <button class="vcam" data-v="aerial">Aerial</button>
+      <button class="vcam" data-v="top">Top</button>
+    </div>
+    <div class="row" style="margin-top:8px"><label>Time</label>
+      <input type="range" id="scrub" min="0" max="1000" step="1" value="0">
+      <span class="val" id="scrubV">0.0 s</span></div>
+    <div class="row"><label>Speed</label>
+      <input type="range" id="speed" min="0.1" max="3" step="0.1" value="1">
+      <span class="val" id="speedV">1.0×</span></div>
+    <label style="font-size:11.5px;color:var(--dim);display:flex;gap:6px;align-items:center;margin-top:4px;">
+      <input type="checkbox" id="trails" checked> motion trails</label>
+  </div>
+
+  <!-- results table -->
+  <div class="panel" id="p-table" style="right:12px; top:12px; width:344px;">
+    <h3>Building response — <span id="evLabel" style="color:var(--acc)"></span></h3>
+    <table id="tbl"><thead><tr>
+      <th>Building</th><th>St</th><th>T₁ s</th><th>Roof cm</th><th>Drift %</th><th>St</th>
+    </tr></thead><tbody></tbody></table>
+    <div style="margin-top:8px; font-size:11px; color:var(--dim)" id="tblNote">
+      Click a row to inspect · drift = peak inter-storey / storey height
+    </div>
+  </div>
+
+  <!-- charts -->
+  <div class="panel" id="p-charts" style="right:12px; bottom:12px; width:344px;">
+    <h3 id="chartTitle">Ground acceleration</h3>
+    <div class="charts" style="flex-direction:column;">
+      <canvas class="chart" id="cAccel" width="320" height="66"></canvas>
+      <canvas class="chart" id="cRoof"  width="320" height="66"></canvas>
+    </div>
+    <div class="legend">
+      <span><i style="background:#4fc3f7"></i>undamped</span>
+      <span><i style="background:#ffb347"></i>with TMD</span>
+      <span><i style="background:#ff5c6c"></i>capacity</span>
+    </div>
+  </div>
+
+  <!-- inspector -->
+  <div class="panel" id="p-insp" style="right:12px; top:214px; width:344px; display:none;">
+    <h3 id="inspTitle">Building</h3>
+    <canvas class="chart" id="cMode" width="320" height="90" style="width:100%"></canvas>
+    <div style="font-size:11px; color:var(--dim); margin:6px 0 4px;">deformed shape at the current instant</div>
+    <div class="kpi" style="grid-template-columns:1fr 1fr 1fr;">
+      <div><b>Roof disp</b><span id="iRoof">—</span></div>
+      <div><b>Peak drift</b><span id="iDrift">—</span></div>
+      <div><b>T₁</b><span id="iT1">—</span></div>
+    </div>
+  </div>
+
+  <!-- damper panel -->
+  <div class="panel" id="p-damp" style="left:260px; top:12px; width:224px; display:none;">
+    <h3>Tuned mass damper</h3>
+    <div class="kpi" style="grid-template-columns:1fr;">
+      <div><b>Roof displacement, undamped</b><span id="dOff">—</span></div>
+      <div><b>Roof displacement, TMD active</b><span id="dOn">—</span></div>
+      <div><b>Reduction</b><span id="dRed">—</span></div>
+      <div><b>Mass block stroke</b><span id="dStroke">—</span></div>
+    </div>
+    <div style="font-size:10.5px; color:var(--dim); margin-top:7px; line-height:1.45" id="dInfo"></div>
+    <canvas class="chart" id="cDamper" width="196" height="70" style="width:100%; margin-top:6px"></canvas>
+  </div>
+
+  <button id="btnHelp" style="position:absolute; right:12px; bottom:200px;">ℹ Model &amp; assumptions</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="card">
+    <h2>Simplified structural model — assumptions</h2>
+    <p>This is an <b>engineering teaching model</b>, not a design tool. Every building is reduced to
+    a chain of lumped masses connected by shear springs, one translational degree of freedom per
+    floor, responding to a single horizontal component of ground motion.</p>
+
+    <h4>Ground motion</h4>
+    <ul>
+      <li>Artificial record synthesised from an <i>ω²</i> (Brune-type) far-field source spectrum
+        with a magnitude-dependent corner frequency, random phase, a high-cut <i>κ</i> filter and a
+        Saragoni–Hart type envelope.</li>
+      <li>Peak ground acceleration follows a simple magnitude/distance attenuation; distance is
+        treated as an effective rupture distance. Site amplification, basin effects, directivity
+        pulses and the vertical component are <b>not</b> modelled.</li>
+      <li>Each (magnitude, distance) pair is reproducible: the same pair always yields the
+        identical record, so runs can be compared exactly.</li>
+    </ul>
+
+    <h4>Buildings</h4>
+    <ul>
+      <li>Shear-beam idealisation: floor masses are rigid diaphragms, storey stiffness is
+        elastic-linear. Axial deformation, torsion, P–Δ and foundation flexibility are ignored.</li>
+      <li>Damping is Rayleigh (mass- and stiffness-proportional), tuned to give the stated
+        fraction of critical damping in the first mode.</li>
+      <li>Storey stiffness is calibrated so that the computed fundamental period equals the
+        design period of each building.</li>
+      <li><b>Soft story:</b> building C has an open ground storey with 16 % of the stiffness of the
+        storeys above. When its inter-storey drift exceeds 2 % of the storey height the storey
+        loses 90 % of its strength and the collapse follows from the resulting dynamics — no
+        pre-scripted animation.</li>
+      <li><b>Tuned mass damper:</b> a single SDOF oscillator attached to the roof of the tallest
+        building, tuned near its fundamental period with classical optimal damping. The mass
+        ratio, tuning and damping are listed in the damper panel.</li>
+    </ul>
+
+    <h4>What the numbers mean</h4>
+    <ul>
+      <li><b>Drift</b> = peak inter-storey displacement ÷ storey height, in percent. Modern
+        codes limit this to roughly 2 %.</li>
+      <li><b>Roof displacement</b> is relative to the ground, not absolute.</li>
+      <li>The <b>response spectrum</b> is the peak displacement of a single-degree-of-freedom
+        oscillator of the given period at 5 % damping, driven by the same record.</li>
+    </ul>
+    <p style="margin-top:14px; color:#8fa3b8; font-size:11.5px">Numerical integration uses the
+    Newmark average-acceleration method (β = ¼, γ = ½) at a 5 ms step, which is unconditionally
+    stable for linear systems.</p>
+    <div style="text-align:right; margin-top:16px">
+      <button id="btnClose">Close</button></div>
+  </div>
+</div>
+
+<div id="loading"><div style="font-size:13px;color:#8fa3b8">assembling the block…</div>
+  <div class="bar"><i></i></div></div>
+
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+
+// ═══════════════ physics ═══════════════
+// ---------------------------------------------------------------------------
+//  Simplified structural dynamics engine
+//  * lumped-mass shear-beam buildings (one translational DOF per floor)
+//  * Rayleigh damping, Newmark average-acceleration time integration
+//  * optional tuned mass damper appended to the roof DOF
+//  * soft-story strength degradation when inter-storey drift exceeds capacity
+// ---------------------------------------------------------------------------
+const G = 9.81;
+
+// ------------------------- ground motion -----------------------------------
+function makeRecord(mag, distKm, seed = 7, dt = 0.005) {
+  const dur = 14.0 + 3.0 * (mag - 5.0) + 0.06 * distKm;
+  const nPad = (Math.round(dur / dt) + 1) >>> 0;
+  let n = 1; while (n < nPad) n <<= 1;          // power-of-two length for the FFT
+  const t = new Float64Array(n);
+  for (let i = 0; i < n; i++) t[i] = i * dt;
+
+  const fc = 0.35 * Math.pow(10, -0.33 * (mag - 6.7));            // corner frequency
+  let pgaG = 0.62 * Math.exp(0.62 * (mag - 6.0)) * Math.exp(-distKm / 60.0);
+  pgaG = Math.min(Math.max(pgaG, 0.02), 1.6);
+
+  let s = (seed * 2654435761 + Math.round(mag * 10) * 1013 + Math.round(distKm) * 7919) >>> 0;
+  if (s === 0) s = 0x9e3779b9;
+  const rnd = () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s >>>= 0; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+
+  const half = (n >> 1) + 1;
+  const re = new Float64Array(n), im = new Float64Array(n);
+  re[0] = 0; im[0] = 0;
+  for (let i = 1; i < half; i++) {
+    const f = i / (n * dt);
+    const A = (f * f) / Math.sqrt(1 + Math.pow(f / fc, 4)) * Math.exp(-Math.PI * 0.05 * f);
+    const ph = rnd() * 2 * Math.PI;
+    re[i] = A * Math.cos(ph); im[i] = A * Math.sin(ph);
+    re[n - i] = re[i]; im[n - i] = -im[i];
+  }
+  ifft(re, im);
+
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(re[i]));
+  const k = (pgaG * G) / peak;
+
+  const tr = 0.18 * dur, td = 0.55 * dur;
+  const ag = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const env = t[i] < tr ? (t[i] / tr) * (t[i] / tr) : Math.exp(-(t[i] - tr) / td);
+    ag[i] = re[i] * k * env;
+  }
+  // keep only the part inside the intended duration (the padding is zero anyway
+  //  after the envelope is applied to the longer buffer)
+  const nUse = Math.min(n, nPad);
+  return { t, ag, dt, pgaG, dur: (nUse - 1) * dt, n: nUse };
+}
+
+function fft(re, im, inv) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (inv ? 2 : -2) * Math.PI / len;
+    const wr = Math.cos(ang), wi = Math.sin(ang);
+    const h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k2 = 0; k2 < h; k2++) {
+        const ar = re[i + k2 + h], ai = im[i + k2 + h];
+        const vr = ar * cr - ai * ci, vi = ar * ci + ai * cr;
+        const ur = re[i + k2], ui = im[i + k2];
+        re[i + k2] = ur + vr; im[i + k2] = ui + vi;
+        re[i + k2 + h] = ur - vr; im[i + k2 + h] = ui - vi;
+        const nc = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nc;
+      }
+    }
+  }
+}
+function ifft(re, im) { fft(re, im, true); const n = re.length; for (let i = 0; i < n; i++) re[i] /= n; }
+
+// ------------------------- shear building ---------------------------------
+function stiffnessMatrix(ks, N) {
+  const K = new Float64Array(N * N);
+  for (let i = 0; i < N; i++) {
+    K[i * N + i] += ks[i];
+    if (i > 0) {
+      K[(i - 1) * N + (i - 1)] += ks[i];
+      K[i * N + i - 1] -= ks[i];
+      K[(i - 1) * N + i] -= ks[i];
+    }
+  }
+  return K;
+}
+
+/** Fundamental period of a shear building with storey stiffnesses ks. */
+function fundamentalPeriod(m, ks) {
+  const N = m.length;
+  const A = stiffnessMatrix(ks, N);
+  // inverse-power (Stodola / Rayleigh quotient on the inverse) — use Rayleigh with a
+  // linear-approximation shape vector, refined by inverse iteration.
+  let x = new Float64Array(N);
+  for (let i = 0; i < N; i++) x[i] = (i + 1) / N;
+  for (let it = 0; it < 60; it++) {
+    const y = new Float64Array(N);
+    // solve A y = M x  (tridiagonal)
+    for (let i = 0; i < N; i++) y[i] = m[i] * x[i];
+    const yr = tridiagSolve(A, N, y);
+    // Rayleigh quotient  w^2 = (y^T A y)/(y^T M y)
+    let num = 0, den = 0;
+    for (let i = 0; i < N; i++) {
+      let Ay = 0;
+      for (let j = Math.max(0, i - 1); j <= Math.min(N - 1, i + 1); j++) Ay += A[i * N + j] * yr[j];
+      num += yr[i] * Ay;
+      den += yr[i] * m[i] * yr[i];
+    }
+    if (den <= 0) break;
+    const w2 = num / den;
+    let nx = 0;
+    for (let i = 0; i < N; i++) nx += yr[i] * yr[i];
+    nx = Math.sqrt(nx);
+    for (let i = 0; i < N; i++) x[i] = yr[i] / nx;
+    if (it === 59) return 2 * Math.PI / Math.sqrt(Math.max(w2, 1e-24));
+  }
+  // final Rayleigh quotient
+  const y = new Float64Array(N);
+  for (let i = 0; i < N; i++) y[i] = m[i] * x[i];
+  const yr = tridiagSolve(A, N, y);
+  let num = 0, den = 0;
+  for (let i = 0; i < N; i++) {
+    let Ay = 0;
+    for (let j = Math.max(0, i - 1); j <= Math.min(N - 1, i + 1); j++) Ay += A[i * N + j] * yr[j];
+    num += yr[i] * Ay; den += yr[i] * m[i] * yr[i];
+  }
+  return 2 * Math.PI / Math.sqrt(Math.max(num / Math.max(den, 1e-30), 1e-24));
+}
+
+function tridiagSolve(A, N, r) {
+  const d = new Float64Array(N), e = new Float64Array(N);
+  for (let i = 0; i < N; i++) d[i] = A[i * N + i];
+  for (let i = 0; i < N - 1; i++) e[i] = A[i * N + i + 1];
+  const x = new Float64Array(N);
+  const cp = new Float64Array(N), dp = new Float64Array(N);
+  cp[0] = e[0] / d[0]; dp[0] = r[0] / d[0];
+  for (let i = 1; i < N; i++) {
+    const m = d[i] - e[i - 1] * cp[i - 1];
+    cp[i] = i < N - 1 ? e[i] / m : 0;
+    dp[i] = (r[i] - e[i - 1] * dp[i - 1]) / m;
+  }
+  x[N - 1] = dp[N - 1];
+  for (let i = N - 2; i >= 0; i--) x[i] = dp[i] - cp[i] * x[i + 1];
+  return x;
+}
+
+/** Scale storey stiffnesses so the fundamental period matches the target. */
+function calibrateStiffness(m, shape, targetT) {
+  const N = m.length;
+  const ks = Float64Array.from(shape);
+  for (let it = 0; it < 60; it++) {
+    const T = fundamentalPeriod(m, ks);
+    if (Math.abs(T - targetT) < 1e-12) break;
+    const f = Math.pow(T / targetT, 2);
+    for (let i = 0; i < N; i++) ks[i] *= f;
+  }
+  return ks;
+}
+
+/** Full modal frequencies (used for the response-spectrum / period readouts). */
+function modalPeriods(m, ks, nModes) {
+  const N = m.length;
+  const K = stiffnessMatrix(ks, N);
+  // symmetric matrix  M^-1/2 K M^-1/2
+  const a = new Float64Array(N * N);
+  const ms = new Float64Array(N);
+  for (let i = 0; i < N; i++) ms[i] = 1 / Math.sqrt(m[i]);
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < N; j++) a[i * N + j] = K[i * N + j] * ms[i] * ms[j];
+  const vals = jacobi(a, N);
+  const out = [];
+  for (let i = 0; i < Math.min(nModes, N); i++) out.push(2 * Math.PI / Math.sqrt(Math.max(vals[i], 1e-24)));
+  return out;
+}
+
+function jacobi(a, N) {
+  const V = null;
+  for (let sweep = 0; sweep < 80; sweep++) {
+    let off = 0;
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) off += a[i * N + j] * a[i * N + j];
+    if (off < 1e-22) break;
+    for (let p = 0; p < N - 1; p++) for (let q = p + 1; q < N; q++) {
+      const apq = a[p * N + q];
+      if (Math.abs(apq) < 1e-30) continue;
+      const theta = (a[q * N + q] - a[p * N + p]) / (2 * apq);
+      const tt = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+      const c = 1 / Math.sqrt(tt * tt + 1), s2 = tt * c;
+      for (let k = 0; k < N; k++) {
+        const akp = a[k * N + p], akq = a[k * N + q];
+        a[k * N + p] = c * akp - s2 * akq; a[k * N + q] = s2 * akp + c * akq;
+      }
+      for (let k = 0; k < N; k++) {
+        const apk = a[p * N + k], aqk = a[q * N + k];
+        a[p * N + k] = c * apk - s2 * aqk; a[q * N + k] = s2 * apk + c * aqk;
+      }
+    }
+  }
+  const d = new Float64Array(N);
+  for (let i = 0; i < N; i++) d[i] = a[i * N + i];
+  return Array.from(d).sort((x, y) => x - y);
+}
+
+// ------------------------- Newmark integrator ------------------------------
+/**
+ * Integrate one building (optionally with a TMD on the roof).
+ * b: { N, m, ks, ca, cb, h }
+ * rec: record object from makeRecord
+ * opts: { tmd:{m,k,c}, softStory:{index, capacityPct, residual} }
+ * Returns { disp: Float32Array(n x N+1) , failed, failTime, tmdOffset }
+ */
+function simulate(b, rec, opts = {}) {
+  const n = b.N;
+  const hasT = !!(opts.tmd && opts.tmd.m > 0);
+  const N = hasT ? n + 1 : n;
+  const dt = rec.dt, steps = rec.n;
+  const mm = new Float64Array(N);
+  for (let i = 0; i < n; i++) mm[i] = b.m[i];
+  if (hasT) mm[n] = opts.tmd.m;
+
+  const gam = 0.5, bet = 0.25;
+  const a0 = 1 / (bet * dt * dt), a1 = 1 / (bet * dt), a2 = 1 / (2 * bet) - 1;
+  const b1 = gam / (bet * dt), b2 = gam / bet - 1, b3 = dt * (gam / (2 * bet) - 1);
+
+  const ks = Float64Array.from(b.ks);
+  const K0 = stiffnessMatrix(ks, n);
+  const Cs = new Float64Array(n * n);           // structural Rayleigh damping
+  for (let i = 0; i < n * n; i++) Cs[i] = b.ca * (i % (n + 1) === 0 ? b.m[i / (n + 1)] : 0) + b.cb * K0[i];
+
+  // assemble full K and C
+  const K = new Float64Array(N * N), C = new Float64Array(N * N);
+  const dK = new Float64Array(N), eK = new Float64Array(N);
+  const dC = new Float64Array(N), eC = new Float64Array(N);
+  let kT = 0, cT = 0;
+  if (hasT) { kT = opts.tmd.k; cT = opts.tmd.c; }
+
+  function assemble(ksArr) {
+    K.fill(0); C.fill(0);
+    for (let i = 0; i < n; i++)
+      for (let j = Math.max(0, i - 1); j <= Math.min(n - 1, i + 1); j++) {
+        K[i * N + j] = 0; C[i * N + j] = 0;
+      }
+    // structural block
+    const Ks = stiffnessMatrix(ksArr, n);
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) { K[i * N + j] = Ks[i * n + j]; C[i * N + j] = Cs[i * n + j]; }
+    if (hasT) {
+      K[(n - 1) * N + (n - 1)] += kT; K[(n - 1) * N + n] -= kT;
+      K[n * N + (n - 1)] -= kT;      K[n * N + n] = kT;
+      C[(n - 1) * N + (n - 1)] += cT; C[(n - 1) * N + n] -= cT;
+      C[n * N + (n - 1)] -= cT;      C[n * N + n] = cT;
+    }
+    for (let i = 0; i < N; i++) { dK[i] = K[i * N + i]; dC[i] = C[i * N + i]; }
+    for (let i = 0; i < N - 1; i++) { eK[i] = K[i * N + i + 1]; eC[i] = C[i * N + i + 1]; }
+  }
+  assemble(ks);
+
+  const effD = new Float64Array(N), effE = new Float64Array(N);
+  for (let i = 0; i < N; i++) effD[i] = dK[i] + a0 * mm[i] + b1 * dC[i];
+  for (let i = 0; i < N - 1; i++) effE[i] = eK[i] + b1 * eC[i];
+
+  const u = new Float64Array(N), v = new Float64Array(N), ac = new Float64Array(N);
+  const F = new Float64Array(N), tmp = new Float64Array(N), un = new Float64Array(N);
+  const disp = new Float32Array(steps * N);
+
+  let failed = false, failTime = -1, failIdx = -1;
+  const soft = opts.softStory || null;
+  const cp = new Float64Array(N), dp = new Float64Array(N);
+
+  for (let i = 0; i < steps - 1; i++) {
+    // --- soft-story strength degradation -------------------------------
+    if (soft && !failed) {
+      const lo = soft.index > 0 ? u[soft.index - 1] : 0;
+      const drift = Math.abs(u[soft.index] - lo) / b.h * 100;
+      if (drift > soft.capacityPct) {
+        failed = true; failIdx = soft.index; failTime = rec.t[i];
+        const ks2 = Float64Array.from(ks);
+        ks2[soft.index] *= soft.residual;
+        assemble(ks2);
+        for (let k2 = 0; k2 < N; k2++) effD[k2] = dK[k2] + a0 * mm[k2] + b1 * dC[k2];
+        for (let k2 = 0; k2 < N - 1; k2++) effE[k2] = eK[k2] + b1 * eC[k2];
+      }
+    }
+    // --- effective load ------------------------------------------------
+    const agn = rec.ag[i + 1];
+    for (let j = 0; j < N; j++) {
+      let cv = 0;
+      if (j > 0) cv += C[j * N + j - 1] * v[j - 1];
+      cv += C[j * N + j] * v[j];
+      if (j < N - 1) cv += C[j * N + j + 1] * v[j + 1];
+      F[j] = -mm[j] * agn + mm[j] * (a0 * u[j] + a1 * v[j] + a2 * ac[j]) +
+             (b1 * C[j * N + j] * u[j] +
+              (j > 0 ? b1 * C[j * N + j - 1] * u[j - 1] : 0) +
+              (j < N - 1 ? b1 * C[j * N + j + 1] * u[j + 1] : 0)) + b2 * cv;
+    }
+    // --- solve (K + a0 M + b1 C) un = F  (tridiagonal) -----------------
+    cp[0] = effE[0] / effD[0]; dp[0] = F[0] / effD[0];
+    for (let j = 1; j < N; j++) {
+      const mm2 = effD[j] - effE[j - 1] * cp[j - 1];
+      cp[j] = j < N - 1 ? effE[j] / mm2 : 0;
+      dp[j] = (F[j] - effE[j - 1] * dp[j - 1]) / mm2;
+    }
+    un[N - 1] = dp[N - 1];
+    for (let j = N - 2; j >= 0; j--) un[j] = dp[j] - cp[j] * un[j + 1];
+
+    for (let j = 0; j < N; j++) {
+      const an = a0 * (un[j] - u[j]) - a1 * v[j] - a2 * ac[j];
+      v[j] = v[j] + dt * ((1 - gam) * ac[j] + gam * an);
+      ac[j] = an; u[j] = un[j];
+    }
+    for (let j = 0; j < N; j++) disp[(i + 1) * N + j] = u[j];
+  }
+  return { disp, N, failed, failTime, failIdx };
+}
+
+/** SDOF spectral displacement/velocity used to draw the response spectrum. */
+function responseSpectrum(rec, periods, zeta = 0.05) {
+  const out = new Float64Array(periods.length);
+  for (let p = 0; p < periods.length; p++) {
+    const T = periods[p];
+    const w = 2 * Math.PI / T;
+    const dt = rec.dt;
+    const k = w * w, c = 2 * zeta * w;
+    const a0 = 1 / (0.25 * dt * dt), a1 = 1 / (0.25 * dt);
+    const b1 = 0.5 / (0.25 * dt);
+    let u = 0, v = 0, a = 0, mx = 0;
+    const keff = k + a0 + b1 * c;
+    for (let i = 0; i < rec.n - 1; i++) {
+      const agn = rec.ag[i + 1];
+      const F = -agn + (a0 * u + a1 * v + a2c * a) + (b1 * c * u + b2c * v);
+      const un2 = F / keff;
+      const an = a0 * (un2 - u) - a1 * v - a2c * a;
+      v = v + dt * (0.5 * a + 0.5 * an);
+      a = an; u = un2;
+      mx = Math.max(mx, Math.abs(u));
+    }
+    out[p] = mx;
+  }
+  return out;
+}
+const a2c = 1 / (2 * 0.25) - 1, b2c = 0.5 / 0.25 - 1;
+
+// ═══════════════ city ════════════════
+// ---------------------------------------------------------------------------
+//  Procedural city geometry.
+//  Each building is a SINGLE merged BufferGeometry with a per-vertex `storey`
+//  attribute.  Deformation happens in the vertex shader from a 1-D displacement
+//  texture, so a 60-storey tower costs one draw call instead of three hundred.
+// ---------------------------------------------------------------------------
+
+const BUILDINGS = [
+  { id: 'A', name: 'Annex A',      stories: 3,  hStory: 3.9, massT: 700, periodS: 0.28, zeta: 0.050, shape: null,
+    w: 21, d: 18, style: 'masonry',   roof: 'flat' },
+  { id: 'B', name: 'Walkup B',     stories: 6,  hStory: 3.5, massT: 620, periodS: 0.50, zeta: 0.045, shape: null,
+    w: 23, d: 17, style: 'masonry',   roof: 'flat' },
+  { id: 'C', name: 'Soft-Story C', stories: 8,  hStory: 3.4, massT: 600, periodS: 1.05, zeta: 0.040,
+    shape: [0.16, 1, 1, 1, 1, 1, 1, 1],
+    w: 25, d: 19, style: 'softstory', roof: 'flat', weakStory: 0, capacityPct: 2.0 },
+  { id: 'D', name: 'Tower D',      stories: 16, hStory: 3.3, massT: 560, periodS: 1.30, zeta: 0.032, shape: null,
+    w: 25, d: 22, style: 'concrete',  roof: 'flat' },
+  { id: 'E', name: 'Tower E',      stories: 30, hStory: 3.2, massT: 530, periodS: 2.40, zeta: 0.022, shape: null,
+    w: 27, d: 24, style: 'curtain',   roof: 'flat' },
+  { id: 'F', name: 'Supertall F',  stories: 60, hStory: 3.5, massT: 500, periodS: 4.30, zeta: 0.015, shape: null,
+    w: 33, d: 30, style: 'supertall', roof: 'spire', hasTMD: true },
+];
+
+// --------------------------------------------------------------------------
+//  geometry helpers
+// --------------------------------------------------------------------------
+class GeoBuilder {
+  constructor() { this.pos = []; this.nor = []; this.uv = []; this.sty = []; this.idx = []; }
+  /** Add a box centred at (cx,cy,cz) with sizes (sx,sy,sz), assigned to storey `st`. */
+  box(cx, cy, cz, sx, sy, sz, st, uvScale = 1) {
+    const x0 = cx - sx / 2, x1 = cx + sx / 2;
+    const y0 = cy - sy / 2, y1 = cy + sy / 2;
+    const z0 = cz - sz / 2, z1 = cz + sz / 2;
+    const b = this.pos.length / 3;
+    // 8 corners
+    const C = [
+      [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+      [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
+    ];
+    for (const c of C) { this.pos.push(c[0], c[1], c[2]); this.sty.push(st); }
+    const N = [
+      [0, 0, -1], [0, 0, -1], [0, 0, -1], [0, 0, -1],
+      [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1],
+      [-1, 0, 0], [1, 0, 0], [0, 1, 0], [0, -1, 0],
+    ];
+    // faces: (indices, normal, uv per vertex)
+    const F = [
+      [[0, 1, 2, 3], [0, 0, -1], [0, 0, sx * uvScale, sy * uvScale]],
+      [[5, 4, 7, 6], [0, 0, 1], [0, 0, sx * uvScale, sy * uvScale]],
+      [[4, 0, 3, 7], [-1, 0, 0], [0, 0, sz * uvScale, sy * uvScale]],
+      [[1, 5, 6, 2], [1, 0, 0], [0, 0, sz * uvScale, sy * uvScale]],
+      [[3, 2, 6, 7], [0, 1, 0], [0, 0, sx * uvScale, sz * uvScale]],
+      [[4, 5, 1, 0], [0, -1, 0], [0, 0, sx * uvScale, sz * uvScale]],
+    ];
+    for (const [ids, n, uvr] of F) {
+      const base = this.pos.length / 3;
+      for (const id of ids) {
+        const c = C[id];
+        this.pos.push(c[0], c[1], c[2]);
+        this.nor.push(n[0], n[1], n[2]);
+        this.uv.push(uvr[0], uvr[1]);
+        this.sty.push(st);
+      }
+      const [u0, v0, u1, v1] = uvr;
+      this.uv[this.uv.length - 8] = u0; this.uv[this.uv.length - 7] = v0;
+      this.uv[this.uv.length - 6] = u1; this.uv[this.uv.length - 5] = v0;
+      this.uv[this.uv.length - 4] = u1; this.uv[this.uv.length - 3] = v1;
+      this.uv[this.uv.length - 2] = u0; this.uv[this.uv.length - 1] = v1;
+      this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    // remove the 8 temporary corners (they were only used to build faces)
+    this.pos.length -= 24; this.sty.length -= 8;
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('aStorey', new THREE.Float32BufferAttribute(this.sty, 1));
+    g.setIndex(this.idx);
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+const RANGE = 8.0;
+
+// --------------------------------------------------------------------------
+//  building factory
+// --------------------------------------------------------------------------
+function buildBuilding(def, mats) {
+  const N = def.stories, H = def.hStory, W = def.w, D = def.d;
+  const solid = new GeoBuilder();
+  const glass = new GeoBuilder();
+  const slabT = 0.45;
+
+  for (let s = 0; s < N; s++) {
+    const yb = s * H, yc = yb + H / 2;
+    const weak = def.style === 'softstory' && s === 0;
+
+    // slab
+    solid.box(0, yb + H - slabT / 2, 0, W, slabT, D, s, 0.16);
+
+    if (weak) {
+      // open ground storey — slender perimeter columns only
+      const cw = 1.05;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1])
+        solid.box(sx * (W / 2 - cw / 2 - 0.4), yc - slabT / 2, sz * (D / 2 - cw / 2 - 0.4),
+          cw, H - slabT, cw, s, 0.4);
+      // a few intermediate columns so it reads as a colonnade
+      const nx = Math.max(2, Math.round(W / 7) - 1);
+      for (let i = 1; i <= nx; i++) {
+        const x = -W / 2 + (i) * (W / (nx + 1));
+        solid.box(x, yc - slabT / 2, D / 2 - cw / 2 - 0.4, cw, H - slabT, cw, s, 0.4);
+        solid.box(x, yc - slabT / 2, -(D / 2 - cw / 2 - 0.4), cw, H - slabT, cw, s, 0.4);
+      }
+    } else if (def.style === 'curtain' || def.style === 'supertall') {
+      const cw = def.style === 'supertall' ? 1.5 : 1.15;
+      // corner + mid columns (expressed mullions)
+      const nx = def.style === 'supertall' ? 4 : 3;
+      for (let i = 0; i <= nx; i++) {
+        const x = -W / 2 + cw / 2 + 0.35 + i * (W - cw - 0.7) / nx;
+        for (const sz of [-1, 1])
+          solid.box(x, yc - slabT / 2, sz * (D / 2 - cw / 2 - 0.35), cw, H - slabT, cw, s, 0.4);
+      }
+      for (let i = 0; i <= nx; i++) {
+        const z = -D / 2 + cw / 2 + 0.35 + i * (D - cw - 0.7) / nx;
+        for (const sx of [-1, 1])
+          solid.box(sx * (W / 2 - cw / 2 - 0.35), yc - slabT / 2, z, cw, H - slabT, cw, s, 0.4);
+      }
+      // spandrel band + glazing
+      solid.box(0, yb + H - slabT - 0.45, 0, W - 0.4, 0.55, D - 0.4, s, 0.5);
+      glass.box(0, yc - 0.5, 0, W - 1.1, H - slabT - 1.1, D - 1.1, s, 0.35);
+    } else {
+      // solid perimeter wall with punched windows
+      const wallT = def.style === 'concrete' ? 1.0 : 0.9;
+      solid.box(0, yc - slabT / 2, 0, W, H - slabT, D, s, 0.22);
+      // window reveals: darker glass boxes slightly proud of the facade
+      const cols = Math.max(2, Math.round(W / 3.4));
+      const rows = def.stories > 12 ? 1 : 1;
+      const ww = (W / cols) * 0.56, wh = (H - slabT) * 0.52;
+      for (let c = 0; c < cols; c++) {
+        const x = -W / 2 + (c + 0.5) * (W / cols);
+        glass.box(x, yc - slabT / 2 + (H - slabT) * 0.06, D / 2 + 0.12, ww, wh, 0.28, s, 0.4);
+        glass.box(x, yc - slabT / 2 + (H - slabT) * 0.06, -D / 2 - 0.12, ww, wh, 0.28, s, 0.4);
+      }
+    }
+  }
+
+  // ---- roof -----------------------------------------------------------
+  const yr = N * H;
+  solid.box(0, yr + 0.25, 0, W + 0.8, 0.5, D + 0.8, N, 0.2);
+  solid.box(W * 0.2, yr + 1.35, -D * 0.2, W * 0.34, 1.9, D * 0.34, N, 0.5);
+  solid.box(-W * 0.28, yr + 1.05, D * 0.24, W * 0.2, 1.3, D * 0.2, N, 0.5);
+  if (def.roof === 'spire') {
+    solid.box(0, yr + 9, 0, 0.75, 17, 0.75, N, 1.0);
+    solid.box(0, yr + 17.6, 0, 0.32, 1.4, 0.32, N, 1.0);
+  }
+  // parapet
+  const pt = 0.55, ph = 1.1;
+  solid.box(0, yr + 0.5 + ph / 2, D / 2 - pt / 2, W, ph, pt, N, 0.6);
+  solid.box(0, yr + 0.5 + ph / 2, -D / 2 + pt / 2, W, ph, pt, N, 0.6);
+  solid.box(W / 2 - pt / 2, yr + 0.5 + ph / 2, 0, pt, ph, D, N, 0.6);
+  solid.box(-W / 2 + pt / 2, yr + 0.5 + ph / 2, 0, pt, ph, D, N, 0.6);
+
+  const group = new THREE.Group();
+  const mSolid = mats.solidFor(def);
+  const mGlass = mats.glass.clone();
+  const meshS = new THREE.Mesh(solid.build(), mSolid);
+  meshS.castShadow = true; meshS.receiveShadow = true;
+  const meshG = new THREE.Mesh(glass.build(), mGlass);
+  meshG.castShadow = false;
+  group.add(meshS, meshG);
+
+  attachDeform(mSolid, N, H);
+  attachDeform(mGlass, N, H);
+
+  return { group, N, H, def, meshS, meshG };
+}
+
+/** Inject shear-building deformation into a MeshStandardMaterial. */
+function clampN(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function attachDeform(mat, N, H) {
+  mat.userData.deform = { N, H };
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uN = { value: N };
+    shader.uniforms.uH = { value: H };
+    shader.uniforms.uCollapse = { value: 0 };
+    shader.uniforms.uD = { value: new Float32Array(62) };
+    mat.userData.shader = shader;
+    shader.vertexShader = `
+      uniform sampler2D uDisp;
+      uniform float uN;
+      uniform float uH;
+      uniform float uCollapse;
+      attribute float aStorey;
+      uniform float uRange;
+      float dispAt(float s) {
+        s = clamp(s, 0.0, uN - 1.0);
+        return (texture2D(uDisp, vec2((s + 0.5) / (uN + 1.0), 0.5)).r - 0.5) * uRange;
+      }
+    ` + shader.vertexShader;
+
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `
+      #include <begin_vertex>
+      {
+        float st  = aStorey;
+        bool top  = st > uN - 0.5;
+        float si  = top ? (uN - 1.0) : st;
+        float dx  = dispAt(si);
+        float dxp = (si < 0.5) ? 0.0 : dispAt(si - 1.0);
+        float y0  = si * uH;
+        float hEff = uH;
+        // soft-storey crush: the failed storey loses height as it folds down
+        float crush = (si < 0.5) ? uCollapse : 0.0;
+        hEff *= (1.0 - 0.62 * crush);
+        float th = -(dx - dxp) / max(hEff, 0.05);
+        th = clamp(th, -1.1, 1.1);
+        float ct = cos(th), sn = sin(th);
+        float yl = transformed.y - y0;         // height inside this storey
+        // rigid-storey rotation about the base of the storey, then translate
+        float nx = transformed.x * ct + yl * sn;
+        float ny = -transformed.x * sn + yl * ct;
+        transformed.x = nx + dxp;
+        transformed.y = ny + y0;
+        objectNormal = normalize(vec3(objectNormal.x * ct - objectNormal.y * sn,
+                                     objectNormal.x * sn + objectNormal.y * ct,
+                                     objectNormal.z));
+      }
+      `);
+  };
+  mat.customProgramCacheKey = () => 'deform';
+}
+
+/** Upload a new set of storey displacements (metres) and the collapse amount. */
+function updateBuilding(bb, disp, N, collapse = 0) {
+  for (const m of [bb.meshS.material, bb.meshG.material]) {
+    const sh = m.userData.shader;
+    if (!sh) continue;
+    const u = sh.uniforms.uD.value;
+    for (let s = 0; s < 62; s++) u[s] = s < N ? (disp[s] || 0) : 0;
+    sh.uniforms.uCollapse.value = collapse;
+  }
+}
+
+// ═══════════════ app ═════════════════
+
+// ---------------------------------------------------------------- constants
+const EVENT = { mag: 7.4, distKm: 26 };
+const TMD_CFG = { mu: 0.05, fFac: 0.92, zeta: 0.15 };
+const DT = 0.005;
+const BASE_PR = 0.55;      // software rendering: fill-rate bound
+let frameEMA = 1 / 30;     // smoothed frame time
+let lastRawDt = 1 / 30;
+const SOFT = { index: 0, capacityPct: 2.0, residual: 0.10 };
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+// ---------------------------------------------------------------- scene
+let renderer, scene, camera, controls, clock;
+let envRT = null;
+const app = $('app');
+
+function initRenderer() {
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(BASE_PR);
+  renderer.autoClear = true;
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = false;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  app.appendChild(renderer.domElement);
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0xa8b8c6, 320, 1000);
+
+  camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 3000);
+  camera.position.set(78, 52, 108);
+
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 34, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.minDistance = 12;
+  controls.maxDistance = 480;
+
+  clock = { last: 0, getDelta() { const n = performance.now() / 1000; const d = n - this.last; this.last = n; return d; } };
+  window.__renderer = renderer;
+  window.__scene = scene;
+  window.__camera = camera;
+  window.__updateScene = updateScene;
+  window.__drawCharts = drawCharts;
+  window.__setState = setState;
+  window.__controls = controls;
+  window.__built = built;
+  window.__sim = sim;
+  window.addEventListener('resize', onResize);
+}
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  resizeCharts();
+}
+
+// ---------------------------------------------------------------- materials
+const mats = {};
+function initMaterials() {
+  const tex = (url, srgb, rep) => {
+    const t = new THREE.TextureLoader().load(url, () => { t.needsUpdate = true; });
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+    t.anisotropy = 4;
+    return t;
+  };
+  const conc = { map: tex('./assets/concrete_color.jpg', true) };
+  const brick = { map: tex('./assets/brick_color.jpg', true) };
+  const asph = { map: tex('./assets/asphalt_color.jpg', true) };
+
+  mats.slab = new THREE.MeshStandardMaterial({ color: 0xb9c0c7, roughness: 0.85, metalness: 0.02,
+    map: cloneOne(conc, 'map', 3, 1) });
+  mats.column = new THREE.MeshStandardMaterial({ color: 0x9aa3ab, roughness: 0.7, metalness: 0.1 });
+  mats.wallMasonry = new THREE.MeshStandardMaterial({ color: 0xc9b49b, roughness: 0.9, metalness: 0.0,
+    map: cloneOne(brick, 'map', 4, 1) });
+  mats.wallConcrete = new THREE.MeshStandardMaterial({ color: 0xcfd4d8, roughness: 0.85, metalness: 0.03,
+    map: cloneOne(conc, 'map', 4, 1) });
+  mats.window = new THREE.MeshStandardMaterial({ color: 0x1a2632, roughness: 0.25, metalness: 0.35 });
+  mats.glass = new THREE.MeshStandardMaterial({
+    color: 0x7fa8c4, roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.72,
+    emissive: 0x16303e, emissiveIntensity: 0.55,
+  });
+  mats.roof = new THREE.MeshStandardMaterial({ color: 0x6f7880, roughness: 0.95,
+    map: cloneOne(conc, 'map', 4, 4) });
+  mats.plant = new THREE.MeshStandardMaterial({ color: 0x8b9199, roughness: 0.8, metalness: 0.15 });
+  mats.metal = new THREE.MeshStandardMaterial({ color: 0xb0b8c0, roughness: 0.35, metalness: 0.85 });
+  mats.ground = new THREE.MeshStandardMaterial({ color: 0x8b8f95, roughness: 0.97,
+    map: cloneOne(asph, 'map', 22, 22) });
+  mats.sidewalk = new THREE.MeshStandardMaterial({ color: 0xa8a49c, roughness: 0.95,
+    map: cloneOne(conc, 'map', 12, 12) });
+  mats.solidFor = def => {
+    const base = def.style === 'masonry' ? mats.wallMasonry
+      : (def.style === 'concrete' ? mats.wallConcrete : mats.wallConcrete);
+    const m = base.clone();
+    // keep the cloned maps
+    m.map = base.map; m.normalMap = base.normalMap; m.roughnessMap = base.roughnessMap;
+    return m;
+  };
+}
+function cloneOne(src, key, rx, ry) {
+  const base = src[key];
+  if (!base) return null;
+  const t = new THREE.Texture(base.image, base.mapping);
+  t.colorSpace = base.colorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx, ry);
+  t.anisotropy = 2;
+  t.flipY = base.flipY;
+  // when the source finishes loading, refresh the clone
+  if (!base.image || !base.image.width) {
+    const src2 = base.source;
+    const check = setInterval(() => {
+      if (src2 && src2.data && src2.data.width) {
+        t.image = src2.data; t.needsUpdate = true; clearInterval(check);
+      }
+    }, 120);
+    setTimeout(() => clearInterval(check), 20000);
+  } else {
+    t.needsUpdate = true;
+  }
+  return t;
+}
+
+function makeSkyGradient() {
+  const c = document.createElement('canvas');
+  c.width = 16; c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.00, '#4b6f96');
+  grad.addColorStop(0.42, '#8fb0cd');
+  grad.addColorStop(0.62, '#c8d6e2');
+  grad.addColorStop(0.68, '#9aa79c');
+  grad.addColorStop(1.00, '#6d7266');
+  g.fillStyle = grad; g.fillRect(0, 0, 16, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  return t;
+}
+
+/** Keep the frame time reasonable by nudging the drawing-buffer resolution. */
+let lastAdapt = 0;
+function adaptResolution(dt) {
+  frameEMA = frameEMA * 0.92 + Math.max(dt, 1e-4) * 0.08;
+  if (frame - lastAdapt < 90) return;
+  lastAdapt = frame;
+  const cur = renderer.getPixelRatio();
+  const fps = 1 / frameEMA;
+  if (fps < 15 && cur > 0.38) renderer.setPixelRatio(Math.max(0.38, cur - 0.06));
+  else if (fps > 26 && cur < 0.9) renderer.setPixelRatio(Math.min(0.9, cur + 0.05));
+}
+
+// ---------------------------------------------------------------- city
+const built = [];
+let groundMesh;
+function initCity() {
+  // ground plane
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), mats.ground);
+  g.rotation.x = -Math.PI / 2;
+  g.receiveShadow = true;
+  scene.add(g);
+  groundMesh = g;
+
+  // sidewalk pads under each building
+  const padGeo = new THREE.BoxGeometry(1, 1, 1);
+  for (const def of BUILDINGS) {
+    const pad = new THREE.Mesh(padGeo, mats.sidewalk);
+    pad.scale.set(def.w + 12, 0.35, def.d + 12);
+    pad.position.set(def.x, 0.175, def.z);
+    pad.receiveShadow = true; pad.castShadow = false;
+    scene.add(pad);
+  }
+
+  // baked contact shadows (cheap replacement for real shadow maps)
+  {
+    const shGeo = new THREE.PlaneGeometry(1, 1);
+    const shMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.30, depthWrite: false });
+    for (const def of BUILDINGS) {
+      const s = new THREE.Mesh(shGeo, shMat);
+      s.rotation.x = -Math.PI / 2;
+      s.scale.set(def.w + 26, def.d + 26, 1);
+      s.position.set(def.x + 7, 0.09, def.z + 5);
+      s.renderOrder = -1;
+      scene.add(s);
+    }
+  }
+
+  // buildings
+  for (const def of BUILDINGS) {
+    const b = buildBuilding(def, mats);
+    b.group.position.set(def.x, 0, def.z);
+    scene.add(b.group);
+    built.push(b);
+  }
+  buildContext();
+}
+
+function buildContext() {
+  // road markings, distant filler blocks, street lamps, trees
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x3a3f45, roughness: 0.9 });
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xd8d3c0, roughness: 0.8 });
+  const cx = BUILDINGS.map(b => b.x), cz = BUILDINGS.map(b => b.z);
+  const minX = Math.min(...cx) - 60, maxX = Math.max(...cx) + 60;
+  const minZ = Math.min(...cz) - 60, maxZ = Math.max(...cz) + 60;
+
+  const road = new THREE.Mesh(new THREE.BoxGeometry(maxX - minX, 0.12, 18), roadMat);
+  road.position.set((minX + maxX) / 2, 0.06, minZ + 6);
+  road.receiveShadow = true;
+  scene.add(road);
+  for (let i = 0; i < 22; i++) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.16, 0.5), lineMat);
+    l.position.set(minX + 10 + i * ((maxX - minX - 20) / 21), 0.14, minZ + 6);
+    scene.add(l);
+  }
+
+  // distant filler skyline (instanced, non-responding)
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const fillerMat = new THREE.MeshStandardMaterial({ color: 0xa8adb4, roughness: 0.9, metalness: 0.02 });
+  const im = new THREE.InstancedMesh(box, fillerMat, 190);
+  const m4 = new THREE.Matrix4();
+  let k = 0;
+  for (let i = 0; i < 190; i++) {
+    const a = Math.random() * Math.PI * 2, r = 190 + Math.random() * 420;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (x > minX - 40 && x < maxX + 40 && z > minZ - 90 && z < maxZ + 90) continue;
+    const h = 12 + Math.random() * 70;
+    m4.makeScale(12 + Math.random() * 20, h, 12 + Math.random() * 20);
+    m4.setPosition(x, h / 2, z);
+    im.setMatrixAt(k++, m4);
+  }
+  im.count = k;
+  im.castShadow = false; im.receiveShadow = true;
+  scene.add(im);
+
+  // street lamps
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0x2f3338, roughness: 0.6, metalness: 0.6 });
+  const lampGeoP = new THREE.CylinderGeometry(0.16, 0.22, 9, 6);
+  const lampGeoH = new THREE.BoxGeometry(2.4, 0.3, 0.4);
+  for (let i = 0; i < 12; i++) {
+    const x = minX + 14 + i * ((maxX - minX - 28) / 11);
+    const z = minZ + 22;
+    const p = new THREE.Mesh(lampGeoP, lampMat); p.position.set(x, 4.5, z); p.castShadow = true; scene.add(p);
+    const hh = new THREE.Mesh(lampGeoH, lampMat); hh.position.set(x + 1, 8.9, z); scene.add(hh);
+  }
+}
+
+// ---------------------------------------------------------------- physics wiring
+const sim = {
+  rec: null, mag: EVENT.mag, distKm: EVENT.distKm,
+  damper: false,
+  results: {},      // per building: {disp, N, failed, failTime}
+  roofSeries: {},    // per building: Float32Array of roof disp
+  driftSeries: {},
+  peakRoof: {}, peakDrift: {}, peakDriftStory: {},
+  tmdSeries: null, tmdPeak: 0, tmdStrokePeak: 0,
+  tRun: 0, playing: false, speed: 1, t: 0,
+  selected: 5,
+};
+
+function buildingXZ() {
+  // layout: two rows facing a street
+  const P = [
+    [-96, 30], [-52, 30], [-8, 30], [40, 30], [92, 30], [0, 96],
+  ];
+  BUILDINGS.forEach((b, i) => { b.x = P[i][0]; b.z = P[i][1]; });
+}
+
+function makeSim() {
+  const rec = makeRecord(sim.mag, sim.distKm, 7, DT);
+  sim.rec = rec;
+  for (let i = 0; i < BUILDINGS.length; i++) {
+    const def = BUILDINGS[i];
+    const N = def.stories;
+    const m = new Float64Array(N).fill(def.massT * 1000);
+    const shape = def.shape ? new Float64Array(def.shape) : new Float64Array(N).fill(1);
+    const ks = calibrateStiffness(m, shape, def.periodS);
+    const T1 = fundamentalPeriod(m, ks);
+    const modes = modalPeriods(m, ks, 2);
+    const w1 = 2 * Math.PI / modes[0], w2 = 2 * Math.PI / modes[1];
+    const ca = 2 * def.zeta * w1 * w2 / (w1 + w2), cb = 2 * def.zeta / (w1 + w2);
+    const b = { name: def.name, N, h: def.hStory, m, ks, T1, ca, cb };
+    def._b = b;
+    def.T1 = T1;
+    // base run (no TMD)
+    const opt = def.weakStory !== undefined ? { softStory: SOFT } : {};
+    const r0 = simulate(b, rec, opt);
+    // run with TMD if this is the tall one
+    let r1 = null;
+    if (def.hasTMD) {
+      const mt = TMD_CFG.mu * m.reduce((a, c) => a + c, 0);
+      const wt = (2 * Math.PI / T1) / Math.sqrt(1 + TMD_CFG.mu) * TMD_CFG.fFac;
+      r1 = simulate(b, rec, { ...opt, tmd: { m: mt, k: mt * wt * wt, c: 2 * TMD_CFG.zeta * wt * mt } });
+      sim.tmdInfo = { m: mt, T: 2 * Math.PI / wt, zeta: TMD_CFG.zeta, mu: TMD_CFG.mu };
+    }
+    sim.results[def.id] = { b, r0, r1 };
+  }
+  analyseAll();
+}
+
+function analyseAll() {
+  const rec = sim.rec;
+  for (const def of BUILDINGS) {
+    const { b, r0, r1 } = sim.results[def.id];
+    const N = b.N;
+    // roof series + drift series
+    const roof = new Float32Array(rec.n);
+    const drift = new Float32Array(rec.n);
+    let pr = 0, pd = 0, pds = 0, pdStory = -1;
+    for (let i = 0; i < rec.n; i++) {
+      roof[i] = r0.disp[i * r0.N + N - 1];
+      let dmax = 0, ds = -1;
+      for (let s = 0; s < N; s++) {
+        const lo = s > 0 ? r0.disp[i * r0.N + s - 1] : 0;
+        const d = Math.abs(r0.disp[i * r0.N + s] - lo) / b.h * 100;
+        if (d > dmax) { dmax = d; ds = s; }
+      }
+      drift[i] = dmax;
+      if (Math.abs(roof[i]) > pr) pr = Math.abs(roof[i]);
+      if (dmax > pd) { pd = dmax; pdStory = ds; }
+    }
+    sim.roofSeries[def.id] = roof;
+    sim.driftSeries[def.id] = drift;
+    sim.peakRoof[def.id] = pr;
+    sim.peakDrift[def.id] = pd;
+    sim.peakDriftStory[def.id] = pdStory;
+
+    if (def.hasTMD && r1) {
+      const rr = new Float32Array(rec.n);
+      let p1 = 0, st = 0;
+      for (let i = 0; i < rec.n; i++) {
+        rr[i] = r1.disp[i * r1.N + N - 1];
+        if (Math.abs(rr[i]) > p1) p1 = Math.abs(rr[i]);
+        const s0 = Math.abs(r1.disp[i * r1.N + N] - r1.disp[i * r1.N + N - 1]);
+        if (s0 > st) st = s0;
+      }
+      sim.tmdSeries = rr; sim.tmdPeak = p1; sim.tmdStrokePeak = st;
+      sim.roofSeriesDamped = rr;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- response spectrum
+let specData = null;
+function computeSpectrum() {
+  const rec = sim.rec;
+  const Ts = [];
+  for (let i = 0; i <= 70; i++) Ts.push(0.1 * Math.pow(10, i / 70 * 1.7));   // 0.1 .. ~5s
+  const Sd = new Float64Array(Ts.length);
+  const zeta = 0.05, dt = rec.dt;
+  const a0 = 1 / (0.25 * dt * dt), a1 = 1 / (0.25 * dt);
+  const b1 = 0.5 / (0.25 * dt), b2 = 0.5 / 0.25 - 1, a2 = 1 / 0.5 - 1;
+  for (let p = 0; p < Ts.length; p++) {
+    const w = 2 * Math.PI / Ts[p];
+    const k = w * w, c = 2 * zeta * w;
+    const keff = k + a0 + b1 * c;
+    let u = 0, v = 0, a = 0, mx = 0;
+    for (let i = 0; i < rec.n - 1; i++) {
+      const agn = rec.ag[i + 1];
+      const cv = c * v;
+      const F = -agn + a0 * u + a1 * v + a2 * a + b1 * c * u + b2 * cv;
+      const un = F / keff;
+      const an = a0 * (un - u) - a1 * v - a2 * a;
+      v = v + dt * (0.5 * a + 0.5 * an);
+      a = an; u = un;
+      if (Math.abs(u) > mx) mx = Math.abs(u);
+    }
+    Sd[p] = mx;
+  }
+  specData = { Ts, Sd };
+}
+
+// ---------------------------------------------------------------- lighting
+function initLights() {
+  const hemi = new THREE.HemisphereLight(0xc3d8ec, 0x5c5b52, 1.15);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffe9cd, 3.1);
+  sun.position.set(160, 190, 90);
+  sun.castShadow = false;   // software renderer: skip shadow maps, add a contact shadow
+  scene.add(sun);
+  scene.add(new THREE.AmbientLight(0x4a5866, 0.55));
+  const fill = new THREE.DirectionalLight(0x9fc0e0, 0.75);
+  fill.position.set(-140, 90, -110);
+  scene.add(fill);
+
+  // environment
+  // Sky is painted with CSS behind a transparent WebGL canvas — far cheaper than an
+  // equirect background pass in software rendering.
+  renderer.setClearAlpha(0);
+}
+
+// ---------------------------------------------------------------- TMD visual
+let tmdGroup = null, tmdMass = null, tmdRods = [];
+function initTMD() {
+  const def = BUILDINGS.find(b => b.hasTMD);
+  const b = built.find(x => x.def === def);
+  const N = def.stories;
+  tmdGroup = new THREE.Group();
+  tmdGroup.position.y = N * def.hStory + 0.6;
+  b.group.add(tmdGroup);
+
+  // damper housing: a translucent box on the roof
+  const housing = new THREE.Mesh(
+    new THREE.BoxGeometry(def.w * 0.55, 6.5, def.d * 0.55),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x8fd4ff, transparent: true, opacity: 0.14, roughness: 0.1,
+      metalness: 0, transmission: 0.6, side: THREE.DoubleSide,
+    }));
+  housing.position.y = 3.25;
+  tmdGroup.add(housing);
+
+  // mass block
+  const msize = 7.4;
+  tmdMass = new THREE.Mesh(new THREE.BoxGeometry(msize, msize, msize),
+    new THREE.MeshStandardMaterial({ color: 0xffb347, roughness: 0.35, metalness: 0.5,
+      emissive: 0x533010, emissiveIntensity: 0.5 }));
+  tmdMass.position.y = 3.6;
+  tmdMass.castShadow = true;
+  tmdGroup.add(tmdMass);
+
+  // guide rails
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 6.4, 10), mats.metal);
+    rod.position.set(sx * (msize / 2 + 1.6), 3.4, sz * (msize / 2 + 1.6));
+    tmdGroup.add(rod);
+  }
+  // piston / dashpot
+  const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 5.6, 12),
+    new THREE.MeshStandardMaterial({ color: 0xff5c6c, roughness: 0.4, metalness: 0.3,
+      emissive: 0x401014, emissiveIntensity: 0.4 }));
+  piston.position.set(msize / 2 + 3.4, 3.4, 0);
+  tmdGroup.add(piston);
+  tmdRods = [piston];
+}
+
+function updateTMD(dispDamped, N) {
+  if (!tmdMass) return;
+  const off = dispDamped[(N + 1) - 1];          // damper DOF
+  const roof = dispDamped[N - 1];
+  const rel = off - roof;
+  tmdMass.position.x = rel;
+  tmdRods[0].position.x = (tmdMass.position.x) * 0.5 + 7.4 / 2 + 3.4 * 0.5;
+  tmdRods[0].scale.x = 1; tmdRods[0].scale.z = 1;
+}
+
+// ---------------------------------------------------------------- visual update
+const trailLines = [];
+function initTrails() {
+  for (const def of BUILDINGS) {
+    const b = built.find(x => x.def === def);
+    const N = def.stories;
+    const geo = new THREE.BufferGeometry();
+    const maxPts = 900;
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxPts * 3), 3));
+    geo.setDrawRange(0, 0);
+    const mat = new THREE.LineBasicMaterial({
+      color: def.hasTMD ? 0xffb347 : 0x4fc3f7, transparent: true, opacity: 0.55,
+    });
+    const line = new THREE.Line(geo, mat);
+    line.frustumCulled = false;
+    scene.add(line);
+    trailLines.push({ line, def, b, n: 0, maxPts });
+  }
+}
+function pushTrail(idx, t, roofDisp) {
+  const tr = trailLines[idx];
+  if (!tr || tr.n >= tr.maxPts) return;
+  const def = tr.def;
+  const pos = tr.line.geometry.attributes.position;
+  pos.setXYZ(tr.n, def.x + roofDisp, def.stories * def.hStory + 1.5, def.z);
+  tr.n++;
+  pos.needsUpdate = true;
+  tr.line.geometry.setDrawRange(0, tr.n);
+}
+function clearTrails() {
+  for (const tr of trailLines) { tr.n = 0; tr.line.geometry.setDrawRange(0, 0); }
+}
+
+// ---------------------------------------------------------------- charts
+function resizeCharts() {
+  for (const id of ['cAccel', 'cRoof', 'cMode', 'cDamper']) {
+    const c = $(id); if (!c) continue;
+    const r = c.getBoundingClientRect();
+    if (r.width > 0) { c.width = Math.round(r.width * dpr()); c.height = Math.round(c.getAttribute('height') * dpr()); }
+  }
+  drawCharts();
+}
+function dpr() { return Math.min(window.devicePixelRatio || 1, 2); }
+
+function drawCharts() {
+  if (!sim.rec) return;
+  drawAccelChart();
+  drawRoofChart();
+  drawModeChart();
+  drawDamperChart();
+}
+
+function chartCtx(id) {
+  const c = $(id);
+  const ctx = c.getContext('2d');
+  const d = dpr();
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  return { ctx, w: c.width / d, h: c.height / d };
+}
+
+function drawAccelChart() {
+  const { ctx, w, h } = chartCtx('cAccel');
+  ctx.clearRect(0, 0, w, h);
+  const rec = sim.rec;
+  const n = rec.n;
+  const tMax = rec.dur;
+  const aMax = rec.pgaG * G * 1.12;
+  const x0 = 26, y0 = 4, cw = w - x0 - 4, ch = h - y0 - 12;
+
+  ctx.strokeStyle = 'rgba(120,150,190,0.18)';
+  ctx.lineWidth = 1;
+  for (const f of [0, 0.5, 1]) {
+    const y = y0 + ch * (1 - f);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + cw, y); ctx.stroke();
+  }
+  // acceleration trace
+  ctx.strokeStyle = '#9fd0e8'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  const step = Math.max(1, Math.floor(n / cw));
+  for (let i = 0; i < n; i += step) {
+    const x = x0 + (rec.t[i] / tMax) * cw;
+    const y = y0 + ch * (0.5 - 0.5 * (rec.ag[i] / aMax));
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  // playhead
+  const px = x0 + (sim.t / tMax) * cw;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, y0 + ch); ctx.stroke();
+  axisLabel(ctx, `${rec.pgaG.toFixed(2)} g`, x0 - 3, y0 + ch / 2, 'right');
+  timeAxis(ctx, x0, y0 + ch, cw, tMax);
+}
+
+function drawRoofChart() {
+  const { ctx, w, h } = chartCtx('cRoof');
+  ctx.clearRect(0, 0, w, h);
+  const def = BUILDINGS[sim.selected];
+  const rec = sim.rec, tMax = rec.dur;
+  const s0 = sim.roofSeries[def.id];
+  const s1 = def.hasTMD ? sim.roofSeriesDamped : null;
+  let mx = 0.02;
+  for (let i = 0; i < rec.n; i++) {
+    mx = Math.max(mx, Math.abs(s0[i]), s1 ? Math.abs(s1[i]) : 0);
+  }
+  mx *= 1.1;
+  const x0 = 26, y0 = 4, cw = w - x0 - 4, ch = h - y0 - 12;
+  ctx.strokeStyle = 'rgba(120,150,190,0.18)'; ctx.lineWidth = 1;
+  const ym = y0 + ch / 2;
+  ctx.beginPath(); ctx.moveTo(x0, ym); ctx.lineTo(x0 + cw, ym); ctx.stroke();
+
+  const drawSeries = (s, col, lw) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    ctx.beginPath();
+    const step = Math.max(1, Math.floor(rec.n / cw));
+    for (let i = 0; i < rec.n; i += step) {
+      const x = x0 + (rec.t[i] / tMax) * cw;
+      const y = ym - (s[i] / mx) * (ch / 2);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+  drawSeries(s0, '#4fc3f7', 1);
+  if (s1 && (sim.damper || sim.compare)) drawSeries(s1, '#ffb347', 1.4);
+
+  // soft-story capacity marker
+  if (def.weakStory !== undefined && sim.results[def.id].r0.failTime >= 0) {
+    const ft = sim.results[def.id].r0.failTime;
+    const x = x0 + (ft / tMax) * cw;
+    ctx.strokeStyle = '#ff5c6c'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + ch); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ff5c6c'; ctx.font = '9px ui-monospace, monospace';
+    ctx.fillText('soft story fails', x + 3, y0 + 9);
+  }
+  const px = x0 + (sim.t / tMax) * cw;
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, y0 + ch); ctx.stroke();
+  axisLabel(ctx, `${(mx * 100).toFixed(0)}cm`, x0 - 3, y0 + 4, 'right');
+  timeAxis(ctx, x0, y0 + ch, cw, tMax);
+  ctx.fillStyle = '#8fa3b8'; ctx.font = '9px ui-monospace, monospace';
+  ctx.fillText(`${def.name} roof`, x0 + 2, y0 + 9);
+}
+
+function drawModeChart() {
+  const { ctx, w, h } = chartCtx('cMode');
+  ctx.clearRect(0, 0, w, h);
+  const def = BUILDINGS[sim.selected];
+  const { b, r0, r1 } = sim.results[def.id];
+  const N = b.N;
+  const rec = sim.rec;
+  const i = clamp(Math.round(sim.t / rec.dt), 0, rec.n - 1);
+  const src = (def.hasTMD && (sim.damper || sim.compare)) ? r1 : r0;
+  const useD = (def.hasTMD && sim.damper);
+  let mx = 0.02;
+  for (let s = 0; s < N; s++) mx = Math.max(mx, Math.abs(src.disp[i * src.N + s]));
+  const x0 = 22, cw = w - x0 - 10, y0 = 4, ch = h - y0 - 8;
+  // building outline
+  ctx.strokeStyle = 'rgba(120,150,190,0.22)'; ctx.lineWidth = 1;
+  const bx = x0 + cw * 0.32;
+  ctx.strokeRect(bx - cw * 0.1, y0, cw * 0.2, ch);
+  // deformed shape
+  ctx.strokeStyle = def.weakStory !== undefined ? '#ff8f6c' : (def.hasTMD ? '#ffb347' : '#4fc3f7');
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let s = 0; s < N; s++) {
+    const y = y0 + ch * (1 - (s + 1) / N);
+    const x = bx + (src.disp[i * src.N + s] / mx) * cw * 0.36;
+    s === 0 ? ctx.moveTo(bx, y0 + ch) : 0;
+    ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  // storey markers
+  ctx.fillStyle = 'rgba(220,230,240,0.35)';
+  for (let s = 0; s < N; s += Math.ceil(N / 12)) {
+    const y = y0 + ch * (1 - (s + 1) / N);
+    ctx.fillRect(bx - cw * 0.12, y, cw * 0.24, 1);
+  }
+  // drift bar for the weakest storey
+  const ds = sim.peakDriftStory[def.id];
+  if (ds >= 0) {
+    const y1 = y0 + ch * (1 - ds / N), y2 = y0 + ch * (1 - (ds + 1) / N);
+    ctx.fillStyle = sim.results[def.id].r0.failed ? 'rgba(255,92,108,.35)' : 'rgba(255,179,71,.2)';
+    ctx.fillRect(bx + cw * 0.16, y2, cw * 0.1, y1 - y2);
+    ctx.fillStyle = '#8fa3b8'; ctx.font = '9px ui-monospace, monospace';
+    ctx.fillText(`storey ${ds + 1}: ${sim.peakDrift[def.id].toFixed(2)}%`, bx + cw * 0.28, (y1 + y2) / 2 + 3);
+  }
+  ctx.fillStyle = '#8fa3b8'; ctx.font = '9px ui-monospace, monospace';
+  ctx.fillText('roof', bx - cw * 0.1, y0 + 8);
+  ctx.fillText('ground', bx - cw * 0.1, y0 + ch - 2);
+}
+
+function drawDamperChart() {
+  const { ctx, w, h } = chartCtx('cDamper');
+  ctx.clearRect(0, 0, w, h);
+  if (!sim.tmdSeries) return;
+  const rec = sim.rec;
+  const x0 = 22, y0 = 3, cw = w - x0 - 5, ch = h - y0 - 11;
+  let mx = 0.02;
+  for (let i = 0; i < rec.n; i++)
+    mx = Math.max(mx, Math.abs(sim.roofSeries.F[i] || 0), Math.abs(sim.tmdSeries[i] || 0));
+  const ym = y0 + ch / 2;
+  ctx.strokeStyle = 'rgba(120,150,190,0.18)';
+  ctx.beginPath(); ctx.moveTo(x0, ym); ctx.lineTo(x0 + cw, ym); ctx.stroke();
+  const plot = (s, col, lw) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+    const step = Math.max(1, Math.floor(rec.n / cw));
+    for (let i = 0; i < rec.n; i += step) {
+      const x = x0 + (rec.t[i] / rec.dur) * cw;
+      const y = ym - (s[i] / mx) * (ch / 2);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+  plot(sim.roofSeries.F, '#4fc3f7', 1);
+  plot(sim.tmdSeries, '#ffb347', 1.4);
+  const px = x0 + (sim.t / rec.dur) * cw;
+  ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(px, y0); ctx.lineTo(px, y0 + ch); ctx.stroke();
+  ctx.fillStyle = '#8fa3b8'; ctx.font = '9px ui-monospace, monospace';
+  ctx.fillText('roof', x0, y0 + 9);
+}
+
+function axisLabel(ctx, txt, x, y, align) {
+  ctx.fillStyle = '#8fa3b8'; ctx.font = '9px ui-monospace, monospace';
+  ctx.textAlign = align || 'left';
+  ctx.fillText(txt, x, y);
+  ctx.textAlign = 'left';
+}
+function timeAxis(ctx, x, y, w, tMax) {
+  ctx.fillStyle = '#6b7d90'; ctx.font = '9px ui-monospace, monospace';
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+    const x2 = x + w * f;
+    ctx.fillText(`${(tMax * f).toFixed(0)}`, x2 - 4, y + 10);
+    ctx.fillRect(x2, y, 1, 2);
+  }
+}
+
+// ---------------------------------------------------------------- spectrum modal chart
+function drawSpectrum(canvas) {
+  if (!specData) computeSpectrum();
+  const ctx = canvas.getContext('2d');
+  const d = dpr();
+  canvas.width = canvas.clientWidth * d; canvas.height = 260 * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  const w = canvas.clientWidth, h = 260;
+  ctx.clearRect(0, 0, w, h);
+  const { Ts, Sd } = specData;
+  const x0 = 34, y0 = 12, cw = w - x0 - 10, ch = h - y0 - 26;
+  let mx = 0; for (const v of Sd) mx = Math.max(mx, v);
+  mx *= 1.08;
+  const lx = t => x0 + (Math.log10(t) - Math.log10(0.1)) / (Math.log10(6) - Math.log10(0.1)) * cw;
+  // grid
+  ctx.strokeStyle = 'rgba(120,150,190,0.16)'; ctx.fillStyle = '#7d90a4';
+  ctx.font = '9px ui-monospace, monospace';
+  for (const T of [0.1, 0.2, 0.5, 1, 2, 5]) {
+    const x = lx(T);
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + ch); ctx.stroke();
+    ctx.fillText(`${T}`, x - 4, y0 + ch + 12);
+  }
+  for (let i = 0; i <= 4; i++) {
+    const y = y0 + ch * (1 - i / 4);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + cw, y); ctx.stroke();
+    ctx.fillText(`${(mx * i / 4 * 100).toFixed(0)}cm`, x0 - 4, y + 3);
+  }
+  // spectrum
+  const grad = ctx.createLinearGradient(0, y0, 0, y0 + ch);
+  grad.addColorStop(0, 'rgba(79,195,247,0.35)');
+  grad.addColorStop(1, 'rgba(79,195,247,0.02)');
+  ctx.beginPath();
+  for (let i = 0; i < Ts.length; i++) {
+    const x = lx(Ts[i]), y = y0 + ch * (1 - Sd[i] / mx);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.lineTo(lx(Ts[Ts.length - 1]), y0 + ch); ctx.lineTo(lx(Ts[0]), y0 + ch); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.strokeStyle = '#4fc3f7'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i < Ts.length; i++) {
+    const x = lx(Ts[i]), y = y0 + ch * (1 - Sd[i] / mx);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  // building markers
+  for (const def of BUILDINGS) {
+    const x = lx(def.T1);
+    const y = y0 + ch * (1 - sim.peakRoof[def.id] / mx);
+    ctx.fillStyle = def.weakStory !== undefined ? '#ff5c6c' : (def.hasTMD ? '#ffb347' : '#8fd4ff');
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + ch); ctx.stroke();
+    ctx.fillStyle = '#dce6f0'; ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText(def.id, x + 5, y - 5);
+  }
+  ctx.fillStyle = '#8fa3b8'; ctx.font = '10px ui-monospace, monospace';
+  ctx.fillText('period T₁  (s, log scale)', x0 + cw / 2 - 52, h - 2);
+  ctx.save(); ctx.translate(9, y0 + ch / 2 + 30); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('spectral displacement', 0, 0); ctx.restore();
+}
+
+// ---------------------------------------------------------------- UI
+function buildTable() {
+  const tb = $('tbl').querySelector('tbody');
+  tb.innerHTML = '';
+  BUILDINGS.forEach((def, i) => {
+    const tr = document.createElement('tr');
+    tr.dataset.i = i;
+    const st = sim.results[def.id].r0.failed
+      ? `<span style="color:#ff5c6c">✕ failed</span>` : `<span style="color:#58d68d">ok</span>`;
+    tr.innerHTML = `<td>${def.name}${def.hasTMD ? '<span class="tag">TMD</span>' : ''}${def.weakStory !== undefined ? '<span class="tag" style="color:#ff8f6c;background:#3a1f22">soft</span>' : ''}</td>
+      <td>${def.stories}</td>
+      <td>${def.T1.toFixed(2)}</td>
+      <td>${(sim.peakRoof[def.id] * 100).toFixed(1)}</td>
+      <td style="color:${driftColor(sim.peakDrift[def.id])}">${sim.peakDrift[def.id].toFixed(2)}</td>
+      <td>${st}</td>`;
+    tr.addEventListener('click', () => { selectBuilding(i); });
+    tb.appendChild(tr);
+  });
+  selectBuilding(sim.selected);
+}
+function driftColor(d) { return d > 2 ? '#ff5c6c' : d > 1.2 ? '#ffb347' : '#58d68d'; }
+
+function selectBuilding(i) {
+  sim.selected = i;
+  document.querySelectorAll('#tbl tbody tr').forEach(tr =>
+    tr.classList.toggle('sel', +tr.dataset.i === i));
+  const def = BUILDINGS[i];
+  $('inspTitle').textContent = `${def.name} — ${def.stories} storeys, T₁ ${def.T1.toFixed(2)} s`;
+  $('p-insp').style.display = 'block';
+  const hasT = !!def.hasTMD;
+  $('p-damp').style.display = hasT ? 'block' : 'none';
+  updateInspector();
+}
+
+function updateInspector() {
+  const def = BUILDINGS[sim.selected];
+  const { b, r0, r1 } = sim.results[def.id];
+  const rec = sim.rec;
+  const i = clamp(Math.round(sim.t / rec.dt), 0, rec.n - 1);
+  const roof = Math.abs(r0.disp[i * r0.N + b.N - 1]) * 100;
+  $('iRoof').textContent = `${roof.toFixed(1)} cm`;
+  $('iDrift').textContent = `${sim.peakDrift[def.id].toFixed(2)} %`;
+  $('iT1').textContent = `${b.T1.toFixed(2)} s`;
+  if (def.hasTMD) updateDamperPanel();
+}
+
+function updateDamperPanel() {
+  const def = BUILDINGS.find(b => b.hasTMD);
+  const off = sim.peakRoof[def.id] * 100;
+  const on = sim.tmdPeak * 100;
+  $('dOff').textContent = `${off.toFixed(1)} cm`;
+  $('dOn').textContent = `${on.toFixed(1)} cm`;
+  const red = 100 * (1 - on / off);
+  $('dRed').innerHTML = `<span style="color:${red > 5 ? '#58d68d' : '#ff5c6c'}">${red.toFixed(0)} %</span>`;
+  $('dStroke').textContent = `${(sim.tmdStrokePeak * 100).toFixed(0)} cm`;
+  $('dInfo').innerHTML = `mass ${(sim.tmdInfo.m / 1000).toFixed(0)} t = ${(sim.tmdInfo.mu * 100).toFixed(1)} % of building mass<br>
+    tuned to T = ${sim.tmdInfo.T.toFixed(2)} s, ζ = ${sim.tmdInfo.zeta.toFixed(2)}`;
+}
+
+function updateEventLabels() {
+  $('magV').textContent = `M ${sim.mag.toFixed(1)}`;
+  $('distV').textContent = `${sim.distKm} km`;
+  $('kpga').textContent = `${sim.rec.pgaG.toFixed(2)} g`;
+  $('kdur').textContent = `${sim.rec.dur.toFixed(1)} s`;
+  const fc = 0.35 * Math.pow(10, -0.33 * (sim.mag - 6.7));
+  $('kfc').textContent = `${fc.toFixed(2)} Hz`;
+  // Arias-intensity 5-95 % duration
+  const rec = sim.rec; let cum = 0;
+  const tot = rec.ag.reduce((a, c) => a + c * c, 0) * rec.dt;
+  let t5 = 0, t95 = rec.dur, c2 = 0;
+  for (let i = 0; i < rec.n; i++) {
+    c2 += rec.ag[i] * rec.ag[i] * rec.dt;
+    if (c2 < 0.05 * tot) t5 = rec.t[i];
+    if (c2 < 0.95 * tot) t95 = rec.t[i];
+  }
+  $('kari').textContent = `${(t95 - t5).toFixed(1)} s`;
+  $('evLabel').textContent = `M${sim.mag.toFixed(1)} @ ${sim.distKm} km`;
+}
+
+let toastTimer = null;
+function toast(msg, ms = 3200) {
+  const t = $('toast');
+  t.innerHTML = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ---------------------------------------------------------------- cameras
+const CAMS = {
+  block:   { pos: [78, 52, 108], tgt: [0, 34, 0] },
+  street:  { pos: [-6, 6, -34], tgt: [0, 42, 44] },
+  roof:    { pos: [0, 218, 74], tgt: [0, 208, 92] },
+  damper:  { pos: [26, 216, 34], tgt: [0, 214, 92] },
+  aerial:  { pos: [190, 220, 190], tgt: [0, 40, 40] },
+  top:     { pos: [4, 330, 6], tgt: [0, 0, 30] },
+};
+function setCam(name, instant) {
+  const c = CAMS[name];
+  if (!c) return;
+  controls.target.set(...c.tgt);
+  if (instant) { camera.position.set(...c.pos); controls.update(); }
+  else {
+    // animate
+    const p0 = camera.position.clone(), t0 = controls.target.clone();
+    const p1 = new THREE.Vector3(...c.pos), t1 = new THREE.Vector3(...c.tgt);
+    const start = performance.now(), dur = 800;
+    const step = () => {
+      const k = clamp((performance.now() - start) / dur, 0, 1);
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      camera.position.lerpVectors(p0, p1, e);
+      controls.target.lerpVectors(t0, t1, e);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
+}
+
+// ---------------------------------------------------------------- state machine
+let frame = 0, tStart = performance.now();
+function setState() {
+  const def = BUILDINGS[sim.selected];
+  const { b, r0, r1 } = sim.results[def.id];
+  const rec = sim.rec;
+  const i = clamp(Math.round(sim.t / rec.dt), 0, rec.n - 1);
+  const useD = sim.damper;
+  window.__SCENE_STATE__ = {
+    frame, t: (performance.now() - tStart) / 1000,
+    quake: { magnitude: sim.mag, distanceKm: sim.distKm, timeS: +sim.t.toFixed(3), pgaG: +rec.pgaG.toFixed(3) },
+    buildings: BUILDINGS.map(d => {
+      const rr = sim.results[d.id].r0;
+      const N = d.stories;
+      // current peak-so-far drift
+      let dr = 0;
+      for (let k = 0; k <= i; k++) dr = Math.max(dr, sim.driftSeries[d.id][k]);
+      return { name: d.name, stories: N, periodS: +d.T1.toFixed(3),
+               driftPct: +dr.toFixed(3), collapsed: !!rr.failed };
+    }),
+    damper: {
+      enabled: !!sim.damper,
+      roofDispCm: +(((def.hasTMD && useD)
+        ? (r1 ? r1.disp[i * r1.N + b.N - 1] : 0)
+        : r0.disp[i * r0.N + b.N - 1]) * 100).toFixed(2),
+    },
+  };
+}
+
+// ---------------------------------------------------------------- animation
+function animate() {
+  requestAnimationFrame(animate);
+  frame++;
+  let dtReal = clock.getDelta();
+  if (dtReal > 2) dtReal = 0.05;              // ignore tab-switch stalls
+  lastRawDt = dtReal;
+
+  if (sim.playing && sim.rec) {
+    const before = sim.t;
+    sim.t += dtReal * sim.speed;
+    if (Math.floor(before / 0.25) !== Math.floor(sim.t / 0.25)) pushTrailsNow();
+    if (sim.t >= sim.rec.dur) { sim.t = sim.rec.dur; sim.playing = false; onRunEnd(); }
+  }
+  updateScene();
+  controls.update();
+  renderer.render(scene, camera);
+  setState();
+  adaptResolution(lastRawDt);
+}
+
+function pushTrailsNow() {
+  const rec = sim.rec;
+  const i = clamp(Math.round(sim.t / rec.dt), 0, rec.n - 1);
+  BUILDINGS.forEach((def, k) => {
+    const useD = sim.damper && def.hasTMD;
+    const rr = useD ? sim.results[def.id].r1 : sim.results[def.id].r0;
+    if (!rr) return;
+    pushTrail(k, sim.t, rr.disp[i * rr.N + def.stories - 1]);
+  });
+}
+
+function updateScene() {
+  if (!sim.rec) return;
+  const rec = sim.rec;
+  const i = clamp(Math.round(sim.t / rec.dt), 0, rec.n - 1);
+  // ground motion applied to the whole scene for realism
+  const gu = groundDisp(rec, i);
+  BUILDINGS.forEach((def, k) => {
+    const bl = built[k];
+    const useD = sim.damper && def.hasTMD;
+    const rr = useD ? sim.results[def.id].r1 : sim.results[def.id].r0;
+    if (!rr) return;
+    const arr = new Float32Array(rr.N);
+    for (let s = 0; s < rr.N; s++) arr[s] = rr.disp[i * rr.N + s];
+    const collapse = rr.failed ? clamp((sim.t - rr.failTime) / 1.8, 0, 1) : 0;
+    updateBuilding(bl, arr, rr.N, collapse);
+  });
+  if (tmdMass) {
+    const def = BUILDINGS.find(b => b.hasTMD);
+    const rr = sim.damper ? sim.results[def.id].r1 : null;
+    if (rr) updateTMD(rr.disp.subarray(i * rr.N, i * rr.N + rr.N), def.stories);
+    else { tmdMass.position.x = 0; }
+  }
+  // scrub UI
+  if (!scrubbing) {
+    $('scrub').value = Math.round((sim.t / rec.dur) * 1000);
+    $('scrubV').textContent = `${sim.t.toFixed(1)} s`;
+  }
+  if (frame % 3 === 0) { drawCharts(); updateInspector(); }
+}
+
+// simple ground velocity/position by trapezoidal integration of the record
+let gInt = null;
+function groundDisp(rec, i) {
+  if (!gInt || gInt.rec !== rec) {
+    const u = new Float64Array(rec.n);
+    let acc = 0;
+    for (let k = 1; k < rec.n; k++) { acc += (rec.ag[k] + rec.ag[k - 1]) * 0.5 * rec.dt; u[k] = acc; }
+    gInt = { rec, u };
+  }
+  return gInt.u[i];
+}
+
+function onRunEnd() {
+  toast(`Run complete — peak roof displacements and drift updated in the table.`
+    + (sim.damper ? ' TMD was active.' : ' TMD was off.'), 4200);
+  buildTable();
+}
+
+// ---------------------------------------------------------------- controls wiring
+let scrubbing = false;
+function initUI() {
+  $('mag').addEventListener('input', e => {
+    sim.mag = parseFloat(e.target.value);
+    rebuild(true);
+  });
+  $('dist').addEventListener('input', e => {
+    sim.distKm = parseInt(e.target.value, 10);
+    rebuild(true);
+  });
+  $('btnPlay').addEventListener('click', () => { play(); });
+  $('btnPause').addEventListener('click', () => {
+    sim.playing = !sim.playing;
+    if (sim.playing && sim.t >= sim.rec.dur) { sim.t = 0; clearTrails(); }
+    $('btnPause').textContent = sim.playing ? '⏸' : '▶';
+  });
+  $('btnReset').addEventListener('click', () => { reset(); });
+  $('btnDamper').addEventListener('click', () => {
+    sim.damper = !sim.damper;
+    $('tmdState').textContent = sim.damper ? 'ON' : 'OFF';
+    $('btnDamper').classList.toggle('on', sim.damper);
+    clearTrails();
+    toast(sim.damper
+      ? 'Tuned mass damper <b>engaged</b> — replay the same record to see the reduction.'
+      : 'Tuned mass damper <b>disabled</b> — the building responds on its own damping.', 3400);
+    drawCharts();
+  });
+  $('btnCompare').addEventListener('click', () => { runCompare(); });
+  $('scrub').addEventListener('pointerdown', () => scrubbing = true);
+  $('scrub').addEventListener('pointerup', () => scrubbing = false);
+  $('scrub').addEventListener('input', e => {
+    sim.t = (parseInt(e.target.value, 10) / 1000) * sim.rec.dur;
+    $('scrubV').textContent = `${sim.t.toFixed(1)} s`;
+    sim.playing = false;
+    drawCharts(); updateInspector();
+  });
+  $('speed').addEventListener('input', e => {
+    sim.speed = parseFloat(e.target.value);
+    $('speedV').textContent = `${sim.speed.toFixed(1)}×`;
+  });
+  $('trails').addEventListener('change', e => {
+    trailLines.forEach(t => t.line.visible = e.target.checked);
+  });
+  document.querySelectorAll('.vcam').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.vcam').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    setCam(b.dataset.v);
+  }));
+  $('btnHelp').addEventListener('click', () => $('modal').classList.add('show'));
+  $('btnClose').addEventListener('click', () => $('modal').classList.remove('show'));
+  $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').classList.remove('show'); });
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); play(); }
+    if (e.key === 'r' || e.key === 'R') reset();
+    if (e.key === 'd' || e.key === 'D') $('btnDamper').click();
+    if (e.key === 'Escape') $('modal').classList.remove('show');
+  });
+  // click on a building to select
+  renderer.domElement.addEventListener('pointerdown', ev => {
+    const r = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1,
+      -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(scene.children, true);
+    for (const h of hits) {
+      let o = h.object;
+      while (o) {
+        const idx = built.findIndex(b => b.group === o);
+        if (idx >= 0) { selectBuilding(idx); return; }
+        o = o.parent;
+      }
+    }
+  });
+}
+
+const ray = new THREE.Raycaster();
+
+function play() {
+  if (sim.t >= sim.rec.dur - 1e-6) { sim.t = 0; clearTrails(); }
+  sim.playing = true;
+  $('btnPause').textContent = '⏸';
+}
+function reset() {
+  sim.t = 0; sim.playing = false; clearTrails();
+  $('btnPause').textContent = '▶';
+  drawCharts(); updateInspector();
+  toast('Reset — the same record is ready to replay.', 1800);
+}
+function rebuild(keepTime) {
+  const t = keepTime ? Math.min(sim.t, 1e9) : 0;
+  makeSim();
+  computeSpectrum();
+  sim.t = 0; sim.playing = false; clearTrails();
+  buildTable(); updateEventLabels(); drawCharts();
+  $('btnPause').textContent = '▶';
+}
+function runCompare() {
+  // play the event once undamped, then once with the damper, and report
+  sim.damper = false; $('tmdState').textContent = 'OFF'; $('btnDamper').classList.remove('on');
+  sim.t = 0; clearTrails(); sim.playing = true;
+  toast('A/B comparison: pass 1 — <b>damper off</b>. The run will restart automatically with the damper on.', 5000);
+  sim.compare = true;
+  sim.pass = 1;
+}
+
+// ---------------------------------------------------------------- boot
+async function boot() {
+  initRenderer();
+  initMaterials();
+  buildingXZ();
+  initCity();
+  initLights();
+  initTMD();
+  initTrails();
+  initUI();
+  makeSim();
+  computeSpectrum();
+  buildTable();
+  updateEventLabels();
+  resizeCharts();
+  setCam('block', true);
+  $('loading').style.display = 'none';
+  // opening sequence: undamped run with the soft-story collapse
+  setTimeout(() => {
+    toast(`<b>Event: M${sim.mag.toFixed(1)} at ${sim.distKm} km</b> — playing the undamped response first.
+      Watch building <b>C</b>: its open ground storey is the weak link.`, 6000);
+    sim.playing = true;
+    $('btnPause').textContent = '⏸';
+    setTimeout(() => {
+      if (sim.results.C.r0.failTime >= 0)
+        toast(`Building <b>C</b> — ground storey drift exceeded 2 % at
+          t = ${sim.results.C.r0.failTime.toFixed(1)} s and the storey lost its strength.
+          The collapse follows the structural response, not a script.`, 6000);
+    }, Math.max(0, sim.results.C.r0.failTime * 1000 + 400));
+    setTimeout(() => {
+      toast(`Now <b>replay the identical record with the tuned mass damper active</b> in the
+        tallest building — press <b>D</b> or the TMD button.`, 6000);
+    }, 9000);
+  }, 900);
+
+  animate();
+}
+boot();
+
+</script>
+</body>
+</html>

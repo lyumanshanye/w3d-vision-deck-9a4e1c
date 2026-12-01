@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Équinoxe — Grande Complication · exposed mechanical watch</title>
+<link rel="icon" type="image/png" href="./assets/favicon.png">
+<style>
+:root{--gold:#d9b06a;--ink:#e9e4d6;--mut:#9aa0ae;--pan:rgba(12,15,21,.9);--line:rgba(217,176,106,.28);--acc:#ffb347;--sel:#5fd6ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d12;color:var(--ink);font:12px/1.35 "Helvetica Neue",Arial,"DejaVu Sans",sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2,h3{font-family:Georgia,"Times New Roman","DejaVu Serif",serif;font-weight:normal;margin:0}
+#top{position:fixed;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:12px;padding:0 12px;background:linear-gradient(#0b0d13f2,#0b0d1300);pointer-events:none;z-index:6}
+#top>*{pointer-events:auto}
+#brand{font-family:Georgia,serif;font-size:17px;letter-spacing:.14em;color:var(--gold);white-space:nowrap}
+#brand small{font-size:9px;letter-spacing:.16em;color:var(--mut);margin-left:8px;text-transform:uppercase}
+@media (max-width:1150px){#brand small{display:none}}
+#read{margin-left:auto;display:flex;gap:10px;font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
+#read b{color:var(--ink);font-weight:500}
+.btn{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:3px;padding:4px 8px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{background:rgba(217,176,106,.18);border-color:var(--gold)}
+.btn.on{background:rgba(217,176,106,.3);border-color:var(--gold);color:#fff}
+.btn.pri{border-color:var(--gold);color:var(--gold)}
+.btn:disabled{opacity:.4;cursor:default}
+.panel{position:fixed;background:var(--pan);border:1px solid var(--line);border-radius:5px;z-index:5}
+#left{left:6px;top:42px;width:222px;max-height:calc(100% - 96px);overflow:auto;padding:7px}
+#right{right:6px;top:42px;width:206px;max-height:calc(100% - 96px);overflow:auto;padding:7px}
+.panel h2{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.clist{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.clist .btn{text-align:left;padding:4px 4px;font-size:10.5px;letter-spacing:-.1px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clist .btn small{display:block;color:var(--mut);font-size:9px}
+#cpanel{margin-top:6px;border-top:1px solid var(--line);padding-top:5px}
+#cpanel .btn{padding:3px 6px;font-size:10.5px}
+#cpanel h3{font-size:14px;color:#fff;margin-bottom:2px}
+#cpanel p{margin:3px 0 5px;color:#c3c7d0;font-size:10.5px;line-height:1.3}
+#cpanel .ro{font-variant-numeric:tabular-nums;background:rgba(0,0,0,.35);border-radius:3px;padding:4px 6px;margin:4px 0;color:#fff;font-size:11.5px;line-height:1.4}
+#cpanel .ro i{color:var(--mut);font-style:normal;font-size:10px}
+.row{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+#bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:6px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 9px;padding:5px 8px;width:max-content;max-width:calc(100% - 12px)}
+#bottom .btn{padding:3px 6px;font-size:11px}
+#bottom .grp{display:flex;align-items:center;gap:3px}
+#bottom label{color:var(--mut);font-size:9px;letter-spacing:.08em;text-transform:uppercase;margin-right:1px}
+input[type=range]{width:58px;accent-color:var(--gold)}
+#info h3{font-size:14px;color:#fff}
+#info .g{color:var(--gold);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin:2px 0 4px}
+#info p{margin:4px 0;color:#c3c7d0;font-size:11px}
+#info table{border-collapse:collapse;width:100%;font-size:11px;font-variant-numeric:tabular-nums}
+#info td{padding:1px 0;color:#fff}#info td:first-child{color:var(--mut);width:46%}
+#info table.tt{font-size:10px;margin-bottom:4px}#info table.tt th{text-align:left;color:var(--gold);font-weight:normal;font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding-bottom:2px}#info table.tt th:last-child{text-align:right}#info table.tt td:first-child{width:auto}#info table.tt td{white-space:nowrap;padding-right:3px}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:6px}
+.chips .btn{padding:2px 6px;font-size:10px}
+#plist{max-height:150px;overflow:auto;margin-top:6px;border-top:1px solid var(--line);padding-top:4px}
+#plist div{padding:1px 2px;cursor:pointer;color:#c3c7d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+#plist div:hover{color:#fff;background:rgba(217,176,106,.16)}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#labels svg{position:absolute;inset:0;width:100%;height:100%}
+.lab{position:absolute;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;line-height:13px;padding:1px 5px;border-radius:2px;background:rgba(10,12,18,.78);border:1px solid rgba(217,176,106,.35);color:#f3eee0;transform:translateY(-50%);pointer-events:auto;cursor:pointer}
+.lab.sel{border-color:var(--sel);color:#fff;background:rgba(10,40,58,.9)}
+.lab.r{transform:translate(-100%,-50%)}
+#tip{position:fixed;z-index:8;pointer-events:none;background:#000c;border:1px solid var(--line);padding:2px 6px;border-radius:3px;font-size:11px;display:none;white-space:nowrap}
+#cap{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:7;max-width:min(560px,70%);text-align:center;font-family:Georgia,serif;font-size:14px;color:#fff;background:rgba(8,10,15,.72);padding:4px 12px;border-radius:4px;pointer-events:none;opacity:0;transition:opacity .5s}
+#cap.show{opacity:1}
+#tourbar{position:fixed;left:50%;transform:translateX(-50%);top:40px;z-index:7;display:none;align-items:center;gap:8px;padding:4px 8px}
+#tourbar .bar{width:150px;height:3px;background:#fff2;border-radius:2px;overflow:hidden}#tourbar .bar i{display:block;height:100%;width:0;background:var(--gold)}
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:20;background:#0a0c11;transition:opacity .6s}
+#loading .sp{width:38px;height:38px;border:2px solid #fff2;border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#hint{color:var(--mut);font-size:10px;margin-top:6px}
+.hide{display:none!important}
+@media (max-width:820px){#right{display:none}#left{width:200px}}
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../../vendor/three/build/three.module.js",
+               "three/addons/": "../../../vendor/three/examples/jsm/",
+               "@dimforge/rapier3d-compat": "../../../vendor/rapier3d-compat/dist/rapier.mjs" } }
+</script>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="labels"><svg id="lsvg"></svg></div>
+<div id="top">
+  <div id="brand">ÉQUINOXE<small>Calibre EQ‑28 · Grande Complication</small></div>
+  <div id="read"></div>
+  <button class="btn" id="bSync" title="Set the watch and calendar to the present moment">Set to now</button>
+  <button class="btn pri" id="bTour" title="Replay the guided introduction">▶ Tour</button>
+</div>
+<div class="panel" id="left">
+  <h2>Complications</h2>
+  <div class="clist" id="clist"></div>
+  <div id="cpanel"></div>
+</div>
+<div class="panel" id="right">
+  <h2>Base movement <span id="pcount" style="color:var(--mut);letter-spacing:0"></span></h2>
+  <div class="chips" id="chips"></div>
+  <div id="info"></div>
+  <div id="plist"></div>
+</div>
+<div class="panel" id="bottom">
+  <div class="grp"><label>Face</label><button class="btn on" id="bDial">Dial</button><button class="btn" id="bMove">Movement</button></div>
+  <div class="grp"><label>Exploded</label><button class="btn" id="bExp">Explode</button><input type="range" id="rExp" min="0" max="1" step="0.01" value="0" aria-label="Explode amount"></div>
+  <div class="grp"><label>Speed</label><button class="btn on" data-sp="1">1×</button><button class="btn" data-sp="0.1">1/10</button><button class="btn" data-sp="0.01">1/100</button></div>
+  <div class="grp"><label>Crown</label><button class="btn" id="bWind" title="Hold to wind the mainspring by the crown">Wind ⟳</button><button class="btn" id="bWear" title="Wrist motion: swings the rotor (automatic winding)">Wear</button><button class="btn" id="bPull" title="Pull the crown: stops the balance and lets you set the hands">Pull</button><span id="setBtns" class="hide"><button class="btn" data-set="60">+1 min</button><button class="btn" data-set="600">+10</button><button class="btn" data-set="3600">+1 h</button></span></div>
+  <div class="grp"><label>Show</label><button class="btn on" id="bLab">Labels</button><button class="btn" id="bDialMode" title="Dial: open-worked / solid / removed">Dial: open</button><button class="btn on" id="bCase">Case</button></div>
+</div>
+<div class="panel" id="tourbar"><span id="tourtxt">Guided tour</span><div class="bar"><i id="tourprog"></i></div><button class="btn" id="bSkip">Skip</button></div>
+<div id="cap"></div>
+<div id="tip"></div>
+<div id="loading"><div class="sp"></div><div style="font-family:Georgia,serif;letter-spacing:.2em;color:#d9b06a">ÉQUINOXE</div><div id="loadtxt" style="color:#9aa0ae">Assembling the calibre…</div></div>
+<script type="module" src="./assets/js/main.js"></script>
+</body>
+</html>

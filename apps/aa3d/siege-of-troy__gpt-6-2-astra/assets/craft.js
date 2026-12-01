@@ -1,0 +1,32 @@
+import * as T from 'three';
+export {T};
+export const pi=Math.PI,tau=Math.PI*2,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{let t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+let seed=15582;export function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}export const rr=(a,b)=>mix(a,b,rand()),pick=a=>a[Math.floor(rand()*a.length)],vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),M=()=>new T.Matrix4();
+export const mats={}, tex={}; export const loader=new T.TextureLoader();
+export function materials(){for(let [id,file] of Object.entries({masonry:'battered-limestone',rock:'limestone',rubble:'rubble',earth:'alluvium',grit:'grit',clay:'adobe',boards:'planks',wood:'timber',cloth:'linen'})) {let t=loader.load('./assets/'+file+'.jpg');t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;tex[id]=t;mats[id]=new T.MeshLambertMaterial({map:t,vertexColors:true,side:T.DoubleSide})}
+ for(let id of ['plain','leaf','grass'])mats[id]=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});mats.figure=new T.MeshPhongMaterial({vertexColors:true,specular:0x292821,shininess:24,side:T.DoubleSide});mats.glow=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});}
+const cache=new Map();export function col(c){if(typeof c==='object')return c;if(!cache.has(c))cache.set(c,new T.Color(c));return cache.get(c)}
+export function tint(c,a){return col(c).clone().multiplyScalar(a)}
+export function transform(x,y,z,ry=0,sx=1,sy=sx,sz=sx,rx=0,rz=0){return M().compose(vec(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),vec(sx,sy,sz))}
+const uvs={rock:.42,rubble:.16,earth:.12,grit:.24,clay:.5,boards:.66,wood:.58,cloth:.9}, sphereCache={}, cylCache={};
+export class Build{
+ constructor(){this.m=M();this.s={}}
+ at(x,y,z,ry,fn,s=1,rx=0,rz=0){this.tf(transform(x,y,z,ry,s,s,s,rx,rz),fn)}
+ tf(m,fn){let old=this.m;this.m=M().multiplyMatrices(old,m);fn(this);this.m=old}
+ data(mat){return this.s[mat]||(this.s[mat]={p:[],n:[],uv:[],c:[],i:[]})}
+ face(points,mat='plain',color=0xffffff,uv=null,colors=null){let b=this.data(mat),L=b.p.length/3,m=this.m.elements;let ps=points.map(p=>[m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]]);
+ let a=ps[0],v=vec(...ps[1]).sub(vec(...a)),w=vec(...ps[2]).sub(vec(...a)),n=v.cross(w).normalize(), cc=col(color);let nv=vec(...points[1]).sub(vec(...points[0])).cross(vec(...points[2]).sub(vec(...points[0])));let ax=Math.abs(nv.x),ay=Math.abs(nv.y),az=Math.abs(nv.z),mul=uvs[mat]||1;
+ for(let j=0;j<ps.length;j++){b.p.push(...ps[j]);b.n.push(n.x,n.y,n.z);let c=colors?col(colors[j]):cc;b.c.push(c.r,c.g,c.b);let q=points[j];if(uv)b.uv.push(...uv[j]);else if(ay>=Math.max(ax,az))b.uv.push(q[0]*mul,-q[2]*mul);else if(ax>az)b.uv.push(q[2]*mul,q[1]*mul);else b.uv.push(q[0]*mul,q[1]*mul);if(j>=2)b.i.push(L,L+j-1,L+j)} }
+ box(x,y,z,w,h,d,mat='plain',c=0xffffff){let X=x+w*.5,Y=y+h*.5,Z=z+d*.5;x-=w*.5;y-=h*.5;z-=d*.5;this.face([[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],mat,c);this.face([[X,y,z],[x,y,z],[x,Y,z],[X,Y,z]],mat,c);this.face([[X,y,Z],[X,y,z],[X,Y,z],[X,Y,Z]],mat,c);this.face([[x,y,z],[x,y,Z],[x,Y,Z],[x,Y,z]],mat,c);this.face([[x,Y,Z],[X,Y,Z],[X,Y,z],[x,Y,z]],mat,c);this.face([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],mat,c)}
+ addGeo(geom,m,c=0xffffff,mat='plain'){let S=this.data(mat),g=geom.attributes,L=S.p.length/3,mm=M().multiplyMatrices(this.m,m),nm=new T.Matrix3().getNormalMatrix(mm),p=vec(),n=vec(),color=col(c);for(let i=0;i<g.position.count;i++){p.fromBufferAttribute(g.position,i).applyMatrix4(mm);S.p.push(p.x,p.y,p.z);n.fromBufferAttribute(g.normal,i).applyMatrix3(nm).normalize();S.n.push(n.x,n.y,n.z);S.c.push(color.r,color.g,color.b);S.uv.push(g.uv?g.uv.getX(i):0,g.uv?g.uv.getY(i):0)}let ind=geom.index;if(ind){for(let j=0;j<ind.count;j++)S.i.push(L+ind.getX(j))}else for(let j=0;j<g.position.count;j++)S.i.push(L+j)}
+ ell(x,y,z,w,h,d,mat,c,N=10,K=7,rx=0,rz=0){let key=N+'_'+K,geo=sphereCache[key]||(sphereCache[key]=new T.SphereGeometry(1,N,K));this.addGeo(geo,transform(x,y,z,0,w,h,d,rx,rz),c,mat)}
+ tube(a,b,r,s,mat,c,N=7){let start=vec(...a),end=vec(...b),v=end.clone().sub(start),len=v.length();if(len<.00001)return;let ratio=r==0?0:s/r,key=N+'_'+ratio.toFixed(3);let g=cylCache[key]||(cylCache[key]=new T.CylinderGeometry(ratio,1,1,N,1));let m=M().compose(start.lerp(end,.5),new T.Quaternion().setFromUnitVectors(vec(0,1,0),v.divideScalar(len)),vec(r,len,r));this.addGeo(g,m,c,mat)}
+ // rings made of shaped cross-sections, from bottom to top
+ rings(rings,mat,c,caps=true){let n=rings[0].length;for(let k=1;k<rings.length;k++)for(let j=0;j<n;j++){let h=(j+1)%n;this.face([rings[k-1][j],rings[k][j],rings[k][h],rings[k-1][h]],mat,c)}if(caps){this.face(rings[0],mat,c);this.face(rings.at(-1).slice().reverse(),mat,c)}}
+ round(x,y,z,sections,mat,c,N=12){this.rings(sections.map(([Y,w,d,Z=0,X=0])=>Array.from({length:N},(_,i)=>[x+X+w*Math.cos(tau*i/N),y+Y,z+Z+d*Math.sin(tau*i/N)])),mat,c)}
+ // four subtly chamfered corners and a lip on the upper edge
+ stone(x,y,z,w,h,d,c,mat='rock',bevel=.12){let b=Math.min(bevel,w*.12,d*.14),r=(Y,W,D,t)=>[[W-t,Y,D],[-W+t,Y,D],[-W,Y,D-t],[-W,Y,-D+t],[-W+t,Y,-D],[W-t,Y,-D],[W,Y,-D+t],[W,Y,D-t]].map(p=>[x+p[0],y+p[1],z+p[2]]);this.rings([r(-h/2,w/2-b*.14,d/2-b*.15,b),r(-h/2+b*.48,w/2,d/2,b),r(h/2-b*.55,w/2,d/2,b),r(h/2,w/2-b*.21,d/2-b*.45,b)],mat,c)}
+ geos(){let o={};for(let [mat,b] of Object.entries(this.s)){if(!b.p.length)continue;let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.setIndex(b.i);g.computeBoundingSphere();o[mat]=g}return o}
+ group(cast=true,receive=true){let group=new T.Group();for(let [m,g] of Object.entries(this.geos())){let mesh=new T.Mesh(g,mats[m]);mesh.castShadow=cast;mesh.receiveShadow=receive;group.add(mesh)}this.s={};return group}
+}
+export function instances(builder,count,scene,cast=true,receive=true){let ms=[];for(let [m,g] of Object.entries(builder.geos())){let ob=new T.InstancedMesh(g,mats[m],count);ob.count=0;ob.castShadow=cast;ob.receiveShadow=receive;ob.frustumCulled=false;ms.push(ob);scene.add(ob)}builder.s={};return {meshes:ms,clear(){ms.forEach(m=>m.count=0)},put(matrix){ms.forEach(m=>m.setMatrixAt(m.count++,matrix))},done(){ms.forEach(m=>m.instanceMatrix.needsUpdate=true)}}}

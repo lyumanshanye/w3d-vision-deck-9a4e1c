@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FLOODGATE CONTROL — Dam Operations</title>
+<style>
+  :root{
+    --amber:#ffb400; --amber2:#ff7a00; --red:#ff3b30; --green:#35e06a;
+    --panel:rgba(10,13,18,.86); --line:#2b333d; --txt:#e8edf2; --dim:#8b96a3;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b0e13;
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--txt);
+    -webkit-user-select:none;user-select:none}
+  #app{position:fixed;inset:0}
+  canvas{display:block}
+  .stripe{height:8px;width:100%;
+    background:repeating-linear-gradient(-45deg,#ffb400 0 16px,#14171c 16px 32px)}
+  .stripe.thin{height:5px}
+
+  /* ---------- top bar ---------- */
+  #topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:stretch;
+    background:linear-gradient(180deg,rgba(8,10,14,.94),rgba(8,10,14,.78));
+    border-bottom:1px solid var(--line);backdrop-filter:blur(4px)}
+  #topbar .cell{padding:10px 18px 8px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  #topbar .cell + .cell{border-left:1px solid var(--line)}
+  #title{font-size:19px;font-weight:800;letter-spacing:2.5px}
+  #title b{color:var(--amber)}
+  #subtitle{font-size:10px;letter-spacing:3px;color:var(--dim);text-transform:uppercase}
+  #statusCell{min-width:230px}
+  #statusText{font-size:14px;font-weight:800;letter-spacing:2px;color:var(--green)}
+  #statusSub{font-size:10px;letter-spacing:1.5px;color:var(--dim)}
+  #statusText.warn{color:var(--amber)}
+  #statusText.crit{color:var(--red);animation:blink .7s steps(2) infinite}
+  @keyframes blink{50%{opacity:.25}}
+  #clock{font-size:13px;font-weight:700;letter-spacing:1px;color:var(--txt);font-variant-numeric:tabular-nums}
+  #clock small{display:block;font-size:9px;color:var(--dim);letter-spacing:2px}
+  #topbar .spacer{flex:1}
+
+  /* ---------- panels ---------- */
+  .panel{position:fixed;z-index:15;background:var(--panel);border:1px solid var(--line);
+    border-radius:6px;backdrop-filter:blur(5px);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .panel h2{font-size:10px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;
+    padding:8px 12px 6px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .panel h2 .tag{color:var(--amber);font-weight:700}
+
+  /* ---------- gate cards (left) ---------- */
+  #gates{left:14px;top:96px;width:252px}
+  .gate-card{padding:10px 12px 12px;border-bottom:1px solid var(--line);position:relative}
+  .gate-card:last-child{border-bottom:none}
+  .gate-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .gate-id{font-size:15px;font-weight:800;letter-spacing:1px}
+  .gate-id small{font-size:9px;color:var(--dim);letter-spacing:2px;display:block;font-weight:600}
+  .led{width:10px;height:10px;border-radius:50%;background:#39424d;box-shadow:0 0 0 2px #14181e;flex:none}
+  .led.open{background:var(--green);box-shadow:0 0 8px var(--green),0 0 0 2px #14181e}
+  .led.part{background:var(--amber);box-shadow:0 0 8px var(--amber),0 0 0 2px #14181e}
+  .gate-state{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--dim)}
+  .gate-state.open{color:var(--green)} .gate-state.part{color:var(--amber)}
+  .bar{height:12px;background:#161b22;border:1px solid #262e38;border-radius:3px;overflow:hidden;position:relative}
+  .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#0e7a3f,var(--green));
+    transition:width .12s linear}
+  .bar .ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),#0b0e13 calc(25% - 1px) 25%)}
+  .gate-row{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .gate-row b{color:var(--txt);font-weight:700}
+  .gate-btns{display:flex;gap:6px;margin-top:9px}
+  .gate-btns button{flex:1;padding:7px 0;font-size:10px;font-weight:800;letter-spacing:1.5px;cursor:pointer;
+    border:1px solid #39424d;border-radius:4px;background:#1a2028;color:var(--txt);transition:all .1s}
+  .gate-btns button:hover{background:#242c37;border-color:#4a5563}
+  .gate-btns button:active{transform:translateY(1px)}
+  .gate-btns button.primary{background:linear-gradient(180deg,#2a6b3f,#1c4a2c);border-color:#35e06a55}
+  .gate-btns button.primary:hover{background:linear-gradient(180deg,#327f4b,#225a35)}
+  .gate-btns button.danger{background:linear-gradient(180deg,#7a2a24,#4a1a16);border-color:#ff3b3055}
+  .gate-btns button.danger:hover{background:linear-gradient(180deg,#8f332c,#5a201b)}
+
+  /* ---------- telemetry (right) ---------- */
+  #telemetry{right:14px;top:96px;width:262px}
+  .tele{padding:10px 12px;border-bottom:1px solid var(--line)}
+  .tele:last-child{border-bottom:none}
+  .tele .lbl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:6px}
+  .tele .lbl b{color:var(--txt);font-size:13px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  .meter{height:14px;background:#161b22;border:1px solid #262e38;border-radius:3px;overflow:hidden;position:relative}
+  .meter > i{display:block;height:100%;width:0%;transition:width .15s linear}
+  .meter.pressure > i{background:linear-gradient(90deg,#2a9df4,#0e7a3f 40%,#ffb400 70%,#ff3b30 92%)}
+  .meter.water > i{background:linear-gradient(90deg,#123f66,#2a9df4)}
+  .meter.gen > i{background:linear-gradient(90deg,#8a5b00,#ffb400)}
+  .meter .mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e8edf2aa}
+  .legend{display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin-top:4px;letter-spacing:1px}
+  .power-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .power-grid .cell{background:#12161d;border:1px solid #232b35;border-radius:4px;padding:7px 9px}
+  .power-grid .cell .k{font-size:9px;letter-spacing:1.5px;color:var(--dim)}
+  .power-grid .cell .v{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+  .power-grid .cell .v small{font-size:9px;color:var(--dim);font-weight:600}
+  .power-grid .cell.hot .v{color:var(--amber)}
+
+  /* ---------- bottom control bar ---------- */
+  #bottombar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(0deg,rgba(8,10,14,.95),rgba(8,10,14,.8));
+    border-top:1px solid var(--line);padding:10px 16px 12px;display:flex;gap:14px;align-items:center;backdrop-filter:blur(4px)}
+  .bigbtn{padding:11px 22px;font-size:12px;font-weight:800;letter-spacing:2px;cursor:pointer;border-radius:5px;
+    border:1px solid #39424d;background:#1a2028;color:var(--txt);transition:all .12s;min-width:118px}
+  .bigbtn:hover{background:#242c37}
+  .bigbtn:active{transform:translateY(1px)}
+  .bigbtn.open-all{border-color:#35e06a66;background:linear-gradient(180deg,#2a6b3f,#1c4a2c)}
+  .bigbtn.open-all:hover{background:linear-gradient(180deg,#327f4b,#225a35)}
+  .bigbtn.close-all{border-color:#ff3b3066;background:linear-gradient(180deg,#7a2a24,#4a1a16)}
+  .bigbtn.close-all:hover{background:linear-gradient(180deg,#8f332c,#5a201b)}
+  #flowWrap{flex:1;display:flex;flex-direction:column;gap:5px;min-width:220px}
+  #flowWrap .lbl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:var(--dim);text-transform:uppercase}
+  #flowWrap .lbl b{color:var(--txt);font-variant-numeric:tabular-nums;font-size:12px}
+  #flowBar{height:16px;background:#161b22;border:1px solid #262e38;border-radius:3px;overflow:hidden;position:relative}
+  #flowBar i{display:block;height:100%;width:0%;background:repeating-linear-gradient(-45deg,#2a9df4 0 10px,#1e7ec8 10px 20px);transition:width .15s linear}
+  .hint{font-size:10px;color:var(--dim);letter-spacing:1px;line-height:1.6;max-width:300px}
+  .hint b{color:var(--txt)}
+
+  /* ---------- alert banner ---------- */
+  #alert{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:30;display:none;
+    background:linear-gradient(180deg,#5c1512,#3d0d0b);border:1px solid var(--red);border-radius:6px;
+    padding:9px 22px;font-size:13px;font-weight:800;letter-spacing:2px;color:#ffd9d6;
+    box-shadow:0 0 24px rgba(255,59,48,.35);animation:blink 1s steps(2) infinite}
+  #alert.show{display:block}
+  #alert .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:9px;box-shadow:0 0 8px var(--red)}
+
+  /* ---------- toast ---------- */
+  #toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(10px);z-index:31;
+    background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);
+    padding:8px 18px;font-size:12px;letter-spacing:1px;border-radius:4px;opacity:0;pointer-events:none;
+    transition:all .25s ease}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- loading ---------- */
+  #loading{position:fixed;inset:0;z-index:50;background:#0b0e13;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:18px;transition:opacity .5s}
+  #loading.hide{opacity:0;pointer-events:none}
+  #loading .ring{width:54px;height:54px;border-radius:50%;border:4px solid #232b35;border-top-color:var(--amber);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #loading .t{font-size:13px;letter-spacing:4px;font-weight:700;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="topbar">
+  <div class="cell">
+    <div id="title">FLOOD<b>GATE</b> CONTROL</div>
+    <div id="subtitle">Dam Operations · Sector 7</div>
+  </div>
+  <div class="cell" id="statusCell">
+    <div id="statusText">NOMINAL</div>
+    <div id="statusSub">ALL SYSTEMS OPERATIONAL</div>
+  </div>
+  <div class="cell spacer"></div>
+  <div class="cell" style="align-items:flex-end">
+    <div id="clock">00:00:00<small>SHIFT TIME</small></div>
+  </div>
+</div>
+<div class="stripe" style="position:fixed;top:64px;left:0;right:0;z-index:19"></div>
+
+<div id="alert"><span class="dot"></span><span id="alertMsg">RESERVOIR OVERPRESSURE</span></div>
+
+<div class="panel" id="gates">
+  <h2>GATE CONTROL <span class="tag">4 UNITS</span></h2>
+  <div id="gateList"></div>
+</div>
+
+<div class="panel" id="telemetry">
+  <h2>TELEMETRY <span class="tag">LIVE</span></h2>
+  <div class="tele">
+    <div class="lbl"><span>Water Pressure</span><b id="pressVal">0.00 MPa</b></div>
+    <div class="meter pressure"><i id="pressBar"></i><div class="mark" style="left:80%"></div></div>
+    <div class="legend"><span>0</span><span>CRIT 9.0</span><span>12 MPa</span></div>
+  </div>
+  <div class="tele">
+    <div class="lbl"><span>Reservoir Level</span><b id="lvlVal">62.0 m</b></div>
+    <div class="meter water"><i id="lvlBar"></i></div>
+    <div class="legend"><span>50 m</span><span>MAX 70 m</span></div>
+  </div>
+  <div class="tele">
+    <div class="lbl"><span>Outflow Rate</span><b id="outVal">0 m³/s</b></div>
+    <div class="meter"><i id="outBar" style="background:linear-gradient(90deg,#0e7a3f,#2a9df4)"></i></div>
+    <div class="legend"><span>0</span><span>MAX 340 m³/s</span></div>
+  </div>
+  <div class="tele">
+    <div class="lbl"><span>Power Generation</span><b id="genVal">0 MW</b></div>
+    <div class="meter gen"><i id="genBar"></i></div>
+    <div class="legend"><span>0</span><span>GRID 160 MW</span></div>
+  </div>
+  <div class="tele power-grid">
+    <div class="cell"><div class="k">TURBINES</div><div class="v" id="turbVal">0<small>/4</small></div></div>
+    <div class="cell"><div class="k">GATES OPEN</div><div class="v" id="openVal">0<small>/4</small></div></div>
+    <div class="cell"><div class="k">DISCHARGE</div><div class="v" id="disVal">0<small>m³/s</small></div></div>
+    <div class="cell hot"><div class="k">ENERGY</div><div class="v" id="energyVal">0<small>GJ</small></div></div>
+  </div>
+</div>
+
+<div id="bottombar">
+  <button class="bigbtn open-all" id="btnOpenAll">▲ OPEN ALL</button>
+  <button class="bigbtn close-all" id="btnCloseAll">▼ CLOSE ALL</button>
+  <div id="flowWrap">
+    <div class="lbl"><span>Total Flow Through Gates</span><b id="flowVal">0 m³/s</b></div>
+    <div id="flowBar"><i id="flowBarFill"></i></div>
+  </div>
+  <div class="hint">
+    <b>MOUSE</b> drag orbit · wheel zoom &nbsp;|&nbsp; <b>1–4</b> toggle gates &nbsp;|&nbsp; <b>O</b> open all · <b>C</b> close all<br>
+    Keep pressure below <b>9.0 MPa</b> — vent water before the reservoir breaches.
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="loading"><div class="ring"></div><div class="t">INITIALIZING DAM SYSTEMS</div></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

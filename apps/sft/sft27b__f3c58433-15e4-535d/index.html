@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#04070c" />
+  <title>Field Notes — The Magnetic Shield</title>
+  <script type="module" crossorigin src="./assets/index-fcOhfnsJ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-oFW0NGXU.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="Interactive 3D visualization of Earth's magnetosphere"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark">FN</span>
+      <span class="brand-name">FIELD NOTES</span>
+    </div>
+    <div class="issue">ISSUE 04 · EARTH SYSTEM</div>
+    <div class="live"><span class="live-dot"></span>LIVE MODEL</div>
+  </header>
+
+  <aside class="rail" aria-hidden="true">
+    <div class="rail-line"><span id="rail-fill"></span></div>
+    <ol id="rail-steps">
+      <li data-step="0" class="active"><span>01</span>OPEN SPACE</li>
+      <li data-step="1"><span>02</span>DAYSIDE</li>
+      <li data-step="2"><span>03</span>TAIL</li>
+      <li data-step="3"><span>04</span>POLES</li>
+    </ol>
+  </aside>
+
+  <main class="copy">
+    <section class="panel hero" data-center="0.04">
+      <p class="eyebrow">EARTH'S MAGNETOSPHERE / AN INTERACTIVE FIELD GUIDE</p>
+      <h1>THE <em>SHIELD</em><br />THAT <span>BURNS</span></h1>
+      <p class="dek">Solar wind strikes at 400 km/s. Earth's magnetic field bends it aside — then lights up the poles.</p>
+      <div class="byline">WORDS &amp; MODEL / ORBITAL OBSERVATORY<br />READ TIME / 6 MINUTES</div>
+    </section>
+
+    <section class="panel chapter" data-center="0.24">
+      <p class="num">01 / DAYSIDE</p>
+      <h2>The bow shock</h2>
+      <p>A supersonic river of charged particles slams into the magnetopause. The field pushes back, slowing the wind and wrapping it around the planet.</p>
+      <ul class="stats">
+        <li><b>400</b><span>km/s solar wind</span></li>
+        <li><b>10</b><span>Earth radii standoff</span></li>
+      </ul>
+    </section>
+
+    <section class="panel chapter" data-center="0.48">
+      <p class="num">02 / THE TAIL</p>
+      <h2>A ribbon a million kilometres long</h2>
+      <p>Behind Earth, the field stretches into the magnetotail. Particles drift, pile up, and snap back into place — a slow-motion magnetic storm.</p>
+      <ul class="stats">
+        <li><b>1M</b><span>km tail length</span></li>
+        <li><b>−7.2</b><span>nT Bz, southward</span></li>
+      </ul>
+    </section>
+
+    <section class="panel chapter" data-center="0.72">
+      <p class="num">03 / THE FUNNEL</p>
+      <h2>Down the magnetic drain</h2>
+      <p>At the poles the field lines converge. Charged particles spiral inward, accelerating along the field until they hit the upper atmosphere.</p>
+      <ul class="stats">
+        <li><b>72°</b><span>magnetic latitude</span></li>
+        <li><b>100</b><span>km altitude</span></li>
+      </ul>
+    </section>
+
+    <section class="panel chapter" data-center="0.94">
+      <p class="num">04 / AURORA</p>
+      <h2>Light from collision</h2>
+      <p>Oxygen glows green. Nitrogen burns magenta. The auroral oval is the visible edge of a planetary shield working at full power.</p>
+      <ul class="stats">
+        <li><b>KP 6.8</b><span>geomagnetic storm</span></li>
+        <li><b>2</b><span>poles, one field</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="hud">
+    <div class="scroll-hint" id="scroll-hint">
+      <span class="hint-arrow">↓</span>
+      <span>SCROLL OR DRAG TO DESCEND</span>
+    </div>
+    <div class="telemetry">
+      <div><span>BZ</span><b id="bz">−7.2</b><small>nT</small></div>
+      <div><span>VSW</span><b id="vsw">612</b><small>km/s</small></div>
+      <div><span>KP</span><b id="kp">6.8</b><small>storm</small></div>
+    </div>
+    <div class="depth"><span id="depth-label">DEPTH 0.0 AU</span><span id="depth-pct">00%</span></div>
+  </footer>
+
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <span class="loader-kicker">ORBITAL OBSERVATORY</span>
+      <span class="loader-title">MAPPING THE FIELD</span>
+      <span class="loader-bar"><i></i></span>
+    </div>
+  </div>
+
+</body>
+</html>

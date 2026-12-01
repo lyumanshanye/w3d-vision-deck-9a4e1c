@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#081426" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ff5b2e'/%3E%3Cpath d='M16 6 L28 26 L4 26 Z' fill='%23071323'/%3E%3C/svg%3E" />
+    <title>BIG AIR // Freestyle Lab</title>
+    <script type="module" crossorigin src="./assets/index-DS0RHFbh.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BN_tkQeF.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene"></canvas>
+      <div class="vignette"></div>
+      <div class="grain"></div>
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">▲</span>
+          <span class="brand-name">BIG AIR</span>
+          <span class="brand-sub">FREESTYLE LAB</span>
+        </div>
+        <div class="course-tag">K-2000 <span>/</span> ALPINE DIVISION</div>
+        <div class="live-tag"><i></i> LIVE SIM</div>
+      </header>
+
+      <aside class="hero-copy">
+        <div class="eyebrow">READ THE MOUNTAIN. SET THE LINE.</div>
+        <h1>OWN THE<br /><span>AIR.</span></h1>
+        <p>Dial in wind and snowfall. Every choice reshapes the jump, the spin, and the landing.</p>
+      </aside>
+
+      <section class="control-deck" aria-label="Jump conditions">
+        <div class="deck-head">
+          <div>
+            <div class="deck-kicker">CONDITIONS</div>
+            <div class="deck-title">SET THE JUMP</div>
+          </div>
+          <div class="deck-status" id="deckStatus">READY</div>
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="wind">WIND</label>
+            <output id="windValue">12 m/s</output>
+          </div>
+          <input id="wind" type="range" min="0" max="30" value="12" step="1" />
+          <div class="control-scale"><span>CALM</span><span>GUSTY</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="snow">SNOW</label>
+            <output id="snowValue">45 %</output>
+          </div>
+          <input id="snow" type="range" min="0" max="100" value="45" step="1" />
+          <div class="control-scale"><span>DRY</span><span>DEEP</span></div>
+        </div>
+
+        <div class="forecast">
+          <div class="forecast-item"><span>AIR TIME</span><b id="forecastAir">1.62 s</b></div>
+          <div class="forecast-item"><span>SPIN</span><b id="forecastSpin">342°</b></div>
+          <div class="forecast-item"><span>SPRAY</span><b id="forecastSpray">MED</b></div>
+        </div>
+
+        <button id="launch" class="launch-btn">
+          <span class="launch-icon">➜</span>
+          <span class="launch-label">LAUNCH</span>
+          <span class="launch-sub">SEND IT</span>
+        </button>
+      </section>
+
+      <section class="result-card" id="resultCard" aria-live="polite">
+        <div class="result-kicker" id="resultKicker">LANDING</div>
+        <div class="result-title" id="resultTitle">CLEAN</div>
+        <div class="result-grid">
+          <div><span>AIR</span><b id="resultAir">1.62 s</b></div>
+          <div><span>SPIN</span><b id="resultSpin">342°</b></div>
+          <div><span>SPRAY</span><b id="resultSpray">MED</b></div>
+        </div>
+        <button id="replay" class="replay-btn">RIDE AGAIN ↻</button>
+      </section>
+
+      <div class="hint" id="hint">DRAG TO LOOK · SET CONDITIONS · LAUNCH</div>
+      <div class="trajectory-tag" id="trajectoryTag">PREDICTED LINE</div>
+    </div>
+  </body>
+</html>

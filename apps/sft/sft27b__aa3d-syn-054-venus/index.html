@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a140e" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C8 3 4 10 4 17c0 7 5 12 12 12s12-5 12-12C28 10 24 3 16 3Zm0 6c5 0 8 4 8 8 0 4-3 7-8 7s-8-3-8-7c0-4 3-8 8-8Z' fill='%23d8ff6e'/%3E%3C/svg%3E" />
+    <title>Venus Flytrap — Dionaea muscipula</title>
+    <script type="module" crossorigin src="./assets/index-DIbRdM2C.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Y88i7CgG.css">
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Interactive 3D Venus flytrap"></canvas>
+
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="specimen">
+      <p class="eyebrow">Carnivorous specimen · 01</p>
+      <h1>Dionaea<br /><em>muscipula</em></h1>
+      <p class="common">Venus flytrap</p>
+    </header>
+
+    <div class="controls" role="group" aria-label="Experience controls">
+      <button id="reset" type="button" aria-label="Reset the flytrap" title="Reset (R)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+        <span>Reset</span>
+      </button>
+      <button id="slow" type="button" aria-pressed="false" aria-label="Toggle slow motion" title="Slow motion (S)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14l11-7z"/><path d="M19 5v14"/></svg>
+        <span>Slow</span>
+      </button>
+    </div>
+
+    <section class="status-panel" aria-live="polite">
+      <div class="status-row">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="state-text">Awaiting trigger</span>
+      </div>
+      <p id="instruction">Touch the glowing trigger hairs <strong>twice</strong> to snap the trap shut.</p>
+      <div class="progress" aria-label="Trigger progress">
+        <span class="pip" id="pip-1"></span>
+        <span class="pip" id="pip-2"></span>
+        <span class="progress-label" id="progress-label">0 / 2</span>
+      </div>
+    </section>
+
+    <p class="orbit-hint">Drag to orbit · Scroll to zoom</p>
+
+    <div class="loading" id="loading">
+      <span class="loading-mark"></span>
+      <p>Growing the specimen…</p>
+    </div>
+
+  </body>
+</html>
