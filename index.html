@@ -4,997 +4,1123 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow,noarchive" />
-  <title>Interactive Multimodal Post-Training Presentation Deck</title>
+  <title>Web3DBench 视觉多模态后训练面试手册</title>
   <style>
     :root {
-      --bg: #f5f4ef;
+      --bg: #f6f5f0;
       --paper: #ffffff;
-      --ink: #16212b;
-      --muted: #586674;
-      --line: #d8d5ca;
-      --teal: #175955;
-      --teal-soft: #e6f2f1;
-      --red: #b5382a;
-      --red-soft: #fbeae7;
-      --stage-bg: #0b101b;
-      --stage-border: #263552;
-      --stage-text: #e6eefb;
+      --ink: #18222c;
+      --muted: #556473;
+      --line: #dfdcd2;
+      --brand: #155e59;
+      --brand-soft: #e6f3f1;
+      --accent: #b83b2b;
+      --accent-soft: #fcebe8;
+      --dark: #0f1724;
+      --code-bg: #f1f4f8;
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
+      margin: 0; padding: 0;
       background: var(--bg); color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
-      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.62;
+      font-size: 15px;
     }
     code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.9em; background: rgba(23, 89, 85, 0.09); color: #124845;
-      padding: 1px 5px; border-radius: 4px;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #0f4c5c;
+      padding: 1px 5px;
+      border-radius: 4px;
     }
 
     /* Lock Screen */
     #lockScreen {
       position: fixed; inset: 0; z-index: 9999;
       display: flex; align-items: center; justify-content: center;
-      background: #0b101b; color: #e6eefb; padding: 24px;
+      background: #0b111d; color: #e2e8f0; padding: 24px;
     }
     .lock-card {
-      max-width: 500px; width: 100%; background: #121a2b;
-      border: 1px solid #263552; border-radius: 14px; padding: 28px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+      max-width: 460px; width: 100%; background: #131d31;
+      border: 1px solid #283a5e; border-radius: 14px; padding: 26px;
     }
     .lock-form { display: none; gap: 8px; margin-top: 14px; }
     .lock-in {
-      flex: 1; background: #080d17; border: 1px solid #334973; color: #fff;
+      flex: 1; background: #090e18; border: 1px solid #334973; color: #fff;
       border-radius: 8px; padding: 9px 12px; font-size: 13px;
     }
     .lock-btn {
-      background: #175955; color: #fff; border: none; border-radius: 8px;
+      background: var(--brand); color: #fff; border: none; border-radius: 8px;
       padding: 9px 16px; font-weight: 700; cursor: pointer;
     }
 
-    /* App Shell */
-    #appShell {
-      display: none; flex-direction: column; width: 100vw; height: 100vh;
+    /* Handbook Layout */
+    #appShell { display: none; min-height: 100vh; }
+    .layout {
+      display: grid;
+      grid-template-columns: 264px minmax(0, 1fr);
+      max-width: 1520px;
+      margin: 0 auto;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: #121b26;
+      color: #dbe5f0;
+      padding: 20px 16px;
+      border-right: 1px solid #223042;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.2px;
+      margin-bottom: 4px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: #8fa3b8;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #243447;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #c5d3e2;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      line-height: 1.35;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: #1c7c74; color: #fff; }
+
+    .main {
+      padding: 28px 34px 80px;
+      min-width: 0;
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: sticky; top: 0; height: auto; z-index: 90;
+        padding: 10px 12px;
+      }
+      .brand-sub { display: none; }
+      .nav-list { flex-direction: row; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+      .nav-btn { flex-shrink: 0; padding: 6px 10px; font-size: 12px; }
+      .main { padding: 18px 14px 60px; }
     }
 
-    /* Top Bar */
-    .topbar {
-      height: 52px; flex-shrink: 0; z-index: 100;
-      background: #131c27; color: #f1f5f9;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 16px; border-bottom: 2px solid var(--teal); gap: 8px;
+    /* Hero &KPIs */
+    .hero {
+      background: linear-gradient(135deg, #12212f 0%, #164e4a 100%);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 26px 28px;
+      margin-bottom: 24px;
     }
-    .brand-group { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .slash-mark { display: inline-flex; gap: 3px; align-items: center; flex-shrink: 0; }
-    .slash-mark i {
-      display: inline-block; width: 10px; height: 20px; transform: skewX(-16deg); background: #2dd4bf;
+    .hero h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; }
+    .hero p { margin: 0; color: #d1fae5; font-size: 14px; max-width: 980px; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
     }
-    .slash-mark i:last-child { width: 5px; background: #f87171; }
-    .chap-nav { display: flex; align-items: center; gap: 5px; overflow-x: auto; scrollbar-width: none; }
-    .chap-btn {
-      background: rgba(255,255,255,0.06); color: #cbd5e1;
-      border: 1px solid rgba(255,255,255,0.12); border-radius: 6px;
-      padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer;
-      white-space: nowrap; transition: all 0.15s;
+    @media (max-width: 820px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 10px;
+      padding: 12px 14px;
     }
-    .chap-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
-    .chap-btn.active { background: var(--teal); border-color: #2dd4bf; color: #fff; }
-    .nav-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .preload-pill {
-      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
-      background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
-      white-space: nowrap; font-variant-numeric: tabular-nums;
+    .kpi .v { font-size: 21px; font-weight: 800; color: #5eead4; line-height: 1.2; }
+    .kpi .k { font-size: 12px; color: #e2e8f0; margin-top: 4px; }
+
+    /* Section Card */
+    .sec {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px 26px;
+      margin-bottom: 24px;
+      scroll-margin-top: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 36, 0.03);
     }
-    .ctrl-btn {
-      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
-      border-radius: 6px; padding: 5px 9px; font-size: 12px; font-weight: 600;
-      cursor: pointer; white-space: nowrap;
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      border-bottom: 2px solid var(--brand-soft);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
     }
-    .ctrl-btn:hover { border-color: #5eead4; color: #fff; }
-    .ctrl-btn.active-toggle { background: #b5382a; border-color: #f87171; color: #fff; }
-    .page-indicator {
-      font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700;
-      color: #5eead4; min-width: 56px; text-align: center;
+    .sec-num {
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .sec-sub {
+      font-size: 13px;
+      color: var(--muted);
     }
 
-    /* Slide Stage */
-    #slideStage {
-      flex: 1; min-height: 0; position: relative;
-      padding: 18px 24px; overflow-y: auto;
-      display: flex; flex-direction: column;
+    h3 {
+      font-size: 16px;
+      margin: 18px 0 8px;
+      color: #123c39;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
-    .slide-head { margin-bottom: 12px; flex-shrink: 0; }
-    .eyebrow {
-      font-size: 12px; font-weight: 800; letter-spacing: 0.05em;
-      color: var(--teal); text-transform: uppercase; margin-bottom: 4px;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .eyebrow::before {
-      content: ""; display: inline-block; width: 18px; height: 3px; background: var(--red);
-    }
-    .slide-title {
-      margin: 0; font-size: clamp(21px, 2vw, 30px); font-weight: 800;
-      color: var(--ink); line-height: 1.22; letter-spacing: -0.015em;
-    }
-    .slide-lead {
-      margin: 5px 0 0; font-size: clamp(13.5px, 1.02vw, 15.5px);
-      color: var(--muted); line-height: 1.45;
+    p { margin: 6px 0 10px; }
+    ul, ol { margin: 6px 0 12px; padding-left: 20px; }
+    li { margin-bottom: 5px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
 
-    /* Cover */
-    .cover-wrap {
-      max-width: 1480px; width: 100%; margin: auto;
-      background: var(--paper); border: 1px solid var(--line);
-      border-top: 5px solid var(--teal); border-radius: 14px;
-      padding: 34px 40px; box-shadow: 0 12px 34px rgba(15, 23, 42, 0.06);
+    .box {
+      background: #faf9f5;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 13px 15px;
     }
-    .cover-title {
-      font-size: clamp(28px, 2.9vw, 44px); font-weight: 900; color: var(--ink);
-      margin: 8px 0 10px; line-height: 1.15; letter-spacing: -0.02em;
+    .box-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+      color: var(--ink);
     }
-    .cover-sub { font-size: clamp(15.5px, 1.3vw, 20px); color: #334155; margin: 0 0 12px; font-weight: 600; }
-    .cover-prof {
-      display: inline-block; background: var(--teal-soft); color: var(--teal);
-      border-left: 4px solid var(--teal); padding: 8px 14px; border-radius: 0 8px 8px 0;
-      font-size: 14px; font-weight: 700; margin-bottom: 24px;
+    .callout {
+      background: var(--brand-soft);
+      border-left: 4px solid var(--brand);
+      padding: 11px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 12px 0;
+      font-size: 14px;
     }
-    .pillar-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
-    @media (max-width: 1100px) { .pillar-grid { grid-template-columns: repeat(2, 1fr); } }
-    .pillar-card {
-      background: #faf9f5; border: 1px solid var(--line); border-top: 4px solid var(--teal);
-      border-radius: 10px; padding: 17px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
-    }
-    .pillar-card:nth-child(even) { border-top-color: var(--red); }
-    .pillar-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(0,0,0,0.08); }
-    .pillar-tag { font-size: 11.5px; font-weight: 800; color: var(--teal); margin-bottom: 6px; }
-    .pillar-card:nth-child(even) .pillar-tag { color: var(--red); }
-    .pillar-card h3 { margin: 0 0 8px; font-size: 17.5px; color: var(--ink); }
-    .pillar-card p { margin: 0; font-size: 13.3px; color: var(--muted); line-height: 1.54; }
-    .pillar-go { margin-top: 11px; font-size: 12px; font-weight: 700; color: var(--teal); }
-
-    /* Concept */
-    .concept-body {
-      flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
-      max-width: 1560px; width: 100%; margin: 0 auto;
-    }
-    .col2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; flex: 1; }
-    @media (max-width: 1024px) { .col2-grid { grid-template-columns: 1fr; } }
-    .concept-card {
-      background: var(--paper); border: 1px solid var(--line); border-top: 4px solid var(--teal);
-      border-radius: 12px; padding: 22px 26px; display: flex; flex-direction: column;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
-    }
-    .concept-card.red { border-top-color: var(--red); }
-    .c-badge {
-      align-self: flex-start; font-size: 12px; font-weight: 800;
-      padding: 4px 10px; border-radius: 6px; background: var(--teal-soft); color: var(--teal); margin-bottom: 10px;
-    }
-    .concept-card.red .c-badge { background: var(--red-soft); color: var(--red); }
-    .concept-card h3 { margin: 0 0 14px; font-size: 19.5px; color: var(--ink); }
-    .c-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
-    .c-list li { font-size: 14.8px; line-height: 1.6; color: #243240; }
-    .flow-bar {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;
-      background: #131c27; color: #f8fafc; padding: 14px 20px; border-radius: 12px;
-    }
-    .flow-step { border-left: 3px solid #2dd4bf; padding-left: 12px; }
-    .flow-step:nth-child(2) { border-left-color: #fbbf24; }
-    .flow-step:nth-child(3) { border-left-color: #f87171; }
-    .flow-k { font-size: 12px; font-weight: 800; color: #5eead4; margin-bottom: 3px; }
-    .flow-v { font-size: 13.5px; color: #e2e8f0; line-height: 1.4; }
-
-    /* Split Layout */
-    .split-layout {
-      flex: 1; min-height: 0;
-      display: grid; grid-template-columns: minmax(340px, 35%) minmax(0, 65%);
-      gap: 18px;
-    }
-    .left-rail {
-      display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto; padding-right: 4px;
-    }
-    .rail-card {
-      background: var(--paper); border: 1px solid var(--line);
-      border-left: 4px solid var(--teal); border-radius: 10px;
-      padding: 11px 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.03);
-    }
-    .rail-card:nth-child(2) { border-left-color: #0284c7; }
-    .rail-card:nth-child(3) { border-left-color: var(--red); }
-    .rc-tag { font-size: 11.2px; font-weight: 800; color: var(--teal); margin-bottom: 3px; }
-    .rail-card:nth-child(2) .rc-tag { color: #0369a1; }
-    .rail-card:nth-child(3) .rc-tag { color: var(--red); }
-    .rc-title { font-size: 15px; font-weight: 800; color: var(--ink); margin: 0 0 4px; }
-    .rc-body { font-size: 13.2px; color: #2c3a47; line-height: 1.5; }
-    .takeaway-box {
-      margin-top: auto; background: var(--teal-soft); border: 1px solid #99d5cf;
-      border-left: 5px solid var(--teal); border-radius: 8px;
-      padding: 9px 12px; font-size: 13px; font-weight: 700; color: #0f3f3c; line-height: 1.42;
+    .callout-warn {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 11px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 12px 0;
+      font-size: 14px;
     }
 
-    /* Anchor & Persistent Pre-Mounted 3D Stages */
-    #liveStageAnchor { min-height: 460px; width: 100%; height: 100%; border-radius: 12px; }
-    #persistentStagePool { position: fixed; inset: 0; pointer-events: none; z-index: 35; }
-    .persisted-stage {
-      position: fixed;
-      background: var(--stage-bg); color: var(--stage-text);
-      border: 1px solid var(--stage-border); border-radius: 12px;
-      display: flex; flex-direction: column; overflow: hidden;
-      box-shadow: 0 14px 36px rgba(11, 16, 27, 0.25);
-      visibility: hidden; opacity: 0; pointer-events: none;
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 13.5px;
     }
-    .persisted-stage.active-visible {
-      visibility: visible; opacity: 1; pointer-events: auto;
+    th, td {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f1efe8;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    tr:nth-child(even) td { background: #fcfbf9; }
+
+    /* 140 Themes Matrix */
+    .cat-card {
+      background: #fcfbf8;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .cat-head {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--brand);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .theme-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .theme-pill {
+      font-size: 12px;
+      background: #fff;
+      border: 1px solid #d9d6cb;
+      border-radius: 6px;
+      padding: 3px 7px;
+      line-height: 1.35;
+    }
+    .theme-pill span { color: #64748b; font-size: 11px; }
+
+    /* Interactive Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn:hover { border-color: var(--brand); }
+    .tab-btn.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
     }
 
-    .stage-tabs {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 8px; padding: 8px 12px; background: #11192a; border-bottom: 1px solid var(--stage-border);
+    /* Trajectory Visualizer */
+    .traj-wrap {
+      background: #0f1724;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 12px;
     }
-    .case-tab-group { display: flex; flex-wrap: wrap; gap: 6px; }
-    .case-tab {
-      background: #1a263d; color: #cbd5e1; border: 1px solid #2e4268;
-      border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    .traj-prompt {
+      background: #182438;
+      border: 1px solid #2b3d5c;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 12px;
     }
-    .case-tab.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
-    .mode-group { display: flex; gap: 5px; align-items: center; }
-    .mode-btn {
-      background: #172236; color: #94a3b8; border: 1px solid #2b3d5e;
-      border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    .traj-timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 4px;
     }
-    .mode-btn.active { background: rgba(20, 184, 166, 0.22); border-color: #2dd4bf; color: #5eead4; }
-    .stage-brief {
-      padding: 6px 12px; background: #0d1422; border-bottom: 1px solid #1e2c46;
-      font-size: 12px; color: #93c5fd; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    .t-step {
+      background: #162032;
+      border-left: 3px solid #475569;
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 12.5px;
     }
-    .vp-grid {
-      flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
-      padding: 8px; background: #070b12;
+    .t-step.loss1 { border-left-color: #2dd4bf; }
+    .t-step.loss0 { border-left-color: #f59e0b; opacity: 0.88; }
+    .t-step.keyframe {
+      background: #1a2a2a;
+      border: 1px solid #2dd4bf;
+      border-left-width: 4px;
     }
-    .vp-grid.single { grid-template-columns: 1fr; }
-    .vp-pane {
-      display: flex; flex-direction: column; border: 1px solid #263552;
-      border-radius: 9px; overflow: hidden; background: #0c121e; min-height: 0;
+    .t-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
     }
-    .vp-pane.winner { border-color: #10b981; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.32); }
-    .vp-head {
-      padding: 6px 10px; background: #131d31; border-bottom: 1px solid #243453;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    .b-l1 { background: rgba(45, 212, 191, 0.18); color: #5eead4; }
+    .b-l0 { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .b-kf { background: #0d9488; color: #fff; }
+    .t-cmd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #93c5fd;
+      margin-top: 4px;
+      word-break: break-all;
     }
-    .vp-select {
-      background: #09101d; color: #f8fafc; border: 1px solid #3b82f6;
-      border-radius: 6px; padding: 3px 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+    .t-thought {
+      color: #fde68a;
+      margin-top: 4px;
     }
-    .vp-badge {
-      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-      background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35);
-    }
-    .vp-pane.winner .vp-badge {
-      background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4);
-    }
-    .vp-frame-wrap { flex: 1; min-height: 260px; position: relative; background: #04070d; }
-    .vp-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #000; }
-    .vp-frame-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #04070d; }
-    .vp-empty {
-      position: absolute; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; color: #94a3b8; font-size: 13px; padding: 20px; text-align: center;
-    }
-    .vp-foot {
-      padding: 6px 10px; background: #0f1726; border-top: 1px solid #1e2c46;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      font-size: 11.5px; color: #cbd5e1;
-    }
-    .mini-act {
-      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
-      border-radius: 5px; padding: 2px 7px; font-size: 11px; cursor: pointer; text-decoration: none; white-space: nowrap;
-    }
-    .mini-act:hover { border-color: #60a5fa; color: #fff; }
-
-    /* Evidence Gallery (Slide 09) */
-    .ev-stage {
-      background: var(--stage-bg); color: var(--stage-text);
-      border: 1px solid var(--stage-border); border-radius: 12px;
-      display: flex; flex-direction: column; min-height: 460px; overflow: hidden;
-      box-shadow: 0 14px 36px rgba(11, 16, 27, 0.25);
-    }
-    .ev-subtabs {
-      display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 12px;
-      background: #0d1422; border-bottom: 1px solid #1e2c46;
-    }
-    .ev-chip {
-      background: #162238; color: #cbd5e1; border: 1px solid #2b3e63;
-      border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
-    }
-    .ev-chip.active { background: #0f766e; border-color: #2dd4bf; color: #fff; }
-    .ev-img-box {
-      flex: 1; min-height: 300px; position: relative; background: #050811;
-      display: flex; align-items: center; justify-content: center; overflow: hidden;
-    }
-    .ev-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
-    .ev-caption {
-      padding: 8px 14px; background: #11192a; border-top: 1px solid var(--stage-border);
-      font-size: 12.5px; color: #93c5fd; font-weight: 600;
+    .kf-img {
+      margin-top: 8px;
+      max-width: 540px;
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      display: block;
     }
 
-    /* Summary */
-    .sum-wrap { max-width: 1460px; width: 100%; margin: auto; display: flex; flex-direction: column; gap: 18px; }
-    .sum-matrix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .sum-item {
-      background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--teal);
-      border-radius: 10px; padding: 16px 20px;
+    /* Precheck Viewer */
+    .precheck-panel {
+      background: #0f1724;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 12px;
     }
-    .sum-item:nth-child(even) { border-left-color: var(--red); }
-    .sum-item h4 { margin: 0 0 6px; font-size: 16px; color: var(--teal); }
-    .sum-item:nth-child(even) h4 { color: var(--red); }
-    .sum-item p { margin: 0; font-size: 14.5px; color: var(--ink); font-weight: 600; }
-    .quick-panel { background: #131c27; color: #f8fafc; border-radius: 12px; padding: 20px 24px; }
-    .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-    .q-btn {
-      background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
-      border-radius: 8px; padding: 10px 12px; font-size: 13px; font-weight: 700;
-      text-align: left; cursor: pointer; transition: all 0.14s;
+    .precheck-img {
+      width: 100%;
+      max-height: 520px;
+      object-fit: contain;
+      background: #090d16;
+      border-radius: 8px;
+      border: 1px solid #263552;
+      display: block;
+      margin-top: 8px;
     }
-    .q-btn:hover { background: #175955; border-color: #2dd4bf; color: #fff; }
 
-    /* Drawers */
-    #notesDrawer {
-      display: none; flex-shrink: 0; max-height: 22vh; overflow-y: auto; z-index: 90;
-      background: #182232; color: #f1f5f9; border-top: 3px solid #f59e0b;
-      padding: 12px 24px; font-size: 14.5px; line-height: 1.65;
+    /* Dual 3D Stage (IntersectionObserver lazy/smart mount to keep WebGL contexts <= 8) */
+    .stage-box {
+      background: #0d1422;
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+      border: 1px solid #25344f;
     }
-    #notesDrawer.open { display: block; }
-    #dirModal {
-      display: none; position: fixed; inset: 52px 0 0 0; z-index: 500;
-      background: rgba(11, 16, 27, 0.94); backdrop-filter: blur(6px);
-      padding: 24px; overflow-y: auto;
+    .stage-note {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 10px;
     }
-    #dirModal.open { display: block; }
-    .dir-grid {
-      max-width: 1440px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+    .dual-frames {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
-    .dir-card {
-      background: #162033; border: 1px solid #2b3d5e; border-radius: 10px;
-      padding: 14px; color: #e2e8f0; cursor: pointer;
+    @media (max-width: 900px) { .dual-frames { grid-template-columns: 1fr; } }
+    .frame-card {
+      background: #070b13;
+      border: 1px solid #293a5a;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
-    .dir-card.current { border-color: #2dd4bf; background: #132f35; }
-    .dir-card:hover { border-color: #60a5fa; }
+    .frame-head {
+      padding: 7px 11px;
+      background: #141e30;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .frame-head a {
+      color: #5eead4;
+      font-size: 11.5px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .frame-slot {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      background: #05080f;
+    }
+    .frame-slot iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .frame-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
   <div id="lockScreen">
     <div class="lock-card">
-      <div style="font-size:12px;font-weight:800;color:#5eead4;letter-spacing:0.08em;margin-bottom:6px;">ENCRYPTED INTERACTIVE DECK</div>
-      <h2 id="lockTitle" style="margin:0 0 8px;font-size:20px;">🔐 正在浏览器本地解密并预热 3D 场景…</h2>
-      <p id="lockDesc" style="margin:0;font-size:13.5px;color:#94a3b8;line-height:1.5;">采用 WebCrypto AES-256-GCM 客户端解密并后台预挂载 WebGL 场景。</p>
-      <div id="lockForm" class="lock-form">
-        <input id="manualKeyInput" class="lock-in" placeholder="粘贴 64 位十六进制访问密钥或带 #k= 的完整链接" />
-        <button id="manualUnlockBtn" class="lock-btn">解锁进入</button>
-      </div>
+      <div style="font-size:17px;font-weight:800;margin-bottom:6px;">Web3DBench 视觉多模态后训练面试手册</div>
+      <div id="lockMsg" style="font-size:13px;color:#94a3b8;">正在解锁本地加密数据包...</div>
+      <form id="lockForm" class="lock-form">
+        <input id="lockInput" class="lock-in" type="password" placeholder="输入 64 位访问密钥" autocomplete="off" />
+        <button class="lock-btn" type="submit">解锁</button>
+      </form>
     </div>
   </div>
 
   <div id="appShell">
-    <header class="topbar">
-      <div class="brand-group">
-        <span class="slash-mark"><i></i><i></i></span>
-        <nav id="chapNav" class="chap-nav"></nav>
-      </div>
-      <div class="nav-controls">
-        <span id="preloadBadge" class="preload-pill">⚡ 3D预热中…</span>
-        <button id="prevBtn" class="ctrl-btn" title="上一页 (←)">← 上一页</button>
-        <span id="pageIndicator" class="page-indicator">01 / 17</span>
-        <button id="nextBtn" class="ctrl-btn" title="下一页 (→)">下一页 →</button>
-        <button id="notesBtn" class="ctrl-btn" title="展开/收起逐页演讲口播稿 (快捷键 N)">🎙️ 讲稿 (N)</button>
-        <button id="dirBtn" class="ctrl-btn" title="全览目录跳转 (快捷键 G)">📑 目录 (G)</button>
-        <button id="fsBtn" class="ctrl-btn" title="浏览器全屏演示">⛶ 全屏</button>
-      </div>
-    </header>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand-title">Web3DBench 面试手册</div>
+        <div class="brand-sub">从上滑到下 · 简练无黑话版<br/>含全量列表、真实轨迹与内嵌 3D 网页</div>
+        <nav class="nav-list" id="sideNav">
+          <button class="nav-btn active" data-target="overview">概览：核心结果一图速览</button>
+          <button class="nav-btn" data-target="sec1">1. 许愿式 Prompt 合成与扩展</button>
+          <button class="nav-btn" data-target="sec2">2. Rollout 合成筛选与关键帧轨迹</button>
+          <button class="nav-btn" data-target="sec3">3. 评估 Infra、埋点与自主抽帧</button>
+          <button class="nav-btn" data-target="sec4">4. SFT 配比、数据池、均分与清洗</button>
+          <button class="nav-btn" data-target="sec5">5. SFT 退火设置与盲测结果</button>
+          <button class="nav-btn" data-target="sec6">6. Reward 设计与三方面审美能力</button>
+          <button class="nav-btn" data-target="sec7">7. RL 设计（256×H200）与测试结果</button>
+          <button class="nav-btn" data-target="sec8">8. 不同模型（30模型）能力分析</button>
+        </nav>
+      </aside>
 
-    <main id="slideStage"></main>
-    <aside id="notesDrawer"></aside>
-    <div id="persistentStagePool"></div>
-    <div id="dirModal"><div id="dirGrid" class="dir-grid"></div></div>
+      <main class="main" id="mainContent"></main>
+    </div>
   </div>
 
   <script>
-    (function () {
-      let DECK = null;
-      let curSlide = 0;
-      let notesOpen = false;
-      let dirOpen = false;
-      const slideState = {};
-      const mountedStages = {}; // slideIdx -> { el, signature }
-      let lastAnchorRect = { left: 580, top: 150, width: 960, height: 640 };
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
-      function esc(s) {
-        return String(s == null ? '' : s)
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      }
+    function hexToBytes(hex) {
+      const clean = hex.trim().replace(/^#?k=/, '');
+      if (!/^[0-9a-fA-F]{64}$/.test(clean)) throw new Error('密钥格式需为 64 位十六进制字符');
+      const out = new Uint8Array(32);
+      for (let i = 0; i < 32; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      return out;
+    }
 
-      function ensureState(idx) {
-        const s = DECK.slides[idx];
-        if (!slideState[idx]) {
-          const c0 = (s.cases && s.cases[0]) || null;
-          slideState[idx] = {
-            caseIdx: 0,
-            viewMode: 'dual',
-            leftVar: c0 ? (c0.default_left || 0) : 0,
-            rightVar: c0 ? (c0.default_right != null ? c0.default_right : 1) : 1,
-            galIdx: 0,
-            sheetIdx: 0,
-          };
+    function b64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function decryptBundle(keyHex) {
+      const res = await fetch('./data/payload.enc.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error('读取数据包失败 HTTP ' + res.status);
+      const enc = await res.json();
+      const ck = await crypto.subtle.importKey('raw', hexToBytes(keyHex), { name: 'AES-GCM' }, false, ['decrypt']);
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(enc.iv) }, ck, b64ToBytes(enc.ct));
+      return JSON.parse(new TextDecoder().decode(pt));
+    }
+
+    function renderDualStage(stageId, items) {
+      const tabs = items.map((it, i) =>
+        `<button class="tab-btn ${i===0?'active':''}" data-stage="${esc(stageId)}" data-idx="${i}">${esc(it.title.split('（')[0])}</button>`
+      ).join('');
+      const first = items[0];
+      return `
+        <div class="stage-box" data-dual-stage="${esc(stageId)}">
+          <div class="tab-bar">${tabs}</div>
+          <div class="stage-note" id="note_${esc(stageId)}">
+            <strong style="color:#fff;">${esc(first.title)}</strong>
+            ${first.score ? ` · <span style="color:#5eead4;font-weight:700;">${esc(first.score)}</span>` : ''}
+            ${first.note ? ` — ${esc(first.note)}` : '（可直接鼠标左键旋转、滚轮缩放、点击画布内按钮交互）'}
+          </div>
+          <div class="dual-frames">
+            <div class="frame-card">
+              <div class="frame-head">
+                <span id="ll_${esc(stageId)}">${esc(first.left_label)}</span>
+                <a id="la_${esc(stageId)}" href="${esc(first.left_src)}" target="_blank" rel="noopener">新窗口打开 ↗</a>
+              </div>
+              <div class="frame-slot" data-src="${esc(first.left_src)}" id="ls_${esc(stageId)}">
+                <div class="frame-placeholder">滚动至视口自动加载实时 3D 场景...</div>
+              </div>
+            </div>
+            <div class="frame-card">
+              <div class="frame-head">
+                <span id="rl_${esc(stageId)}">${esc(first.right_label)}</span>
+                <a id="ra_${esc(stageId)}" href="${esc(first.right_src)}" target="_blank" rel="noopener">新窗口打开 ↗</a>
+              </div>
+              <div class="frame-slot" data-src="${esc(first.right_src)}" id="rs_${esc(stageId)}">
+                <div class="frame-placeholder">滚动至视口自动加载实时 3D 场景...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTrajectoryBox(trajectories) {
+      const tabs = trajectories.map((t, i) =>
+        `<button class="tab-btn ${i===0?'active':''}" data-traj-idx="${i}">${esc(t.display_title.split('：')[0])}：${esc(t.display_title.split('：')[1].split('（')[0])}</button>`
+      ).join('');
+      return `
+        <div class="traj-wrap" id="trajViewer">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <div style="font-weight:800;font-size:14.5px;color:#5eead4;">真实 SFT 多轮轨迹 + 关键帧触发时间线（抽自 export_v1 真实入库样本）</div>
+            <div style="font-size:12px;color:#94a3b8;">绿框 = 参与训练(loss_mask=1) · 黄框 = 报错/前置轮屏蔽(loss_mask=0) · 青色高亮 = 调 view_image 看 768px 渲染帧</div>
+          </div>
+          <div class="tab-bar" id="trajTabs">${tabs}</div>
+          <div id="trajBody"></div>
+        </div>
+      `;
+    }
+
+    function fillTrajectoryBody(t) {
+      const stepsHtml = t.steps.map(st => {
+        if (st.kind === 'keyframe') {
+          return `
+            <div class="t-step keyframe">
+              <div><span class="t-badge b-kf">📸 返回 768px 渲染关键帧 (msg #${st.msg_idx})</span> 工具把当前无头浏览器真实网页截图喂入多模态上下文，供下一轮诊断画面问题：</div>
+              <img class="kf-img" src="./${esc(st.image)}" loading="lazy" alt="keyframe" />
+            </div>
+          `;
         }
-        return slideState[idx];
-      }
-
-      function computeStageSignature(idx) {
-        const st = ensureState(idx);
-        return `${st.caseIdx}|${st.viewMode}|${st.leftVar}|${st.rightVar}`;
-      }
-
-      function renderPaneHTML(v, side, variants, st) {
-        const selIdx = side === 'left' ? st.leftVar : st.rightVar;
-        const selectorHTML = variants.length > 2
-          ? `<select class="vp-select" data-side-select="${side}">
-               ${variants.map((opt, idx) => `<option value="${idx}" ${idx === selIdx ? 'selected' : ''}>${esc(opt.label)}</option>`).join('')}
-             </select>`
-          : `<strong style="font-size:13px;color:#f8fafc;">${v.winner ? '🏆 ' : ''}${esc(v.label)}</strong>`;
-
-        let mediaHTML = '';
-        if (st.viewMode === 'shot') {
-          mediaHTML = v.shot_src
-            ? `<img src="${esc(v.shot_src)}" alt="${esc(v.label)}" />`
-            : `<div class="vp-empty">暂无静态截图，请切换至「双窗实时3D」查看</div>`;
-        } else if (v.iframe_src) {
-          mediaHTML = `<iframe src="${esc(v.iframe_src)}" sandbox="allow-scripts allow-same-origin allow-pointer-lock" loading="eager"></iframe>`;
-        } else if (v.shot_src) {
-          mediaHTML = `<img src="${esc(v.shot_src)}" alt="${esc(v.label)}" /><div style="position:absolute;left:10px;top:10px;background:rgba(239,68,68,0.88);color:#fff;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:6px;">原始未训 Base 渲染崩溃（无有效 WebGL 画布）</div>`;
-        } else {
-          mediaHTML = `<div class="vp-empty">❌ 原始未训 Base 模型此题构建崩溃（Reward &lt; 10，未产出有效 WebGL 页面）</div>`;
-        }
-
+        const isView = st.kind === 'view_image';
+        const lClass = st.loss_mask === 1 ? 'loss1' : 'loss0';
+        const badge = st.loss_mask === 1
+          ? `<span class="t-badge b-l1">loss_mask = 1（计算梯度）</span>`
+          : `<span class="t-badge b-l0">loss_mask = 0（屏蔽不学）</span>`;
+        const viewTag = isView ? `<span class="t-badge b-kf">主动触发 view_image 看图</span>` : '';
         return `
-          <div class="vp-pane ${v.winner ? 'winner' : ''}">
-            <div class="vp-head">
-              ${selectorHTML}
-              <span class="vp-badge">${esc(v.badge)}</span>
-            </div>
-            <div class="vp-frame-wrap">${mediaHTML}</div>
-            <div class="vp-foot">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(v.note)}">${esc(v.note)}</span>
-              <div style="display:flex;gap:5px;flex-shrink:0;">
-                ${v.iframe_src ? `<button class="mini-act" data-reload-side="${side}">↻ 重载</button><a class="mini-act" href="${esc(v.iframe_src)}" target="_blank" rel="noopener">↗ 独立全屏</a>` : ''}
-              </div>
-            </div>
+          <div class="t-step ${lClass}">
+            <div><strong>msg #${st.msg_idx}</strong> ${badge} ${viewTag}</div>
+            ${st.thought ? `<div class="t-thought">💭 思考诊断：${esc(st.thought)}</div>` : ''}
+            ${st.tool ? `<div class="t-cmd">🔧 工具调用：${esc(st.tool)}</div>` : ''}
+            ${st.text ? `<div style="margin-top:4px;color:#e2e8f0;">💬 小结：${esc(st.text)}</div>` : ''}
           </div>
         `;
-      }
+      }).join('');
 
-      function populateStageDOM(idx, forceReload) {
-        const s = DECK.slides[idx];
-        if (!s || s.type !== 'live_case') return;
-        const st = ensureState(idx);
-        const sig = computeStageSignature(idx);
-        const pool = document.getElementById('persistentStagePool');
+      $('#trajBody').innerHTML = `
+        <div class="traj-prompt">
+          <div style="font-weight:700;color:#fff;margin-bottom:4px;">${esc(t.display_title)} · 总消息数 ${t.n_msgs} · 关键帧 ${t.n_keyframes} 张</div>
+          <div><strong>题目输入摘要：</strong>${esc(t.prompt)}...</div>
+        </div>
+        <div class="traj-timeline">${stepsHtml}</div>
+      `;
+    }
 
-        let entry = mountedStages[idx];
-        if (!entry) {
-          const el = document.createElement('div');
-          el.className = 'persisted-stage';
-          el.setAttribute('data-slide-idx', String(idx));
-          applyRect(el, lastAnchorRect);
-          pool.appendChild(el);
-          entry = { el, signature: '' };
-          mountedStages[idx] = entry;
-        }
-        if (!forceReload && entry.signature === sig) {
-          return; // ALREADY LOADED & RUNNING — DO NOT TOUCH DOM!
-        }
+    function renderPrecheckViewer(cases) {
+      const caseTabs = cases.map((c, i) =>
+        `<button class="tab-btn ${i===0?'active':''}" data-pc-case="${i}">${esc(c.title)}</button>`
+      ).join('');
+      return `
+        <div class="precheck-panel" id="pcViewer">
+          <div style="font-weight:800;font-size:14.5px;color:#5eead4;margin-bottom:6px;">真实确定性预检探针（precheck_probe.mjs）输出的 5 张证据拼图</div>
+          <div class="tab-bar" id="pcCaseTabs">${caseTabs}</div>
+          <div class="tab-bar" id="pcSheetTabs"></div>
+          <div id="pcDesc" style="font-size:13px;color:#cbd5e1;margin-bottom:6px;"></div>
+          <img id="pcImg" class="precheck-img" src="" alt="precheck sheet" />
+        </div>
+      `;
+    }
 
-        entry.el.querySelectorAll('iframe').forEach(ifr => { try { ifr.src = 'about:blank'; } catch (_) {} });
-        entry.signature = sig;
+    function renderApp(D) {
+      const themesHtml = D.themes_grouped.map(cat => `
+        <div class="cat-card">
+          <div class="cat-head"><span>${esc(cat.title)}</span><span>${cat.count} 个</span></div>
+          <div class="theme-pills">
+            ${cat.items.map((it, idx) => `<div class="theme-pill"><b>${idx+1}. ${esc(it.zh)}</b> <span>(${esc(it.en)})</span></div>`).join('')}
+          </div>
+        </div>
+      `).join('');
 
-        const activeCase = s.cases[st.caseIdx] || s.cases[0];
-        const vars = activeCase.variants;
-        const vLeft = vars[st.leftVar] || vars[0];
-        const vRight = vars[st.rightVar] || vars[Math.min(1, vars.length - 1)];
-        const isSingle = st.viewMode === 'left' || st.viewMode === 'right';
-        const panesHTML = st.viewMode === 'left'
-          ? renderPaneHTML(vLeft, 'left', vars, st)
-          : st.viewMode === 'right'
-            ? renderPaneHTML(vRight, 'right', vars, st)
-            : renderPaneHTML(vLeft, 'left', vars, st) + renderPaneHTML(vRight, 'right', vars, st);
+      const lensesRows = D.lenses.map(l => `
+        <tr><td style="width:52px;font-weight:700;">透镜 ${l.idx}</td><td><b>${esc(l.zh)}</b></td><td><code>${esc(l.en)}</code></td></tr>
+      `).join('');
 
-        entry.el.innerHTML = `
-          <div class="stage-tabs">
-            <div class="case-tab-group">
-              ${s.cases.map((c, ci) => `<button class="case-tab ${ci === st.caseIdx ? 'active' : ''}" data-case-idx="${ci}">${esc(c.tab_title)}</button>`).join('')}
+      const seedsRows = D.seeds.map(s => `
+        <tr><td style="width:52px;font-weight:700;">种子 ${s.idx}</td><td><code>${esc(s.code)}</code></td><td>${esc(s.zh)}</td></tr>
+      `).join('');
+
+      $('#mainContent').innerHTML = `
+        <!-- Overview -->
+        <section class="hero" id="overview">
+          <h1>Web3D 多模态生成与评估闭环（SFT → 美学 Reward → 256×H200 在线 RL）</h1>
+          <p>把复杂 3D 网页生成作为“空间结构、材质光影、因果交互与视觉排版”的可运行试验场：从零合成 17,000 道双语许愿题，清洗 14,229 条带真实渲染截图的多轮轨迹，搭建自动打靶抽帧评估管线，在 Qwen3.8-27B 上走通退火 SFT 与 256 卡多轮 GRPO。</p>
+          <div class="kpi-row">
+            <div class="kpi"><div class="v">17,000 题</div><div class="k">零外部代码纯许愿双语题库（6×140×5×6 矩阵扩展）</div></div>
+            <div class="kpi"><div class="v">14,229 条</div><div class="k">多轮可运行轨迹（一阶段 11,815 + 退火增量 2,414）</div></div>
+            <div class="kpi"><div class="v">28.16 → 51.86</div><div class="k">50题盲测均分（+84.2%，30道纯创作 100% 跑通）</div></div>
+            <div class="kpi"><div class="v">0.26 → 0.595</div><div class="k">256×H200 多轮 GRPO Reward 攀升（超时率降至 0%）</div></div>
+          </div>
+        </section>
+
+        <!-- Section 1 -->
+        <section class="sec" id="sec1">
+          <div class="sec-head">
+            <span class="sec-num">第 1 节</span>
+            <h2 class="sec-title">许愿式 Prompt 合成、种子来源与扩展方法</h2>
+            <span class="sec-sub">零参考代码 · 零测试黑话 · 完整列出 6 大主题域 × 140 细分母题 × 5 创意透镜 × 6 可选灵感种子</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="box">
+              <div class="box-title">为什么要做“许愿式 Prompt”？</div>
+              <ul>
+                <li>真实用户提需求时只会说<b>“我想看一个什么样的 3D 场景/怎么玩”</b>（30–100 词自然描述），绝不会在提问里写 <code>window.__state</code>、<code>BoxGeometry</code> 或 1-2-3 测试验收条款。</li>
+                <li>如果题目本身带了实现细节或测试钩子，训出来的模型在面对真实简短提问时就会不知所措、退化成堆几个粗糙几何体。</li>
+                <li>因此我们分三批从零合成了 <b>17,000 道中英双语自然许愿题</b>（首批 3,000 题 → 扩充 7,000 题 → v2 升级版 7,000 题），完全不喂外部代码、不喂参考图、不照搬任何公开评测集原题。</li>
+              </ul>
             </div>
-            <div class="mode-group">
-              <button class="mode-btn ${st.viewMode === 'dual' ? 'active' : ''}" data-vmode="dual">⚖️ 双窗实时3D</button>
-              <button class="mode-btn ${st.viewMode === 'left' ? 'active' : ''}" data-vmode="left">🔍 放大左窗</button>
-              <button class="mode-btn ${st.viewMode === 'right' ? 'active' : ''}" data-vmode="right">🔍 放大右窗</button>
-              <button class="mode-btn ${st.viewMode === 'shot' ? 'active' : ''}" data-vmode="shot">📸 实拍截图</button>
+            <div class="box">
+              <div class="box-title">怎么从种子一步步扩成 7,000 / 17,000 道不重样的题？</div>
+              <ol>
+                <li><b>组合网格</b>：<code>140 个细分母题 × 5 种创意透镜 = 700 个生成槽位</code>。</li>
+                <li><b>同槽一次生成 10 道姊妹题</b>：每次调用让大模型围绕该槽位一次性写出 <b>10 道视角、句式、交互方式各不相同的题</b>（<code>700 × 10 = 7,000 题</code>），同时在上下文塞入已有标题黑名单防撞车。</li>
+                <li><b>6 种可选灵感种子均匀轮转</b>：10 个位置按槽位编号轮流注入 6 种轻量灵感方向（其中包含 <code>none</code> 不加干预，专门保留纯静态氛围和固定机位作品）。</li>
+                <li><b>硬规则拦脏 + 哈希去重</b>：正则直接打回含 <code>window.* / data-testid / tolerance / BufferGeometry</code> 或编号列表的草稿；最后算归一化文本 SHA-256，保证跨批次零重复。</li>
+              </ol>
             </div>
           </div>
-          <div class="stage-brief">
-            <span>💡 ${esc(activeCase.prompt_brief)}</span>
-            <span style="color:#5eead4;white-space:nowrap;font-weight:700;">⚡ 已预热 · 直接拖拽交互</span>
+
+          <h3>1.1 五种创意透镜（5 Creative Lenses）全表</h3>
+          <table>
+            <thead><tr><th>编号</th><th>中文定义（决定网页整体气质与受众体验）</th><th>英文原版 Prompt 定义（author.py）</th></tr></thead>
+            <tbody>${lensesRows}</tbody>
+          </table>
+
+          <h3>1.2 六种可选灵感种子（6 Optional Inspiration Seeds）全表</h3>
+          <table>
+            <thead><tr><th>编号</th><th>代码标识</th><th>具体启发方向（只做灵感提示，严禁写成死板验收清单）</th></tr></thead>
+            <tbody>${seedsRows}</tbody>
+          </table>
+
+          <h3>1.3 六大主题域 × 140 个细分母题完整清单（28 + 24 + 24 + 22 + 22 + 20 = 140 项全列）</h3>
+          <div class="grid-2">${themesHtml}</div>
+        </section>
+
+        <!-- Section 2 -->
+        <section class="sec" id="sec2">
+          <div class="sec-head">
+            <span class="sec-num">第 2 节</span>
+            <h2 class="sec-title">训练数据 Rollout 合成与筛选（从 GitHub 如何合成 + 关键帧何时触发）</h2>
+            <span class="sec-sub">GitHub 源码切片双阶段出题 · 6,103 容器并发 Rollout · 真实多轮看图改代码轨迹可视化</span>
           </div>
-          <div class="vp-grid ${isSingle ? 'single' : ''}">${panesHTML}</div>
-        `;
 
-        entry.el.querySelectorAll('[data-case-idx]').forEach(btn => {
-          btn.onclick = () => {
-            const ci = parseInt(btn.getAttribute('data-case-idx'), 10);
-            const nc = s.cases[ci];
-            st.caseIdx = ci;
-            st.leftVar = nc.default_left || 0;
-            st.rightVar = nc.default_right != null ? nc.default_right : 1;
-            if (st.viewMode === 'shot') st.viewMode = 'dual';
-            populateStageDOM(idx, true);
-          };
+          <div class="grid-2">
+            <div class="box">
+              <div class="box-title">① 从 GitHub 仓库怎么合成训练题？</div>
+              <ol>
+                <li><b>筛真 3D 仓库并按 6 类能力分桶</b>：扫描仓库代码，只保留含真实 <code>THREE. / @react-three / WebGLRenderer</code> 调用的工程，分入 6 类能力（参数化几何、空间变换、空间约束、状态持久化、相机与拾取、数据驱动动画）。</li>
+                <li><b>只给源码切片、禁读 README</b>：锁定固定 Commit，提取目录树 + <code>≤14 KB</code> 核心源码片段喂给模型（严禁看 README 编表面文案题）。</li>
+                <li><b>1 : 1 : 1 三种提问口吻</b>：按哈希均匀分给 <code>technical</code>（150–400词工程需求）、<code>casual</code>（40–180词口语许愿）、<code>specific</code>（250–550词精确坐标与数值容差）。</li>
+                <li><b>两阶段审校 + 容器启动验真</b>：一阶段必须引用 2–4 处真实源码出草稿；二阶段用独立模型审校打标（<code>perfect / minor_revision / major_revision / unusable</code>），脚本独立重算所有数学公式期望值，并在断网容器里实测能无错渲染出 WebGL 画布才准入库。</li>
+              </ol>
+            </div>
+            <div class="box">
+              <div class="box-title">② Rollout 怎么跑？跑到哪一步会生成关键帧看一眼？</div>
+              <ul>
+                <li><b>并发基础设施</b>：在阿里云 K8s 沙盒集群（最高 <b>6,103 个并发容器</b>）运行 Codex 终端多轮 Agent，连接 <code>808×H200</code> 上的 <code>deepseek-v4.1-flash</code>；SFT 轨迹中位数 <b>21 轮</b>（主力 8–34 轮，离线单题中位耗时约 32 分钟）。</li>
+                <li><b>SFT 阶段关键帧触发机制（自主截屏 + <code>view_image</code>）</b>：Agent 并不是每轮盲写——当它写完初版 3D 代码、跑通 <code>npm run build</code> 并拉起本地预览服务（如 <code>vite preview</code>）后，会在终端运行无头 Playwright 脚本把网页渲染成图片（如 <code>/workspace/project/shot.png</code>），<b>紧接着主动调用原生 <code>view_image</code> 工具</b>把压到 <code>768px</code> 的关键帧塞进上下文自己看一眼（含图轨迹平均看 <b>~2 张</b>）。</li>
+                <li><b>看图后的真实闭环</b>：如下方<b>轨迹 ①（陨石坑加油站）</b>所示，模型在第 14 条消息看到第 1 张关键帧后，立刻在思考里发现<i>“中间缺口有一堵奇怪的橙色竖墙挡住了坑底和游客中心，且相机钻到了顶棚底下”</i>，随即修改地形高度方程和机位，再拍第 2 张关键帧复核，甚至加写射线检测定位遮挡顶点！</li>
+                <li><b>训后在线 GRPO 的精简</b>：RL 沙盒直接提供一步式 <code>inspect_webgl</code> 工具（自动起浏览器截图 + 查报错 + 算 <code>192×120</code> 网格 UI 遮挡告警），省去手写截图脚本步骤，因此轨迹自然收敛到 <b>13–14 轮</b>。</li>
+              </ul>
+            </div>
+          </div>
+
+          ${renderTrajectoryBox(D.trajectories)}
+        </section>
+
+        <!-- Section 3 -->
+        <section class="sec" id="sec3">
+          <div class="sec-head">
+            <span class="sec-num">第 3 节</span>
+            <h2 class="sec-title">评估 Infra 搭建与如何评估</h2>
+            <span class="sec-sub">埋点怎么设计 · Rubric 怎么回应埋点 · DeepSeek 评估时怎么自主查看、拖拽与抽帧</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="box">
+              <div class="box-title">1. 如何设计埋点？</div>
+              <ul>
+                <li><b>单题专属埋点（<code>T01..Tn</code>）</b>：每道题的 <code>rubric.json</code> 把抽象需求拆成可逐条核验的检查项，每条包含 4 个字段：<code>dimension</code>（所属维度）、<code>requirement</code>（具体要求）、<code>action</code>（在网页上做什么动作，如拖某个滑块/点某个开关）、<code>expected</code>（画面上必须观察到什么变化），并把核心生死项标进 <code>must_assertions</code>。</li>
+                <li><b>跨题公共埋点（<code>G01..G05</code> + 五维 0–4 分）</b>：<code>common-rubric.json</code> 统一规定五维权重——<b>指令遵循 25% + 空间几何 35% + 交互运动 20% + 视觉光照 10% + 运行稳定 10%</b>，以及无白屏、无致命报错、窄屏不挡死主体等通用底线。</li>
+              </ul>
+            </div>
+            <div class="box">
+              <div class="box-title">2. Rubric 中如何回应埋点？</div>
+              <ul>
+                <li>评估器直接把 <code>prompt + common-rubric + 单题 rubric.json</code> 原样拼成 7 段式提示词（绝不让模型二次改写评分标准，防止指标漂移）。</li>
+                <li>评审模型必须输出结构化 <code>judgment.json</code>：对每一个 <code>G01..G05</code> 和每一个 <code>T01..Tn</code> 逐条给出 <b><code>PASS (1.0) / PARTIAL (0.5) / FAIL (0.0)</code></b>，写明画面里看到了什么，并<b>绑定对应的真实截图文件名作为证据</b>。</li>
+                <li>算分脚本用代码确定性汇总：漏填埋点、引用的截图文件不存在、或核心必过项全挂，直接触发封顶惩罚。</li>
+              </ul>
+            </div>
+            <div class="box">
+              <div class="box-title">3. DeepSeek 怎么自主查看、拖拽、抽帧？</div>
+              <ol>
+                <li><b>第一步：自动预检探针抽帧打靶（<code>precheck_probe.mjs</code>）</b>：<code>0.2s</code> 拉起页面后，自动注入 WebGL 钩子完成：① <code>t=0 / 0.4 / 1.2 / 2.5s</code> <b>四连拍被动抽帧</b>（测自发动画）；② 算出所有按钮 <code>[UI#k]</code> 与 3D 物体屏幕投影 <code>[3D#m]</code> <b>靶心坐标</b>；③ 沿 3D 包围盒拍 <b>默认/前25°/侧45°/俯65° 四视角</b>；④ 在画布做<b>正反向鼠标拖拽</b>验证相机真能转且可逆恢复；⑤ 拉动滑块测 <code>MIN vs MAX</code> 极值帧差并测 <code>390×844</code> 窄屏。</li>
+                <li><b>第二步：双模式判分</b>：离线精评（Judge v2）时，DeepSeek 拿着预检靶心坐标，在 <b>40 步 Playwright 工具预算</b>内自主调 <code>browser_snapshot</code>、<code>browser_take_screenshot</code>、按坐标点击/拖拽控件、切窗口大小做针对性深挖（严禁读源码或改页面变量）；在线 RL 大规模训练时，直接把预检产出的 <b>5 张证据拼图</b> 喂给单轮 VLM 判分，耗时压到 <b>24 秒/题</b> 且精度对齐多轮精评。</li>
+              </ol>
+            </div>
+          </div>
+
+          ${renderPrecheckViewer(D.precheck_cases)}
+        </section>
+
+        <!-- Section 4 -->
+        <section class="sec" id="sec4">
+          <div class="sec-head">
+            <span class="sec-num">第 4 节</span>
+            <h2 class="sec-title">SFT 数据配比、数据池大小、平均分与清洗方法</h2>
+            <span class="sec-sub">11,815 → 14,229 条独立轨迹 · 为什么定 8 : 2 配比 · 6 步无损清洗与选择性报错掩码</span>
+          </div>
+
+          <table>
+            <thead>
+              <tr><th>核心维度</th><th>精确统计数字</th><th>设计原因与说明</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>数据池大小</b></td>
+                <td>一阶段 <b>11,815 条</b>独立轨迹（切分后 <b>24,882 行</b>，总计 <b>6.34 亿</b> Tokens，其中参与算 Loss 的监督 Tokens <b>3.95 亿</b>，占比 <b>62.33%</b>；含图行 7,711 条、共 <b>13,847 张</b> <code>768px</code> 关键帧）。<br/>二阶段退火新增 <b>2,414 条</b>高复杂度轨迹，总池达 <b>14,229 条独立轨迹（50,357 行）</b>。</td>
+                <td>保证多轮工具调用、长代码生成与看图自检的多模态序列充足覆盖 <code>32K</code> 上下文窗口。</td>
+              </tr>
+              <tr>
+                <td><b>新建 vs 仓库修改配比</b></td>
+                <td><b>新建创作 79.74%（9,421 条） : 仓库修改 20.26%（2,394 条）</b>（即 <b>8 : 2</b>）。<br/>题源细分：开放许愿 <code>44.1%</code> + 仓库衍生 <code>38.1%</code> + <code>1:1:1</code> 三口吻新合成 <code>9.3%</code> + 难例多采样精修 <code>8.5%</code>。</td>
+                <td><b>为什么定 8:2？</b>下游核心考的是从零开放创作，而 GitHub 老仓库大多是几年前的粗糙 Demo，占比太高会把模型画风带土；但保留 <b>20% 仓库修改</b>非常关键——它教会模型“先读现有代码结构、看渲染截图定位局部毛病、打小补丁修好而不推倒重写”的能力。</td>
+              </tr>
+              <tr>
+                <td><b>入池平均分与分布</b></td>
+                <td>入池先卡确定性可运行门控（HTTP 可访问 61% + <code>dist/</code> 构建产物完备 33% + 二级兜底 6%）。<br/>抽检真实评测得分：<b>整体均分 67.6 分、中位数 77.0 分</b>（其中仓库题均分 <b>79.4</b> / 中位数 <b>91.0</b>；开放创作题均分 <b>59.5</b> / 中位数 <b>74.2</b>；<b>73%</b> 样本 ≥60 分）。</td>
+                <td>另有约 21% 属于“代码完整跑通、交互能动，但配色或排版粗糙触发 ≤38 分封顶”的复杂样本——一阶段保留它们是为了先垫实复杂 3D 结构与物理代码词汇量，审美上限交给二阶段退火与在线 RL 拉升。</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>SFT 六步清洗流水线（零脏数据、零因果穿越）</h3>
+          <div class="grid-3">
+            <div class="box"><div class="box-title">① 构建验真 + 超时精品打捞</div>硬查沙盒最终 <code>dist/index.html</code> 能无错渲染 WebGL；额外从仅因最后总结超时被杀的容器归档里打捞回 <b>2,310+ 条</b>已构建成功的复杂大场景。</div>
+            <div class="box"><div class="box-title">② 敏感残留剥离 + 黑名单</div>正则洗净代理环境变量、内网 IP 与乱码标签，跨全链路溯源剔除 <b>390 个</b>异常题源 ID，确保导出集零污染。</div>
+            <div class="box"><div class="box-title">③ 选择性报错轮掩码</div><b>不删报错轨迹，只屏蔽错误动作</b>：执行非零退出码或编译失败的那一轮设 <code>step_loss_mask = 0</code>（不学写错），紧接着看报错修好的那一轮设 <code>loss_mask = 1</code>（专门学怎么排错）。</div>
+            <div class="box"><div class="box-title">④ 视觉关键帧统一标准化</div>把轨迹中 <code>view_image</code> 查看的网页截图全部转为 <code>768px</code> 高清 JPEG，剔除损坏空图与本地绝对路径。</div>
+            <div class="box"><div class="box-title">⑤ 折叠冗余日志控死 ≤32K</div>折叠 <code>npm install</code> 等大段无信息量终端刷屏，同时完整保留构建报错栈和模型推理链，100% 样本严格 <code>≤32,768 tokens</code>。</div>
+            <div class="box"><div class="box-title">⑥ 按看图位置拆因果前缀子行</div>将含多次看图的长轨迹在每个关键帧位置无损拆成 <code>__mm0, __mm1...</code> 子样本，确保模型在任意一步看到的图片与生成当时完全一致。</div>
+          </div>
+        </section>
+
+        <!-- Section 5 -->
+        <section class="sec" id="sec5">
+          <div class="sec-head">
+            <span class="sec-num">第 5 节</span>
+            <h2 class="sec-title">SFT 退火（Anneal）设置与测试结果</h2>
+            <span class="sec-sub">前 96 步 1:1 混入高审美纯创作增量样本 · 50 题盲测 +84.2% · 30 道纯创作题 100% 跑通</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="box">
+              <div class="box-title">退火（Anneal）怎么设的？</div>
+              <ul>
+                <li><b>底座起点</b>：基于 Qwen3.8-27B 在 <code>128×H200</code>（全局 Batch=128）训完的一阶段检查点（<code>iter_288</code>）。</li>
+                <li><b>高质量增量注入</b>：新清洗打捞出 <b>2,414 条高复杂度完整轨迹</b>，其中 <b>87.3% 为纯开放许愿创作题</b>。</li>
+                <li><b>前段 1 : 1 均匀交错退火策略</b>：在二阶段开头的<b>前 96 步窗口（前 12,288 行）按 <code>1 : 1</code> 比例把新增高审美创作样本均匀穿插进主池</b>，配合学习率余弦退火训满 <b>393 步</b>（<code>iter_95 → iter_287 → iter_387</code>），让模型在学习率收尾期集中对齐开放创作的完整度与视觉美感。</li>
+                <li><b>权重完整对齐</b>：转换导出 HuggingFace 模型时，逐键校验修复 <code>lm_head + 15 层 MTP + 333 个视觉编码器权重</code>（共 <code>1,199</code> 个键），杜绝多模态头漏转导致看图失效。</li>
+              </ul>
+            </div>
+            <div class="box">
+              <div class="box-title">测试结果（退火爬坡 + 50 题零泄漏盲测）</div>
+              <table>
+                <thead><tr><th>评测集</th><th>训前 Base 27B</th><th>退火 SFT Final 27B</th><th>核心提升</th></tr></thead>
+                <tbody>
+                  <tr><td><b>退火内部 20 题严苛集</b></td><td>iter_95: 8.12分 (15%)</td><td><b>22.61 分 (50% 有效)</b></td><td>iter_95→287→387 稳步翻近 3 倍</td></tr>
+                  <tr><td><b>全量 50 题盲测总表</b></td><td>28.16 分 (60.0% 有效)</td><td><b>51.86 分 (96.0% 有效)</b></td><td><b>均分 +84.2%（48/50 跑通）</b></td></tr>
+                  <tr><td><b>纯创作 Open-10 子集</b></td><td>18.03 分 (30.0% 有效)</td><td><b>57.80 分 (100% 有效)</b></td><td><b>均分翻 3.2 倍（10/10 满贯）</b></td></tr>
+                  <tr><td><b>新加测纯创作 Extra-20</b></td><td>29.25 分 (70.0% 有效)</td><td><b>54.11 分 (100% 有效)</b></td><td><b>全部 30 道纯创作题 30/30 = 100% 零白屏！</b></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <h3>内嵌真机对比：训前 Base 27B vs 退火 SFT Final 27B（可直接鼠标拖拽交互）</h3>
+          ${renderDualStage('sftStage', D.sft_pairs)}
+        </section>
+
+        <!-- Section 6 -->
+        <section class="sec" id="sec6">
+          <div class="sec-head">
+            <span class="sec-num">第 6 节</span>
+            <h2 class="sec-title">Reward 设计与三方面核心能力</h2>
+            <span class="sec-sub">三层连续密集奖励 [0, 1] · 物理拆解美学（冷蓝阴影 / 26.6%低饱和 / UI≤30%） · 分域路由与数据反哺</span>
+          </div>
+
+          <div class="callout">
+            <b>三层连续总分公式（<code>R ∈ [0, 1]</code>，兼顾底线门控与组内区分度）</b>：<br/>
+            <code>Total Reward = 0.25 × Tier1（可运行+四视角真3D视差） + 0.30 × Tier2（正反向拖拽可逆+滑块/按钮真因果响应） + 0.45 × Tier3（多视角VLM埋点通过率+五维审美）</code>。<br/>
+            若出现白屏、2D 贴图冒充 3D、或大面板挡死主体，直接触发 <b><code>≤ 0.38</code> 硬封顶</b>（封顶内部仍保留小数级排序分差，避免 8 条采样全得同分导致 GRPO 梯度归零）。
+          </div>
+
+          <div class="grid-3">
+            <div class="box">
+              <div class="box-title">能力一：把主观“好看”拆成三个客观物理指标</div>
+              <p style="font-size:13px;color:var(--muted);">通过对 30 个模型 1,490 个场景做像素与渲染器统计，抓出拉开审美差距的三条硬规律：</p>
+              <ol>
+                <li><b>冷蓝环境天光阴影（非死黑 <code>#000</code>）</b>：顶尖场景中 <b>75.9%</b> 配置了半球天光/环境冷蓝补光，背光面呈通透冷灰蓝而非死黑一团，暗部几何结构依然清晰。</li>
+                <li><b>26.6% 低饱和度主色调</b>：高分作品平均饱和度仅 <b>26.6%</b>（大面积温润中性灰衬托少量高光焦点），彻底告别普通模型动辄 <b>52%–59%</b> 的刺眼荧光纯色。</li>
+                <li><b>UI 面积 ≤30% 黄金分割留白</b>：普通模型常写占满半屏（~50%）的黑底控制框挡住 3D 主体；我们用 <code>192×120</code> 屏幕网格实时算遮挡比，超标直接扣分。</li>
+              </ol>
+            </div>
+            <div class="box">
+              <div class="box-title">能力二：不同题材走不同的质量侧重点</div>
+              <ul>
+                <li><b>自然与奇幻类</b>：重点考核<b>有机形体与分形高低错落</b>（如树木冠幅、山石起伏的多样性，严惩排排站对称火柴棍）。</li>
+                <li><b>工业产品与建筑类</b>：重点考核<b>异种材质质感反差（CMF：金属拉丝 vs 磨砂塑料 vs 清漆玻璃）</b>以及<b>零件之间的转轴/支架连接结构</b>（严惩零件悬空乱飘）。</li>
+                <li><b>游戏与互动玩具类</b>：重点考核<b>第一眼视觉重心</b>与<b>按键/碰撞后的即时弹跳声光反馈</b>。</li>
+              </ul>
+            </div>
+            <div class="box">
+              <div class="box-title">能力三：反向为视觉理解基座造零成本真值数据</div>
+              <ul>
+                <li>传统视觉理解缺“精确 3D 空间方位、遮挡比例、材质粗糙度变化”的高质量真值标注，人工标极贵。</li>
+                <li>我们的可运行 3D 网页管线天然掌握<b>精确相机角度、每个物体的三维包围盒坐标、PBR 材质数值与像素级 UI 遮挡矩阵</b>，零人工即可批量导出多视角空间推理与审美对比数据，直接反哺视觉理解大模型。</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3>内嵌真机审美对比：冷蓝阴影 + 低饱和灰调 + 克制 UI 留白（可直接交互感受差异）</h3>
+          ${renderDualStage('rewardStage', D.reward_demos)}
+        </section>
+
+        <!-- Section 7 -->
+        <section class="sec" id="sec7">
+          <div class="sec-head">
+            <span class="sec-num">第 7 节</span>
+            <h2 class="sec-title">RL 设计与测试结果（256 × H200 在线多轮 GRPO）</h2>
+            <span class="sec-sub">本地内存盘零瓶颈沙盒 · 非对称裁剪稳住 32K 长序列 · Reward 0.26 → 0.595 · 超时率清零</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="box">
+              <div class="box-title">RL 训练系统与算法是怎么设计的？</div>
+              <ul>
+                <li><b>256 × H200 本地内存盘沙盒</b>：在 32 台 H200 节点上每机直接用本地 <code>/dev/shm</code> 内存盘起无头 Chromium 渲染和预检，不走跨机远程沙盒网络，上限 <b>14 轮 / 305 秒</b>，内置一步式 <code>inspect_webgl</code> 看图与遮挡告警工具。</li>
+                <li><b>4 倍超采样先完先收（First-K）</b>：每题采样 <code>G = 8</code> 条轨迹；针对多轮渲染慢长尾，并发派发 4 倍请求、收齐最先完成的组即刻更新梯度，吞吐稳定在 <b>~50 步/小时</b>。</li>
+                <li><b>长多模态序列防崩三件套</b>：① <b>非对称裁剪 <code>Clip-Higher [0.2, 0.28]</code></b> 保留稀有高审美探索词元不被过早截断；② <b>截断重要性采样（TIS）</b> 修正推理引擎与训练引擎对数概率微小偏差；③ <b>异常前缀掩码（OPSM）</b> 防止局部乱码拖垮整条长轨迹。</li>
+                <li><b>组内区分度先验核验</b>：开训前实测同题 8 次采样标准差 <b><code>std = 0.221</code></b>，<b>零方差死组占比 <code>0.0%</code></b>，每组都有清晰高下之分。</li>
+              </ul>
+            </div>
+            <div class="box">
+              <div class="box-title">RL 训练曲线与独立盲测结果</div>
+              <ul>
+                <li><b>64 卡单轮快筛试点</b>：仅训 10 步，平均 <code>raw_reward</code> 即从 <code>0.3614</code> 跃升至 <b><code>0.4911</code></b>，验证奖励信号方向准确。</li>
+                <li><b>256 卡多轮主力长跑（<code>Step 0 → 336+</code>）</b>：
+                  <ul>
+                    <li>平均 <code>raw_reward</code> 从初期的 <b><code>0.26–0.33</code> 一路稳步涨到峰值 <code>0.5948</code></b>（组内 <code>Best-of-8</code> 达 <b><code>0.7464</code></b>），Tier 1 / Tier 2 / Tier 3 三项子分同步提升。</li>
+                    <li>第 304 步切入 <b>3,200 道从未见过的新题池</b>，零样本奖励依然稳在 <b><code>0.49–0.54</code></b>，证明学到的是通用空间与审美能力而非背题。</li>
+                  </ul>
+                </li>
+                <li><b>最直观的模型行为进化</b>：<b>14 轮超时截断率从 <code>15.6%</code> 一路降到 <code>0.0%</code></b>，平均输出长度从 <code>32K</code> 自然精简到 <b><code>21.5K–23.5K tokens</code></b>——模型学会了一次写对核心结构、调一次 <code>inspect_webgl</code> 看图修好遮挡就干净收尾。</li>
+                <li><b>独立盲测结果（放开人为 50 轮截断后大幅反超 SFT！）</b>：
+                  <ul>
+                    <li><b>纯开放创作 Creative-30（30 题零泄漏）</b>：Base <code>24.29</code> → 退火 SFT Final <code>57.01</code> → <b>RL Step 304（自然收尾无轮数硬截断）<code>61.80 分</code>（反超 SFT <code>+4.79 分</code>！）</b>。此前被固定轮数硬截断的复杂题自然做完后直接跃升至 <code>70–82.7 分</code>！</li>
+                    <li><b>全新六大类未见盲测 Unseen-120（120 题）</b>：取得 <b><code>55.02 分</code></b>（有效率 <b><code>92.5%</code></b>，真实因果交互验证通过率 <b><code>90.8%</code></b>）。</li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 8 -->
+        <section class="sec" id="sec8">
+          <div class="sec-head">
+            <span class="sec-num">第 8 节</span>
+            <h2 class="sec-title">不同模型能力分析（AA-3D 54 题 × 30 个主流模型全量拆解）</h2>
+            <span class="sec-sub">1,490 个真实 3D 场景与 6,111 份源码横向剖析 · 四大能力梯队画像 + 内嵌实时跨模型对比</span>
+          </div>
+
+          <table>
+            <thead>
+              <tr><th>梯队划分</th><th>代表模型与 ELO</th><th>代码组织与空间几何特点</th><th>典型视觉与交互短板</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>第一梯队<br/>(1200–1318)</b></td>
+                <td><b>GPT-6.2-Astra (1317.6)</b><br/>Claude Fable 5.2 (1271.4)<br/>Gemini 4.0 Ultra (~1258)<br/>Claude Sonnet 5.5 (1203.7)</td>
+                <td>普遍采用 <b>8–14 个模块化 JS 子文件</b>分工（几何/材质/物理/UI 解耦）；擅长程序化曲面、骨骼步态、齿轮啮合与自定义着色器。</td>
+                <td>Claude 系列偶发<b>教学说明面板铺得偏满（占屏 40%+）</b>、局部色彩饱和度偏高；Astra 在低饱和灰调、冷蓝天光与留白克制上最均衡。</td>
+              </tr>
+              <tr>
+                <td><b>第二梯队<br/>(1080–1160)</b></td>
+                <td><b>Kimi K3.1 Pro (1112.1)</b><br/>DeepSeek V4.1<br/>Grok 4.3</td>
+                <td>物理公式推导、相机控制与滑块数据绑定扎实，工程可运行率高，能稳定完成中等复杂度科学模拟与建筑场景。</td>
+                <td>有机生物与复杂古建细节偏硬朗（多用规则几何体组合近似），光影过渡层次弱于第一梯队。</td>
+              </tr>
+              <tr>
+                <td><b>第三梯队<br/>(940–1020)</b></td>
+                <td><b>MiMo-v2.6-Pro (982.9)</b><br/><b>Qwen3.8-Max (954.0)</b></td>
+                <td>基础 Three.js 场景与 OrbitControls 跑通率尚可，简单陈列题能做出基本轮廓。</td>
+                <td>遇到解剖、流体或复杂建筑时明显退化为<b>“基础方块圆柱拼积木 + 刺眼高饱和纯色 + 暗部死黑”</b>，也是我们做 SFT+RL 重点攻克的目标区间。</td>
+              </tr>
+              <tr>
+                <td><b>第四梯队<br/>(&lt; 880)</b></td>
+                <td><b>GLM-5.3 (793.8)</b><br/>各家轻量 Flash 基座</td>
+                <td>倾向把所有逻辑塞进单个长 HTML 文件硬写，缺乏模块化拆分与自检闭环。</td>
+                <td>高频出现相机对准空地、控件点击无响应、模块导入报错白屏，或窄屏下文字框把画布完全盖住。</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>内嵌真机跨模型横向对比（7 组代表性题材 · 实时可拖拽可玩）</h3>
+          ${renderDualStage('aa3dStage', D.aa3d_model_demos)}
+        </section>
+      `;
+
+      // Bind Trajectory tabs
+      fillTrajectoryBody(D.trajectories[0]);
+      $$('#trajTabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $$('#trajTabs .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          fillTrajectoryBody(D.trajectories[Number(btn.dataset.trajIdx)]);
         });
-        entry.el.querySelectorAll('[data-vmode]').forEach(btn => {
-          btn.onclick = () => {
-            st.viewMode = btn.getAttribute('data-vmode');
-            populateStageDOM(idx, true);
-          };
-        });
-        entry.el.querySelectorAll('[data-side-select]').forEach(sel => {
-          sel.onchange = () => {
-            const side = sel.getAttribute('data-side-select');
-            if (side === 'left') st.leftVar = parseInt(sel.value, 10);
-            else st.rightVar = parseInt(sel.value, 10);
-            populateStageDOM(idx, true);
-          };
-        });
-        entry.el.querySelectorAll('[data-reload-side]').forEach(btn => {
-          btn.onclick = () => populateStageDOM(idx, true);
-        });
-      }
+      });
 
-      function unmountStage(idx) {
-        const entry = mountedStages[idx];
-        if (!entry) return;
-        entry.el.querySelectorAll('iframe').forEach(ifr => { try { ifr.src = 'about:blank'; } catch (_) {} });
-        entry.el.remove();
-        delete mountedStages[idx];
-      }
-
-      function applyRect(el, r) {
-        el.style.left = Math.round(r.left) + 'px';
-        el.style.top = Math.round(r.top) + 'px';
-        el.style.width = Math.max(480, Math.round(r.width)) + 'px';
-        el.style.height = Math.max(360, Math.round(r.height)) + 'px';
-      }
-
-      function syncAnchorGeometry() {
-        const anchor = document.getElementById('liveStageAnchor');
-        if (anchor) {
-          const r = anchor.getBoundingClientRect();
-          if (r.width > 200 && r.height > 200) {
-            lastAnchorRect = { left: r.left, top: r.top, width: r.width, height: r.height };
-          }
-        } else {
-          // Estimate right-65% split rect while on cover/concept slides so background prewarm renders at true desktop size!
-          const vw = window.innerWidth, vh = window.innerHeight;
-          lastAnchorRect = {
-            left: Math.round(24 + (vw - 48) * 0.35 + 18),
-            top: 146,
-            width: Math.round((vw - 48) * 0.65 - 18),
-            height: Math.max(440, vh - 172),
-          };
-        }
-        Object.values(mountedStages).forEach(entry => applyRect(entry.el, lastAnchorRect));
-      }
-
-      function updateWarmWindow(extraTargetIdx) {
-        // Keep up to 6 live_case slides pre-mounted simultaneously (~12 WebGL contexts < Chrome's 16 limit):
-        // 1 previous live_case + current/upcoming 5 live_case slides!
-        const liveIndices = DECK.slides.map((sl, i) => sl.type === 'live_case' ? i : -1).filter(i => i >= 0);
-        const keep = new Set();
-
-        if (DECK.slides[curSlide] && DECK.slides[curSlide].type === 'live_case') {
-          keep.add(curSlide);
-        }
-        const prevLives = liveIndices.filter(i => i < curSlide);
-        if (prevLives.length) keep.add(prevLives[prevLives.length - 1]);
-
-        const nextLives = liveIndices.filter(i => i > curSlide);
-        for (const ni of nextLives) {
-          if (keep.size >= 6) break;
-          keep.add(ni);
-        }
-        if (typeof extraTargetIdx === 'number' && DECK.slides[extraTargetIdx] && DECK.slides[extraTargetIdx].type === 'live_case') {
-          keep.add(extraTargetIdx);
-        }
-
-        // Unmount distant stages first to keep WebGL contexts bounded
-        Object.keys(mountedStages).map(Number).forEach(idx => {
-          if (!keep.has(idx)) unmountStage(idx);
-        });
-
-        // Mount current slide immediately first, then stagger background pre-mounts smoothly
-        syncAnchorGeometry();
-        if (keep.has(curSlide)) {
-          populateStageDOM(curSlide, false);
-        }
-        Object.entries(mountedStages).forEach(([idxStr, entry]) => {
-          const isVis = Number(idxStr) === curSlide && !dirOpen;
-          entry.el.classList.toggle('active-visible', isVis);
-        });
-
-        let delay = 80;
-        keep.forEach(idx => {
-          if (idx === curSlide) return;
-          setTimeout(() => {
-            if (!mountedStages[idx]) {
-              populateStageDOM(idx, false);
-              if (mountedStages[idx]) {
-                mountedStages[idx].el.classList.toggle('active-visible', idx === curSlide && !dirOpen);
-              }
-            }
-          }, delay);
-          delay += 220;
-        });
-      }
-
-      function startBackgroundHttpCacheWarmer(urls) {
-        const badge = document.getElementById('preloadBadge');
-        if (!urls || !urls.length) {
-          badge.textContent = '⚡ 3D已就绪';
-          return;
-        }
-        let done = 0, cursor = 0;
-        const total = urls.length;
-        const CONC = 6;
-        async function worker() {
-          while (cursor < total) {
-            const u = urls[cursor++];
-            try {
-              await fetch(u, { cache: 'force-cache' });
-            } catch (_) {}
-            done++;
-            if (done % 12 === 0 || done === total) {
-              const pct = Math.round((done / total) * 100);
-              badge.textContent = done >= total ? '⚡ 全部3D资源已预缓存 (100%)' : `⚡ 后台预加载3D (${pct}%)`;
-            }
-          }
-        }
-        setTimeout(() => {
-          for (let i = 0; i < CONC; i++) worker();
-        }, 600);
-      }
-
-      function renderTopbar() {
-        const s = DECK.slides[curSlide];
-        const nav = document.getElementById('chapNav');
-        nav.innerHTML = DECK.chapters.map(ch =>
-          `<button class="chap-btn ${ch.id === s.chapter ? 'active' : ''}" data-jump="${ch.first_slide}">${esc(ch.title)}</button>`
+      // Bind Precheck viewer
+      let curCase = 0, curSheet = 0;
+      function updatePrecheck() {
+        const c = D.precheck_cases[curCase];
+        if (curSheet >= c.sheets.length) curSheet = 0;
+        $('#pcSheetTabs').innerHTML = c.sheets.map((sh, i) =>
+          `<button class="tab-btn ${i===curSheet?'active':''}" data-pc-sheet="${i}">${esc(sh.label)}</button>`
         ).join('');
-        nav.querySelectorAll('[data-jump]').forEach(btn => {
-          const target = parseInt(btn.getAttribute('data-jump'), 10);
-          btn.onmouseenter = () => updateWarmWindow(target);
-          btn.onclick = () => goToSlide(target);
+        $$('#pcSheetTabs .tab-btn').forEach(b => {
+          b.addEventListener('click', () => { curSheet = Number(b.dataset.pcSheet); updatePrecheck(); });
         });
-        document.getElementById('pageIndicator').textContent =
-          String(curSlide + 1).padStart(2, '0') + ' / ' + String(DECK.slides.length).padStart(2, '0');
-        document.getElementById('notesBtn').classList.toggle('active-toggle', notesOpen);
-        document.getElementById('dirBtn').classList.toggle('active-toggle', dirOpen);
+        const sh = c.sheets[curSheet];
+        $('#pcDesc').textContent = sh.desc;
+        $('#pcImg').src = sh.src;
       }
-
-      function renderNotes() {
-        const dr = document.getElementById('notesDrawer');
-        dr.classList.toggle('open', notesOpen);
-        const s = DECK.slides[curSlide];
-        dr.innerHTML = `<div style="font-size:11.5px;font-weight:800;color:#fbbf24;margin-bottom:4px;">🎙️ 第 ${s.num} 页 · 面试口播逐字参考稿（按 N 键随时隐藏/呼出）</div><div>${esc(s.notes || '')}</div>`;
-        requestAnimationFrame(syncAnchorGeometry);
-      }
-
-      function renderDirModal() {
-        const modal = document.getElementById('dirModal');
-        modal.classList.toggle('open', dirOpen);
-        Object.entries(mountedStages).forEach(([idxStr, entry]) => {
-          entry.el.classList.toggle('active-visible', Number(idxStr) === curSlide && !dirOpen);
+      updatePrecheck();
+      $$('#pcCaseTabs .tab-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          $$('#pcCaseTabs .tab-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          curCase = Number(b.dataset.pcCase);
+          curSheet = 0;
+          updatePrecheck();
         });
-        if (!dirOpen) return;
-        const grid = document.getElementById('dirGrid');
-        grid.innerHTML = DECK.slides.map((sl, i) => `
-          <div class="dir-card ${i === curSlide ? 'current' : ''}" data-goto="${i}">
-            <div style="font-size:11px;color:#5eead4;font-weight:800;margin-bottom:4px;">SLIDE ${String(sl.num).padStart(2, '0')} ${sl.type === 'live_case' ? '· ⚡ 真机3D' : sl.type === 'evidence_gallery' ? '· 📋 预检图集' : ''}</div>
-            <div style="font-size:14.5px;font-weight:800;line-height:1.35;margin-bottom:6px;">${esc(sl.title)}</div>
-            <div style="font-size:12px;color:#94a3b8;">${esc(sl.eyebrow)}</div>
-          </div>
-        `).join('');
-        grid.querySelectorAll('[data-goto]').forEach(el => {
-          const target = parseInt(el.getAttribute('data-goto'), 10);
-          el.onmouseenter = () => updateWarmWindow(target);
-          el.onclick = () => {
-            dirOpen = false;
-            goToSlide(target);
-          };
-        });
-      }
+      });
 
-      function renderEvidenceGallery(s, st) {
-        const host = document.getElementById('evGalleryMount');
-        if (!host) return;
-        const gal = s.galleries[st.galIdx] || s.galleries[0];
-        const sh = gal.sheets[st.sheetIdx] || gal.sheets[0];
-        host.innerHTML = `
-          <div class="stage-tabs">
-            <div class="case-tab-group">
-              ${s.galleries.map((g, gi) => `<button class="case-tab ${gi === st.galIdx ? 'active' : ''}" data-gal-idx="${gi}">${esc(g.title)}</button>`).join('')}
-            </div>
-            <a class="mini-act" href="${esc(sh.src)}" target="_blank" rel="noopener">↗ 查看原尺寸高清证据图</a>
-          </div>
-          <div class="ev-subtabs">
-            ${gal.sheets.map((item, si) => `<button class="ev-chip ${si === st.sheetIdx ? 'active' : ''}" data-sheet-idx="${si}">${esc(item.label)}</button>`).join('')}
-          </div>
-          <div class="ev-img-box">
-            <img src="${esc(sh.src)}" alt="${esc(sh.label)}" />
-          </div>
-          <div class="ev-caption">🔍 ${esc(sh.caption)}</div>
-        `;
-        host.querySelectorAll('[data-gal-idx]').forEach(btn => {
-          btn.onclick = () => {
-            st.galIdx = parseInt(btn.getAttribute('data-gal-idx'), 10);
-            st.sheetIdx = 0;
-            renderEvidenceGallery(s, st);
-          };
-        });
-        host.querySelectorAll('[data-sheet-idx]').forEach(btn => {
-          btn.onclick = () => {
-            st.sheetIdx = parseInt(btn.getAttribute('data-sheet-idx'), 10);
-            renderEvidenceGallery(s, st);
-          };
-        });
-      }
-
-      function renderSlide() {
-        renderTopbar();
-        renderNotes();
-        renderDirModal();
-
-        const stage = document.getElementById('slideStage');
-        const s = DECK.slides[curSlide];
-
-        if (s.type === 'cover') {
-          stage.innerHTML = `
-            <div class="cover-wrap">
-              <div class="eyebrow">${esc(s.eyebrow)}</div>
-              <h1 class="cover-title">${esc(s.title)}</h1>
-              <p class="cover-sub">${esc(s.subtitle)}</p>
-              <div class="cover-prof">${esc(s.profile)}</div>
-              <div class="pillar-grid">
-                ${s.pillars.map(p => `
-                  <div class="pillar-card" data-jump-slide="${p.jump}">
-                    <div class="pillar-tag">${esc(p.tag)}</div>
-                    <h3>${esc(p.title)}</h3>
-                    <p>${esc(p.desc)}</p>
-                    <div class="pillar-go">点击直达章节与预加载真机 →</div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
-          stage.querySelectorAll('[data-jump-slide]').forEach(el => {
-            const target = parseInt(el.getAttribute('data-jump-slide'), 10);
-            el.onmouseenter = () => updateWarmWindow(target);
-            el.onclick = () => goToSlide(target);
-          });
-          updateWarmWindow();
-          return;
-        }
-
-        if (s.type === 'concept') {
-          stage.innerHTML = `
-            <div class="slide-head" style="max-width:1560px;width:100%;margin:0 auto 14px;">
-              <div class="eyebrow">${esc(s.eyebrow)}</div>
-              <h1 class="slide-title">${esc(s.title)}</h1>
-              <p class="slide-lead">${esc(s.lead)}</p>
-            </div>
-            <div class="concept-body">
-              <div class="col2-grid">
-                ${s.columns.map(col => `
-                  <div class="concept-card ${col.accent === 'red' ? 'red' : ''}">
-                    <span class="c-badge">${esc(col.badge)}</span>
-                    <h3>${esc(col.title)}</h3>
-                    <ul class="c-list">${col.items.map(it => `<li>${it}</li>`).join('')}</ul>
-                  </div>
-                `).join('')}
-              </div>
-              <div class="flow-bar">
-                ${s.bottom_flow.map(f => `
-                  <div class="flow-step">
-                    <div class="flow-k">${esc(f.step)}</div>
-                    <div class="flow-v">${esc(f.text)}</div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
-          updateWarmWindow();
-          return;
-        }
-
-        if (s.type === 'summary') {
-          stage.innerHTML = `
-            <div class="sum-wrap">
-              <div class="slide-head" style="margin-bottom:4px;">
-                <div class="eyebrow">${esc(s.eyebrow)}</div>
-                <h1 class="slide-title" style="font-size:33px;">${esc(s.title)}</h1>
-                <p class="slide-lead" style="font-size:16.5px;">${esc(s.subtitle)}</p>
-              </div>
-              <div class="sum-matrix">
-                ${s.matrix.map(m => `
-                  <div class="sum-item">
-                    <h4>${esc(m.k)}</h4>
-                    <p>${esc(m.v)}</p>
-                  </div>
-                `).join('')}
-              </div>
-              <div class="quick-panel">
-                <div style="font-size:14px;font-weight:800;color:#5eead4;">⚡ 面试 Q&amp;A 实时案例秒切调阅台（悬停即预热，点击零等待切换）</div>
-                <div class="quick-grid">
-                  ${s.quick_demos.map(q => `<button class="q-btn" data-jump-slide="${q.slide}">${esc(q.label)}</button>`).join('')}
-                </div>
-              </div>
-            </div>
-          `;
-          stage.querySelectorAll('[data-jump-slide]').forEach(el => {
-            const target = parseInt(el.getAttribute('data-jump-slide'), 10);
-            el.onmouseenter = () => updateWarmWindow(target);
-            el.onclick = () => goToSlide(target);
-          });
-          updateWarmWindow();
-          return;
-        }
-
-        if (s.type === 'evidence_gallery') {
-          const st = ensureState(curSlide);
-          stage.innerHTML = `
-            <div class="slide-head">
-              <div class="eyebrow">${esc(s.eyebrow)}</div>
-              <h1 class="slide-title">${esc(s.title)}</h1>
-              <p class="slide-lead">${esc(s.lead)}</p>
-            </div>
-            <div class="split-layout">
-              <div class="left-rail">
-                ${s.cards.map(c => `
-                  <div class="rail-card">
-                    <div class="rc-tag">${esc(c.tag)}</div>
-                    <h3 class="rc-title">${esc(c.title)}</h3>
-                    <div class="rc-body">${c.body}</div>
-                  </div>
-                `).join('')}
-                <div class="takeaway-box">🎯 ${esc(s.takeaway)}</div>
-              </div>
-              <div id="evGalleryMount" class="ev-stage"></div>
-            </div>
-          `;
-          renderEvidenceGallery(s, st);
-          updateWarmWindow();
-          return;
-        }
-
-        // live_case split slide: right column is #liveStageAnchor overlaid by pre-warmed #persistentStagePool!
-        stage.innerHTML = `
-          <div class="slide-head">
-            <div class="eyebrow">${esc(s.eyebrow)}</div>
-            <h1 class="slide-title">${esc(s.title)}</h1>
-            <p class="slide-lead">${esc(s.lead)}</p>
-          </div>
-          <div class="split-layout">
-            <div class="left-rail">
-              ${s.cards.map(c => `
-                <div class="rail-card">
-                  <div class="rc-tag">${esc(c.tag)}</div>
-                  <h3 class="rc-title">${esc(c.title)}</h3>
-                  <div class="rc-body">${c.body}</div>
-                </div>
-              `).join('')}
-              <div class="takeaway-box">🎯 ${esc(s.takeaway)}</div>
-            </div>
-            <div id="liveStageAnchor"></div>
-          </div>
-        `;
-        requestAnimationFrame(() => updateWarmWindow());
-      }
-
-      function goToSlide(idx) {
-        if (!DECK) return;
-        curSlide = Math.max(0, Math.min(DECK.slides.length - 1, idx));
-        renderSlide();
-      }
-
-      window.__bootDeck = function (payload) {
-        DECK = payload;
-        document.getElementById('appShell').style.display = 'flex';
-        document.getElementById('prevBtn').onclick = () => goToSlide(curSlide - 1);
-        document.getElementById('nextBtn').onclick = () => goToSlide(curSlide + 1);
-        document.getElementById('notesBtn').onclick = () => { notesOpen = !notesOpen; renderTopbar(); renderNotes(); };
-        document.getElementById('dirBtn').onclick = () => { dirOpen = !dirOpen; renderTopbar(); renderDirModal(); };
-        document.getElementById('fsBtn').onclick = () => {
-          if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-          else document.exitFullscreen().catch(() => {});
-        };
-
-        window.addEventListener('resize', () => requestAnimationFrame(syncAnchorGeometry));
-        document.getElementById('slideStage').addEventListener('scroll', () => requestAnimationFrame(syncAnchorGeometry));
-
-        window.addEventListener('keydown', (e) => {
-          const tag = (e.target && e.target.tagName || '').toLowerCase();
-          if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
-          if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goToSlide(curSlide + 1); }
-          else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToSlide(curSlide - 1); }
-          else if (e.key === 'n' || e.key === 'N') { notesOpen = !notesOpen; renderTopbar(); renderNotes(); }
-          else if (e.key === 'g' || e.key === 'G') { dirOpen = !dirOpen; renderTopbar(); renderDirModal(); }
-          else if (e.key === 'Escape' && dirOpen) { dirOpen = false; renderTopbar(); renderDirModal(); }
-        });
-
-        goToSlide(0);
-        startBackgroundHttpCacheWarmer(DECK.warm_urls || []);
+      // Bind Dual 3D stage switchers
+      const stageMap = {
+        sftStage: D.sft_pairs,
+        rewardStage: D.reward_demos,
+        aa3dStage: D.aa3d_model_demos,
       };
-    })();
+      Object.entries(stageMap).forEach(([stageId, items]) => {
+        $$(`.tab-btn[data-stage="${stageId}"]`).forEach(btn => {
+          btn.addEventListener('click', () => {
+            $$(`.tab-btn[data-stage="${stageId}"]`).forEach(x => x.classList.remove('active'));
+            btn.classList.add('active');
+            const it = items[Number(btn.dataset.idx)];
+            $(`#note_${stageId}`).innerHTML = `<strong style="color:#fff;">${esc(it.title)}</strong>` +
+              (it.score ? ` · <span style="color:#5eead4;font-weight:700;">${esc(it.score)}</span>` : '') +
+              (it.note ? ` — ${esc(it.note)}` : '（可直接鼠标左键旋转、滚轮缩放、点击画布内按钮交互）');
+            $(`#ll_${stageId}`).textContent = it.left_label;
+            $(`#la_${stageId}`).href = it.left_src;
+            $(`#rl_${stageId}`).textContent = it.right_label;
+            $(`#ra_${stageId}`).href = it.right_src;
+            const ls = $(`#ls_${stageId}`), rs = $(`#rs_${stageId}`);
+            ls.dataset.src = it.left_src;
+            rs.dataset.src = it.right_src;
+            mountSlot(ls, true);
+            mountSlot(rs, true);
+          });
+        });
+      });
 
-    (async function unlockBoot() {
-      function extractKey(raw) {
-        if (!raw) return '';
-        const m = String(raw).match(/(?:[#?&](?:k|key)=|^)([0-9a-fA-F]{64})/);
-        return m ? m[1].toLowerCase() : '';
+      // Smart IntersectionObserver: mount iframes near viewport (rootMargin 900px) & unmount distant ones to stay well below Chrome 16-WebGL-context cap!
+      function mountSlot(slot, forceReplace = false) {
+        const src = slot.dataset.src;
+        const existing = slot.querySelector('iframe');
+        if (existing && !forceReplace && existing.getAttribute('src') === src) return;
+        slot.innerHTML = `<iframe src="${esc(src)}" loading="eager" allow="fullscreen"></iframe>`;
       }
-      function hexToBytes(hex) {
-        const arr = new Uint8Array(hex.length / 2);
-        for (let i = 0; i < arr.length; i++) arr[i] = parseInt(hex.substr(i * 2, 2), 16);
-        return arr;
-      }
-      function b64ToBytes(b64) {
-        const bin = atob(b64);
-        const arr = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-        return arr;
-      }
-      async function tryUnlock(keyHex) {
-        const titleEl = document.getElementById('lockTitle');
-        const descEl = document.getElementById('lockDesc');
-        const formEl = document.getElementById('lockForm');
-        if (!keyHex || keyHex.length !== 64) {
-          titleEl.textContent = '🔒 私密交互式演示站 · 请输入授权密钥';
-          descEl.innerHTML = '请直接点击飞书群内带 <code>#k=...</code> 的完整链接一键打开，或在下方粘贴访问密钥：';
-          formEl.style.display = 'flex';
-          return;
+      function unmountSlot(slot) {
+        if (slot.querySelector('iframe')) {
+          slot.innerHTML = `<div class="frame-placeholder">已释放后台 WebGL 上下文，滚回此处自动恢复...</div>`;
         }
+      }
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(en => {
+          const slots = $$('.frame-slot', en.target);
+          if (en.isIntersecting) slots.forEach(s => mountSlot(s, false));
+          else slots.forEach(s => unmountSlot(s));
+        });
+      }, { rootMargin: '900px 0px 900px 0px', threshold: 0.01 });
+      $$('.stage-box').forEach(box => io.observe(box));
+
+      // Sticky Sidebar smooth scroll & scrollspy (without touching location.hash #k=...)
+      const navBtns = $$('#sideNav .nav-btn');
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const el = document.getElementById(btn.dataset.target);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+      const spyIds = navBtns.map(b => b.dataset.target);
+      window.addEventListener('scroll', () => {
+        let activeId = spyIds[0];
+        for (const id of spyIds) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= 140) activeId = id;
+        }
+        navBtns.forEach(b => b.classList.toggle('active', b.dataset.target === activeId));
+      }, { passive: true });
+    }
+
+    async function boot() {
+      const tryUnlock = async (rawKey) => {
+        const data = await decryptBundle(rawKey);
+        $('#lockScreen').style.display = 'none';
+        $('#appShell').style.display = 'block';
+        renderApp(data);
+      };
+
+      const hash = location.hash || '';
+      const m = hash.match(/k=([0-9a-fA-F]{64})/);
+      if (m) {
         try {
-          titleEl.textContent = '🔐 正在解密并启动后台 3D 预热池…';
-          formEl.style.display = 'none';
-          const resp = await fetch('./data/payload.enc.json', { cache: 'no-cache' });
-          if (!resp.ok) throw new Error('HTTP ' + resp.status);
-          const enc = await resp.json();
-          const ck = await window.crypto.subtle.importKey('raw', hexToBytes(keyHex), { name: 'AES-GCM' }, false, ['decrypt']);
-          const pt = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(enc.iv) }, ck, b64ToBytes(enc.ct));
-          const payload = JSON.parse(new TextDecoder('utf-8').decode(pt));
-          try { sessionStorage.setItem('w3d_vision_deck_k', keyHex); } catch (_) {}
-          if (!location.hash.includes(keyHex)) history.replaceState(null, '', '#k=' + keyHex);
-          document.getElementById('lockScreen').style.display = 'none';
-          window.__bootDeck(payload);
-        } catch (err) {
-          titleEl.textContent = '❌ 密钥无效或加载失败';
-          descEl.textContent = '请确认使用了完整的 #k=... 链接。错误: ' + (err && err.message ? err.message : String(err));
-          formEl.style.display = 'flex';
+          await tryUnlock(m[1]);
+          return;
+        } catch (e) {
+          $('#lockMsg').textContent = '自动解锁失败：' + e.message;
         }
+      } else {
+        $('#lockMsg').textContent = '请输入 64 位访问密钥，或直接使用飞书群内带 #k=... 的完整链接打开：';
       }
-      document.getElementById('manualUnlockBtn').onclick = () => {
-        tryUnlock(extractKey(document.getElementById('manualKeyInput').value.trim()));
-      };
-      let initK = extractKey(location.hash) || extractKey(location.search);
-      if (!initK) {
-        try { initK = extractKey(sessionStorage.getItem('w3d_vision_deck_k')); } catch (_) {}
-      }
-      await tryUnlock(initK);
-    })();
+      const form = $('#lockForm');
+      form.style.display = 'flex';
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        try {
+          const k = $('#lockInput').value.trim();
+          await tryUnlock(k);
+          history.replaceState(null, '', '#k=' + k.replace(/^#?k=/, ''));
+        } catch (err) {
+          $('#lockMsg').textContent = '密钥错误：' + err.message;
+        }
+      });
+    }
+    boot();
   </script>
 </body>
 </html>
